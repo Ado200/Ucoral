@@ -8,6 +8,9 @@ export const TIPOS = {
   entrega: { nombre: "Entrega", icono: "i-entrega", texto: true, lista: false, vacio: "Instrucciones, qué hay que entregar, dónde se sube…" }
 };
 
+// El diario es un tipo oculto: no sale en las listas ni en el menú de crear (lo maneja js/diario.js)
+TIPOS.diario = { nombre: "Diario", icono: "i-apunte", texto: true, lista: false, vacio: "", oculto: true };
+
 // Entregas: qué es y en qué va
 export const CLASES_ENTREGA = {
   tarea: "Tarea", examen: "Examen", proyecto: "Proyecto", exposicion: "Exposición", practica: "Práctica"
@@ -181,7 +184,7 @@ export function limpiarEtiqueta(t) {
   return String(t || "").trim().replace(/^#+/, "").replace(/\s+/g, "-").replace(/[,]/g, "").toLowerCase().slice(0, 30);
 }
 
-export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha;
+export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha && !(n.fotos || []).length;
 
 export function textoDe(n, materias) {
   const m = materias.get(n.materia);

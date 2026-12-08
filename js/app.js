@@ -7,8 +7,12 @@ import {
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
   cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, inicioDia
 } from "./datos.js";
+import { vistaDiario, enlazarDiario } from "./diario.js";
+import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
+import { iniciarCompartir, pintarCompartir } from "./compartir.js";
+import { iniciarAvisosNativos, avisarCambio } from "./nativo.js";
 
-export const VERSION = "3.0.0";
+export const VERSION = "8.0.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -24,7 +28,7 @@ const estado = {
 };
 
 // ---------- Guardado ----------
-const guardarNota = n => Almacen.guardar("notas", n).then(cambioNube).catch(errorDeGuardado);
+const guardarNota = n => Almacen.guardar("notas", n).then(cambioNube).then(avisarCambio).catch(errorDeGuardado);
 const guardarMateria = m => Almacen.guardar("materias", m).then(cambioNube).catch(errorDeGuardado);
 
 // Borrar para siempre deja una «baja» para que la nube y tus otros aparatos también lo borren
@@ -57,7 +61,7 @@ async function cargar() {
 const materiasOrdenadas = () => [...estado.materias.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const esArchivada = n => { const m = estado.materias.get(n.materia); return !!(m && m.archivada); };
 // Lo que cuenta en las listas: ni la papelera ni lo de materias archivadas
-const vivas = () => estado.notas.filter(n => !n.borrada && !esArchivada(n));
+const vivas = () => estado.notas.filter(n => !n.borrada && !esArchivada(n) && n.tipo !== "diario");
 const entregasPorHacer = () => vivas().filter(n => n.tipo === "entrega" && ["vencidas", "hoy", "manana", "semana"].includes(grupoEntrega(n)));
 
 // ---------- Filtros ----------
@@ -65,6 +69,7 @@ function visibles() {
   const papelera = estado.vista === "papelera";
   return estado.notas.filter(n => {
     if (papelera ? !n.borrada : n.borrada) return false;
+    if (n.tipo === "diario") return false;
     if (!papelera && estado.vista === "entregas" && n.tipo !== "entrega") return false;
     if (!papelera && !["todo", "entregas"].includes(estado.vista) && n.tipo !== estado.vista) return false;
     if (estado.materia && n.materia !== estado.materia) return false;
@@ -85,7 +90,8 @@ function pintarFiltros() {
     ["entregas", "i-entrega", "Entregas", porHacer, porHacer ? `${porHacer === 1 ? "1 entrega" : porHacer + " entregas"} esta semana` : ""],
     ["horario", "i-horario", "Horario", ""],
     ["pendientes", "i-pendientes", "Pendientes", cuenta(n => n.tipo === "pendientes")],
-    ["idea", "i-idea", "Ideas", cuenta(n => n.tipo === "idea")]
+    ["idea", "i-idea", "Ideas", cuenta(n => n.tipo === "idea")],
+    ["diario", "i-apunte", "Diario", ""]
   ];
   let html = "<h2>Ver</h2>" + vistas.map(([v, ic, nombre, c, titulo]) =>
     chip(`data-vista="${v}"${titulo ? ` title="${titulo}"` : ""}`, `${icono(ic)}${nombre}${c !== "" ? `<span class="cuenta${v === "entregas" && c ? " urgente" : ""}">${c}${titulo ? `<span class="sr"> ${titulo}</span>` : ""}</span>` : ""}`, estado.vista === v && !estado.materia)).join("");
@@ -192,6 +198,7 @@ function vacio() {
 function pintarLista() {
   const caja = $("lista");
   if (estado.vista === "horario" && !estado.materia) { caja.innerHTML = horario(); return; }
+  if (estado.vista === "diario") { caja.innerHTML = vistaDiario(estado.notas); enlazarDiario(caja, { notas: () => estado.notas, guardar: guardarNota, repintar: pintarLista }); return; }
   const notas = visibles();
   const sinFiltro = !estado.consulta.trim() && !estado.etiqueta;
   const m = estado.materias.get(estado.materia);
@@ -323,6 +330,7 @@ function horario() {
 }
 
 function pintar() {
+  avisarCambio();
   pintarFiltros();
   pintarFiltroActivo();
   pintarLista();
@@ -369,6 +377,8 @@ function abrirEditor(n, nueva = false) {
   pintarEtiquetasEditor();
   pintarItemsEditor();
   pintarFechaEditor();
+  pintarFotos(n);
+  pintarCompartir(n);
   $("editor").showModal();
   const foco = nueva ? (n.tipo === "pendientes" ? $("edTitulo") : (n.tipo === "idea" ? $("edTexto") : $("edTitulo"))) : null;
   if (foco) foco.focus(); else $("edCerrar").focus();
@@ -741,7 +751,7 @@ function conectar() {
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
     if (b.dataset.accion === "ver-archivadas") { estado.verArchivadas = !estado.verArchivadas; pintarFiltros(); return; }
     if (b.dataset.vista) { estado.vista = b.dataset.vista; estado.materia = null; }
-    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (["papelera", "horario"].includes(estado.vista)) estado.vista = "todo"; }
+    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (["papelera", "horario", "diario"].includes(estado.vista)) estado.vista = "todo"; }
     else if (b.dataset.etiqueta) { estado.etiqueta = estado.etiqueta === b.dataset.etiqueta ? null : b.dataset.etiqueta; if (estado.vista === "papelera") estado.vista = "todo"; }
     pintar();
   });
@@ -1064,11 +1074,16 @@ const puente = {
 async function iniciar() {
   $("version").textContent = "versión " + VERSION;
   conectar();
+  iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar });
+  iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
+  iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });
   try { await cargar(); } catch (e) { console.error(e); avisar("No pude abrir tus apuntes guardados en este navegador."); }
   pintar();
   // Atajos del ícono instalado: «Nuevo apunte» y «Nuevos pendientes»
   const pedido = new URLSearchParams(location.search).get("nuevo");
-  if (pedido && TIPOS[pedido]) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
+  if (pedido && TIPOS[pedido] && !TIPOS[pedido].oculto) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
+  const compartido = leerCompartido();
+  if (compartido) { const nota = crear("apunte", compartido); guardarNota(nota); abrirEditor(nota, true); }
   // Al tocar un recordatorio
   const abrirPorId = id => { const n = estado.notas.find(x => x.id === id && !x.borrada); if (n && !actual) abrirEditor(n); };
   const pedidoAbrir = new URLSearchParams(location.search).get("abrir");
