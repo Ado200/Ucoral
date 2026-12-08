@@ -29,8 +29,8 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
       - name: Revisar que el código no tenga errores de escritura
         run: for f in js/*.js sw.js; do node --check "$f"; done
-      - name: Prueba de juntar versiones y cifrar
-        run: node pruebas/fusion.mjs
+      - name: Pruebas de juntar versiones, cifrar, entregas y horario
+        run: node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs
       - name: Prueba en el navegador
         run: node pruebas/humo.mjs
       - name: Guardar capturas si algo falló

@@ -33,11 +33,22 @@ Funciona sin conexión y se instala en el celular o la computadora como una app.
 
 Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 
+### Escuela: entregas, recordatorios y horario (Fase 3)
+
+- **Entregas:** nuevo tipo en el botón +. Llevan fecha y hora límite, qué son (tarea, examen, proyecto, exposición o práctica) y en qué van (pendiente, en proceso o entregada). En la tarjeta, «Ya la entregué» la marca con un toque.
+- **Vista «Entregas»:** las agrupa en Vencidas, Hoy, Mañana, Esta semana, Más adelante, Sin fecha y Entregadas. Lo vencido se marca en rojo y con palabras («venció hace 2 días»). El filtro muestra cuántas tienes esta semana.
+- **Recordatorios** en cualquier apunte: «1 día antes», «1 hora antes» y otras opciones para entregas, «Mañana a las 8:00» o la fecha y hora que elijas. Una entrega nueva trae «1 día antes». En la web llegan como notificación mientras Ucoral está abierta (aunque sea en otra pestaña). Lo que sonó con la app cerrada se muestra al abrirla. En la versión de tienda (Fase 7) llegarán siempre.
+- **Horario de clases:** en cada materia agregas sus clases (día, hora y salón) y al profesor o profesora. La vista «Horario» es una cuadrícula de la semana en computadora y una lista por día (empezando por hoy) en el celular, con la clase de ahora marcada.
+- **«Hoy»** arriba de tu lista: qué clase tienes ahora o cuál sigue, y cuántas entregas tienes vencidas, para hoy, para mañana y esta semana.
+- **Calificaciones por materia** con promedio ponderado (o simple, si no pones cuánto vale cada una).
+- **Archivar materias** de un semestre pasado: sus apuntes se guardan pero ya no salen en tu lista ni en tu horario. Las encuentras en «Archivadas».
+- Todo esto se sincroniza con tu cuenta, igual que tus apuntes.
+
 ## Lo que sigue
 
 1. **Fase 1 · Base:** ✅
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
-3. **Fase 3 · Entregas y recordatorios:** fechas de entrega, avisos en el teléfono y horario de clases.
+3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario** con calendario.
 5. **Fase 5 · Captura:** compartir desde otras apps, fotos del pizarrón y dictado por voz.
 6. **Fase 6 · Compartir** apuntes y listas con compañeros.

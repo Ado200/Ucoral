@@ -4,8 +4,17 @@
 export const TIPOS = {
   apunte: { nombre: "Apunte", icono: "i-apunte", texto: true, lista: false, vacio: "Escribe tu apunte…" },
   pendientes: { nombre: "Pendientes", icono: "i-pendientes", texto: false, lista: true, vacio: "" },
-  idea: { nombre: "Idea", icono: "i-idea", texto: true, lista: false, vacio: "¿Qué se te ocurrió?" }
+  idea: { nombre: "Idea", icono: "i-idea", texto: true, lista: false, vacio: "¿Qué se te ocurrió?" },
+  entrega: { nombre: "Entrega", icono: "i-entrega", texto: true, lista: false, vacio: "Instrucciones, qué hay que entregar, dónde se sube…" }
 };
+
+// Entregas: qué es y en qué va
+export const CLASES_ENTREGA = {
+  tarea: "Tarea", examen: "Examen", proyecto: "Proyecto", exposicion: "Exposición", practica: "Práctica"
+};
+export const AVANCES = { pendiente: "Pendiente", proceso: "En proceso", entregada: "Entregada" };
+export const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+export const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 // Colores de las materias: el nombre siempre se muestra junto al color, nunca el color solo
 export const COLORES = [
@@ -29,13 +38,126 @@ export function nuevaNota(tipo = "apunte", extra = {}) {
     id: nuevoId(), tipo, titulo: "", cuerpo: "",
     items: TIPOS[tipo] && TIPOS[tipo].lista ? [{ id: nuevoId(), texto: "", hecho: false }] : [],
     materia: null, etiquetas: [], fijada: false, creada: ahora, editada: ahora, borrada: null,
+    fecha: null,          // entrega: fecha y hora límite (ms)
+    clase: "tarea",       // entrega: tarea, examen, proyecto…
+    avance: "pendiente",  // entrega: pendiente, proceso, entregada
+    recordar: null,       // recordatorio: fecha y hora fija (ms)…
+    antes: null,          // …o minutos antes de la fecha límite
     ...extra
   };
 }
 
 export function nuevaMateria(nombre, color = "coral") {
   const ahora = Date.now();
-  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, creada: ahora, editada: ahora };
+  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, profesor: "", clases: [], calificaciones: [], archivada: false, creada: ahora, editada: ahora };
+}
+
+const hora = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : null;
+const numero = v => (v === "" || v === null || v === undefined || !isFinite(Number(v))) ? null : Number(v);
+
+// Deja una materia guardada con todos sus campos (copias viejas, importadas o de la nube)
+export function limpiarMateria(m, colores = COLORES) {
+  return {
+    id: m.id, nombre: String(m.nombre || "Materia").slice(0, 60),
+    color: colores.some(c => c.id === m.color) ? m.color : "roca",
+    profesor: String(m.profesor || "").slice(0, 80),
+    clases: (Array.isArray(m.clases) ? m.clases : []).map(c => ({
+      id: c.id || nuevoId(), dia: Math.min(6, Math.max(0, parseInt(c.dia, 10) || 0)),
+      inicio: hora(c.inicio) || "07:00", fin: hora(c.fin) || "08:00", salon: String(c.salon || "").slice(0, 40)
+    })).filter(c => c.fin > c.inicio),
+    calificaciones: (Array.isArray(m.calificaciones) ? m.calificaciones : []).map(c => ({
+      id: c.id || nuevoId(), nombre: String(c.nombre || "").slice(0, 60), valor: numero(c.valor), peso: numero(c.peso)
+    })),
+    archivada: !!m.archivada,
+    creada: m.creada || 0, editada: m.editada || m.creada || 0
+  };
+}
+
+// Promedio de una materia: ponderado si todas las calificaciones tienen peso, si no, simple
+export function promedio(califs) {
+  const con = (califs || []).filter(c => c.valor !== null && c.valor !== undefined);
+  if (!con.length) return null;
+  const pesadas = con.every(c => c.peso > 0);
+  if (pesadas) {
+    const suma = con.reduce((s, c) => s + c.peso, 0);
+    return con.reduce((s, c) => s + c.valor * c.peso, 0) / suma;
+  }
+  return con.reduce((s, c) => s + c.valor, 0) / con.length;
+}
+
+// ---------- Fechas de entregas y recordatorios ----------
+export const inicioDia = (ms, dias = 0) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + dias); return d.getTime(); };
+
+// Cuándo suena el recordatorio de un apunte (o null)
+export function cuandoRecordar(n) {
+  if (n.borrada) return null;
+  if (n.tipo === "entrega" && n.avance === "entregada") return null;
+  if (n.antes !== null && n.antes !== undefined) return n.fecha ? n.fecha - n.antes * 60000 : null;
+  return n.recordar || null;
+}
+
+// En qué grupo va una entrega en «Próximas»
+export function grupoEntrega(n, ahora = Date.now()) {
+  if (n.avance === "entregada") return "entregadas";
+  if (!n.fecha) return "sinFecha";
+  if (n.fecha < ahora) return "vencidas";
+  const hoy = inicioDia(ahora);
+  if (n.fecha < inicioDia(ahora, 1)) return "hoy";
+  if (n.fecha < inicioDia(ahora, 2)) return "manana";
+  // La semana termina el domingo
+  const dia = new Date(hoy).getDay();
+  const finSemana = inicioDia(ahora, dia === 0 ? 1 : 8 - dia);
+  if (n.fecha < finSemana) return "semana";
+  return "despues";
+}
+export const GRUPOS = [
+  ["vencidas", "Vencidas"], ["hoy", "Hoy"], ["manana", "Mañana"], ["semana", "Esta semana"],
+  ["despues", "Más adelante"], ["sinFecha", "Sin fecha"], ["entregadas", "Entregadas"]
+];
+
+const fmtHora = ms => new Date(ms).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+
+// «vie 11 dic, 11:59 p.m.»
+export function fechaLimite(ms, ahora = Date.now()) {
+  const d = new Date(ms);
+  if (ms >= inicioDia(ahora) && ms < inicioDia(ahora, 1)) return "hoy, " + fmtHora(ms);
+  if (ms >= inicioDia(ahora, 1) && ms < inicioDia(ahora, 2)) return "mañana, " + fmtHora(ms);
+  const dia = d.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === new Date(ahora).getFullYear() ? undefined : "numeric" });
+  return dia.replace(/\./g, "") + ", " + fmtHora(ms);
+}
+
+// «en 3 días», «en 2 h», «venció hace 1 día»
+export function faltan(ms, ahora = Date.now()) {
+  const dif = ms - ahora, abs = Math.abs(dif);
+  const min = Math.round(abs / 60000), h = Math.round(abs / 3600000), d = Math.round((inicioDia(Math.max(ms, ahora)) - inicioDia(Math.min(ms, ahora))) / 864e5);
+  let t;
+  if (min < 60) t = min <= 1 ? "1 min" : min + " min";
+  else if (h < 24 && d <= 1) t = h === 1 ? "1 h" : h + " h";
+  else t = d === 1 ? "1 día" : d + " días";
+  return dif >= 0 ? "en " + t : "venció hace " + t;
+}
+
+// ---------- Horario ----------
+export const minutos = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+export const textoHora = h => { const [a, b] = h.split(":").map(Number); const d = new Date(2000, 0, 1, a, b); return fmtHora(d.getTime()); };
+
+// Todas las clases de la semana, con su materia
+export function clasesDeLaSemana(materias) {
+  const r = [];
+  for (const m of materias) if (!m.archivada) for (const c of m.clases || []) r.push({ ...c, materia: m });
+  return r.sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio));
+}
+
+// Qué clase hay ahora y cuál sigue (hoy)
+export function claseAhora(materias, ahora = Date.now()) {
+  const d = new Date(ahora), dia = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+  const hoy = clasesDeLaSemana(materias).filter(c => c.dia === dia);
+  return {
+    hoy,
+    ahora: hoy.find(c => minutos(c.inicio) <= m && m < minutos(c.fin)) || null,
+    sigue: hoy.find(c => minutos(c.inicio) > m) || null,
+    minutosAhora: m
+  };
 }
 
 // Deja un apunte guardado con todos sus campos (sirve para copias viejas o importadas)
@@ -47,6 +169,11 @@ export function normalizar(n) {
   r.items = Array.isArray(r.items) ? r.items.map(i => ({ id: i.id || nuevoId(), texto: String(i.texto || ""), hecho: !!i.hecho })) : [];
   r.etiquetas = Array.isArray(r.etiquetas) ? [...new Set(r.etiquetas.map(limpiarEtiqueta).filter(Boolean))] : [];
   r.fijada = !!r.fijada;
+  r.fecha = numero(r.fecha);
+  r.recordar = numero(r.recordar);
+  r.antes = numero(r.antes);
+  if (!CLASES_ENTREGA[r.clase]) r.clase = "tarea";
+  if (!AVANCES[r.avance]) r.avance = "pendiente";
   return r;
 }
 
@@ -54,7 +181,7 @@ export function limpiarEtiqueta(t) {
   return String(t || "").trim().replace(/^#+/, "").replace(/\s+/g, "-").replace(/[,]/g, "").toLowerCase().slice(0, 30);
 }
 
-export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim());
+export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha;
 
 export function textoDe(n, materias) {
   const m = materias.get(n.materia);

@@ -1,7 +1,7 @@
 {
   "name": "Ucoral · tus apuntes de la uni",
   "short_name": "Ucoral",
-  "description": "Apuntes, pendientes e ideas de la uni en un solo lugar. Funciona sin conexión.",
+  "description": "Apuntes, entregas, horario, pendientes e ideas de la uni en un solo lugar. Funciona sin conexión.",
   "lang": "es-MX",
   "id": "./",
   "start_url": "./",
@@ -18,6 +18,7 @@
     { "src": "iconos/ucoral.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
+    { "name": "Nueva entrega", "url": "./?nuevo=entrega", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Nuevo apunte", "url": "./?nuevo=apunte", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Nuevos pendientes", "url": "./?nuevo=pendientes", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
   ]

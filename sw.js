@@ -1,8 +1,8 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet usa la última guardada.
-const CACHE = "ucoral-v2";
+const CACHE = "ucoral-v3";
 const ARCHIVOS = [
-  "./", "index.html", "css/ucoral.css", "js/app.js", "js/datos.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js", "js/config.js", "manifest.webmanifest",
+  "./", "index.html", "css/ucoral.css", "js/app.js", "js/datos.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js", "js/recordatorios.js", "js/config.js", "manifest.webmanifest",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"
 ];
 
@@ -34,4 +34,15 @@ self.addEventListener("fetch", e => {
       throw err;
     }
   })());
+});
+
+// Al tocar un recordatorio: abre Ucoral (o la trae al frente) en ese apunte
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const id = (e.notification.data && e.notification.data.id) || "";
+  const url = new URL("./?abrir=" + encodeURIComponent(id), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(ventanas => {
+    for (const v of ventanas) if ("focus" in v) { v.postMessage({ abrir: id }); return v.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
