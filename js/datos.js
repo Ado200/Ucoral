@@ -34,7 +34,8 @@ export function nuevaNota(tipo = "apunte", extra = {}) {
 }
 
 export function nuevaMateria(nombre, color = "coral") {
-  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, creada: Date.now() };
+  const ahora = Date.now();
+  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, creada: ahora, editada: ahora };
 }
 
 // Deja un apunte guardado con todos sus campos (sirve para copias viejas o importadas)

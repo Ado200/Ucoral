@@ -1,5 +1,6 @@
 // Guarda apuntes y materias en el navegador (IndexedDB): se quedan en este aparato y funcionan sin conexión.
-const NOMBRE = "ucoral", VERSION = 1;
+// «meta» guarda la cuenta (con la clave de cifrado, que no se puede sacar del aparato) y las bajas.
+const NOMBRE = "ucoral", VERSION = 2;
 let conexion = null;
 
 function abrir() {
@@ -7,8 +8,7 @@ function abrir() {
     const r = indexedDB.open(NOMBRE, VERSION);
     r.onupgradeneeded = () => {
       const db = r.result;
-      if (!db.objectStoreNames.contains("notas")) db.createObjectStore("notas", { keyPath: "id" });
-      if (!db.objectStoreNames.contains("materias")) db.createObjectStore("materias", { keyPath: "id" });
+      for (const s of ["notas", "materias", "meta"]) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" });
     };
     r.onsuccess = () => resolver(r.result);
     r.onerror = () => fallar(r.error);
@@ -29,7 +29,10 @@ async function operar(almacen, modo, fn) {
 
 export const Almacen = {
   todas: almacen => operar(almacen, "readonly", s => s.getAll()),
+  obtener: (almacen, id) => operar(almacen, "readonly", s => s.get(id)),
   guardar: (almacen, obj) => operar(almacen, "readwrite", s => s.put(obj)),
   guardarVarias: (almacen, objs) => operar(almacen, "readwrite", s => { objs.forEach(o => s.put(o)); }),
-  borrar: (almacen, id) => operar(almacen, "readwrite", s => s.delete(id))
+  borrar: (almacen, id) => operar(almacen, "readwrite", s => s.delete(id)),
+  borrarVarias: (almacen, ids) => operar(almacen, "readwrite", s => { ids.forEach(id => s.delete(id)); }),
+  vaciar: almacen => operar(almacen, "readwrite", s => s.clear())
 };
