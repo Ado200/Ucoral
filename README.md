@@ -62,4 +62,5 @@ node pruebas/humo.mjs
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
 
+
 **Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v1` → `ucoral-v2`) para que los teléfonos borren la copia vieja.
