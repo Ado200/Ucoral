@@ -1,0 +1,24 @@
+/* Compartir y exportar (js/compartir.js, ver.html): panel del editor, vista de solo lectura y hoja para PDF */
+.ed-enlace { margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--superficie-2); }
+.ed-enlace[hidden] { display: none; }
+.ed-enlace-texto { margin: 0 0 10px; font-size: 14px; color: var(--texto-2); }
+.ed-enlace-campo { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 14px; }
+
+.ver-nota { max-width: 680px; margin: 12px auto; }
+.ver-nota .pie { margin: 0 0 12px; font-size: 13px; color: var(--texto-2); }
+.ver-nota .texto { white-space: pre-wrap; font-size: 16px; line-height: 1.6; }
+.ver-nota ul { list-style: none; padding: 0; }
+.ver-nota li { margin: 6px 0; }
+.ver-nota img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 16px; }
+
+#imprimible { display: none; }
+@media print {
+  body > *:not(#imprimible) { display: none !important; }
+  #imprimible { display: block; padding: 24px; color: #000; background: #fff; font-family: system-ui, sans-serif; }
+  #imprimible h1 { margin: 0 0 4px; font-size: 24px; }
+  #imprimible .pie { margin: 0 0 14px; font-size: 12px; color: #555; }
+  #imprimible .texto { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+  #imprimible ul { list-style: none; padding: 0; font-size: 14px; }
+  #imprimible li { margin: 4px 0; }
+  #imprimible img { display: block; max-width: 100%; margin: 14px 0; page-break-inside: avoid; }
+}
