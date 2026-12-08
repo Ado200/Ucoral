@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/diario.css">
   <link rel="stylesheet" href="css/captura.css">
   <link rel="stylesheet" href="css/compartir.css">
+  <link rel="stylesheet" href="css/barra.css">
   <script>try { var t = localStorage.getItem("ucoral.tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}</script>
   <script type="module" src="js/app.js"></script>
 </head>
@@ -87,6 +88,15 @@
     </div>
     <button id="fab" class="fab" type="button" aria-label="Crear" aria-haspopup="menu" aria-expanded="false" aria-controls="menuNuevo"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button>
   </div>
+
+  <!-- Barra inferior (móvil): los botones pulsan los filtros de #filtros -->
+  <nav id="barraInferior" class="barra-inferior" aria-label="Principal">
+    <button type="button" class="bi-tab" data-ir="hoy"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span><span class="bi-texto">Hoy</span></button>
+    <button type="button" class="bi-tab" data-ir="entregas"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-entrega"/></svg></span><span class="bi-texto">Entregas</span><span id="biBadge" class="bi-badge" hidden></span></button>
+    <button type="button" class="bi-mas" data-ir="crear" aria-label="Crear" aria-haspopup="menu" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button>
+    <button type="button" class="bi-tab" data-ir="horario"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-horario"/></svg></span><span class="bi-texto">Horario</span></button>
+    <button type="button" class="bi-tab" data-ir="diario"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-apunte"/></svg></span><span class="bi-texto">Diario</span></button>
+  </nav>
 
   <!-- Editor de un apunte: se guarda solo mientras escribes -->
   <dialog id="editor" class="hoja editor" aria-labelledby="edTipo">
@@ -310,5 +320,6 @@
   </dialog>
 
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden><span id="avisoTexto"></span><button id="avisoAccion" class="boton-texto" type="button" hidden></button></div>
+  <script type="module" src="js/barra.js"></script>
 </body>
 </html>
