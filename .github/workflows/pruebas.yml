@@ -1,0 +1,39 @@
+name: Pruebas automáticas
+
+# En cada PR: abre Ucoral en un navegador de verdad y recorre lo principal (crear, buscar, papelera, sin conexión…).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+      - name: Revisar que el código no tenga errores de escritura
+        run: for f in js/*.js sw.js; do node --check "$f"; done
+      - name: Prueba en el navegador
+        run: node pruebas/humo.mjs
+      - name: Guardar capturas si algo falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-del-fallo
+          path: pruebas/resultados/
