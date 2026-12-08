@@ -33,6 +33,9 @@
       <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
       <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
       <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+      <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z"/></symbol>
+      <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+      <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5"/><path d="M19.5 4v5h-5M4.5 20v-5h5"/></symbol>
       <symbol id="i-instalar" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol>
     </defs>
   </svg>
@@ -47,6 +50,7 @@
       <input id="buscar" type="search" placeholder="Buscar apuntes, materias, #etiquetas" autocomplete="off" enterkeyhint="search">
     </label>
     <button id="btnInstalar" class="boton suave" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-instalar"/></svg><span>Instalar</span></button>
+    <button id="btnNube" class="nube" type="button" data-estado="apagada" aria-label="Tu cuenta"><span class="nube-icono"><svg class="ic" aria-hidden="true"><use href="#i-nube"/></svg><span class="nube-punto" aria-hidden="true"></span></span><span id="nubeTexto" class="nube-texto">Sin cuenta</span></button>
     <button id="btnAjustes" class="icono" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
   </header>
 
@@ -135,6 +139,82 @@
     </form>
   </dialog>
 
+  <!-- Tu cuenta: Google Drive y frase secreta -->
+  <dialog id="dlgCuenta" class="caja cuenta" aria-labelledby="cuTitulo">
+    <div class="caja-cabeza">
+      <h2 id="cuTitulo">Tu cuenta</h2>
+      <form method="dialog"><button class="icono" value="cerrar" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button></form>
+    </div>
+
+    <section data-seccion="intro">
+      <h3>Tus apuntes en todos tus aparatos</h3>
+      <ul class="puntos">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-nube"/></svg><span>Se guardan en <b>tu propio Google Drive</b>, en una carpeta oculta de Ucoral. Ucoral no ve tus demás archivos.</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-candado"/></svg><span>Van <b>cifrados con una frase secreta</b> que solo tú sabes. Ni Google ni Ucoral pueden leerlos.</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span>Escribe en el celular y sigue en la computadora: <b>se sincronizan solos</b>. Sin internet sigues usando la app.</span></li>
+      </ul>
+      <p id="cuFraseCambio" class="nota" hidden>Tu frase secreta cambió desde otro aparato. Vuelve a entrar para escribir la nueva.</p>
+      <button id="cuEntrar" class="boton ancho" type="button"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-nube"/></svg>Entrar con Google</button>
+      <p id="cuSinConfigurar" class="nota" hidden>Todavía no está conectado el acceso de Google en esta versión de Ucoral.</p>
+    </section>
+
+    <section data-seccion="crear" hidden>
+      <p class="cu-quien">Entraste como <b class="cu-correo"></b></p>
+      <h3>Crea tu frase secreta</h3>
+      <p>Con ella se cifran tus apuntes antes de subirlos. La escribirás una sola vez en cada aparato.</p>
+      <form id="cuFormCrear" novalidate>
+        <label class="campo">Frase secreta
+          <input id="cuFrase1" type="password" autocomplete="new-password" minlength="8" placeholder="Al menos 8 caracteres" required>
+        </label>
+        <label class="campo">Escríbela otra vez
+          <input id="cuFrase2" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <button class="boton-texto" type="button" data-ver-frase aria-pressed="false">Mostrar frase</button>
+        <p class="consejo">Consejo: una frase de varias palabras es fácil de recordar y difícil de adivinar, como <i>«mi gato come mango en el salón 4»</i>.</p>
+        <label class="casilla"><input id="cuEntiendo" type="checkbox"> <span>Entiendo que <b>si olvido mi frase, nadie puede recuperar</b> lo que está en la nube. Lo de este aparato no se pierde.</span></label>
+        <button id="cuCrear" class="boton ancho" type="submit">Crear frase y guardar</button>
+      </form>
+      <button id="cuOtraCuenta" class="boton-texto" type="button">Usar otra cuenta</button>
+    </section>
+
+    <section data-seccion="pedir" hidden>
+      <p class="cu-quien">Entraste como <b class="cu-correo"></b></p>
+      <h3>Escribe tu frase secreta</h3>
+      <p>Ya tienes apuntes guardados en tu Drive. Escribe la frase que creaste para abrirlos aquí. Lo que tengas en este aparato se junta con lo de la nube.</p>
+      <form id="cuFormPedir" novalidate>
+        <label class="campo">Frase secreta
+          <input id="cuFrase" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="boton-texto" type="button" data-ver-frase aria-pressed="false">Mostrar frase</button>
+        <button id="cuAbrir" class="boton ancho" type="submit">Abrir mis apuntes</button>
+      </form>
+      <button id="cuOlvide" class="boton-texto" type="button">Olvidé mi frase</button>
+    </section>
+
+    <section data-seccion="lista" hidden>
+      <p class="cu-quien">Conectado como <b class="cu-correo"></b></p>
+      <p id="cuEstado" class="cu-estado"></p>
+      <p id="cuUltima" class="nota"></p>
+      <div class="fila-botones">
+        <button id="cuSincronizar" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>Guardar ahora</button>
+        <button id="cuSalir" class="boton suave" type="button">Salir de esta cuenta</button>
+      </div>
+      <div id="cuSalirOpciones" class="salir-opciones" hidden>
+        <p>¿Qué hago con los apuntes de <b>este aparato</b>? En tu Drive siguen guardados.</p>
+        <div class="fila-botones">
+          <button id="cuSalirDejar" class="boton suave" type="button">Dejarlos aquí</button>
+          <button id="cuSalirBorrar" class="boton peligro-suave" type="button">Borrarlos de aquí</button>
+        </div>
+        <p class="nota">Si usas una computadora de la uni o prestada, bórralos de aquí.</p>
+      </div>
+      <section class="ajuste">
+        <button id="cuBorrarNube" class="boton-texto peligro-texto" type="button">Borrar mis apuntes de la nube</button>
+      </section>
+    </section>
+
+    <p id="cuError" class="cu-error" role="alert"></p>
+  </dialog>
+
   <!-- Ajustes -->
   <dialog id="dlgAjustes" class="caja" aria-labelledby="daTitulo">
     <form method="dialog">
@@ -150,7 +230,7 @@
       </fieldset>
       <section class="ajuste">
         <h3>Copia de seguridad</h3>
-        <p>Por ahora tus apuntes viven solo en este aparato. Guarda una copia de vez en cuando, o pásalos a otro aparato.</p>
+        <p>Un archivo con todos tus apuntes, por si quieres guardarlo aparte. Ojo: este archivo no va cifrado.</p>
         <div class="fila-botones">
           <button id="btnExportar" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Descargar copia</button>
           <label class="boton suave"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Cargar copia<input id="archivoImportar" type="file" accept="application/json,.json" class="sr"></label>
@@ -158,9 +238,9 @@
       </section>
       <section class="ajuste">
         <h3>Tu privacidad</h3>
-        <p>Ucoral no tiene cuentas todavía: nada sale de tu aparato y nadie más puede ver tus apuntes. <a href="https://github.com/Ado200/Ucoral/blob/main/PRIVACIDAD.md" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
+        <p>Sin cuenta, nada sale de tu aparato. Con cuenta, tus apuntes se guardan cifrados en tu propio Drive: nadie más puede leerlos. <a href="https://github.com/Ado200/Ucoral/blob/main/PRIVACIDAD.md" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
       </section>
-      <p class="version">Ucoral · Fase 1 · <span id="version"></span></p>
+      <p class="version">Ucoral · <span id="version"></span></p>
     </form>
   </dialog>
 

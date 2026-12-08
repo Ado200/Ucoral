@@ -1,11 +1,12 @@
 // Ucoral · la app: lista, filtros, búsqueda, editor, materias, papelera, ajustes y copia de seguridad.
 import { Almacen } from "./almacen.js";
+import { iniciarCuenta, cambio as cambioNube, cargarBajas, guardarBajas } from "./cuenta.js";
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA
 } from "./datos.js";
 
-export const VERSION = "1.0.0";
+export const VERSION = "2.0.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -15,12 +16,24 @@ const estado = {
   vista: "todo",             // todo · pendientes · idea · papelera
   materia: null,             // id de la materia elegida
   etiqueta: null,            // etiqueta elegida
-  consulta: ""
+  consulta: "",
+  bajas: {}                  // id → fecha de lo borrado para siempre (para que otro aparato no lo reviva)
 };
 
 // ---------- Guardado ----------
-const guardarNota = n => Almacen.guardar("notas", n).catch(errorDeGuardado);
-const guardarMateria = m => Almacen.guardar("materias", m).catch(errorDeGuardado);
+const guardarNota = n => Almacen.guardar("notas", n).then(cambioNube).catch(errorDeGuardado);
+const guardarMateria = m => Almacen.guardar("materias", m).then(cambioNube).catch(errorDeGuardado);
+
+// Borrar para siempre deja una «baja» para que la nube y tus otros aparatos también lo borren
+async function borrarDeVerdad(almacen, ids) {
+  ids = [].concat(ids);
+  if (!ids.length) return;
+  const ahora = Date.now();
+  ids.forEach(id => { estado.bajas[id] = ahora; });
+  await Almacen.borrarVarias(almacen, ids).catch(errorDeGuardado);
+  await guardarBajas(estado.bajas).catch(errorDeGuardado);
+  cambioNube();
+}
 function errorDeGuardado(e) {
   console.error(e);
   avisar("No se pudo guardar. Revisa que tu navegador tenga espacio libre.");
@@ -29,11 +42,13 @@ function errorDeGuardado(e) {
 async function cargar() {
   const [notas, materias] = await Promise.all([Almacen.todas("notas"), Almacen.todas("materias")]);
   estado.notas = notas.map(normalizar);
-  estado.materias = new Map(materias.map(m => [m.id, m]));
+  estado.materias = new Map(materias.map(m => [m.id, { ...m, editada: m.editada || m.creada || 0 }]));
+  estado.bajas = await cargarBajas();
   // La papelera se vacía sola después de 30 días
   const limite = Date.now() - DIAS_PAPELERA * 864e5;
-  for (const n of estado.notas.filter(n => n.borrada && n.borrada < limite)) await Almacen.borrar("notas", n.id);
-  estado.notas = estado.notas.filter(n => !(n.borrada && n.borrada < limite));
+  const viejas = estado.notas.filter(n => n.borrada && n.borrada < limite).map(n => n.id);
+  estado.notas = estado.notas.filter(n => !viejas.includes(n.id));
+  await borrarDeVerdad("notas", viejas);
 }
 
 const materiasOrdenadas = () => [...estado.materias.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -264,7 +279,7 @@ async function cerrarEditor() {
   pintar();
   if (vacia) {
     if (!esNueva) avisar("El apunte estaba vacío y se quitó.");
-    await Almacen.borrar("notas", n.id).catch(() => {});
+    await borrarDeVerdad("notas", n.id);
   } else await guardarNota(n);
 }
 
@@ -303,17 +318,17 @@ async function eliminar(n) {
   const ok = await confirmar("¿Borrar para siempre?", `«${n.titulo.trim() || TIPOS[n.tipo].nombre}» se borrará y no se podrá recuperar.`, "Borrar para siempre");
   if (!ok) return;
   estado.notas = estado.notas.filter(x => x !== n);
-  await Almacen.borrar("notas", n.id);
   pintar();
+  await borrarDeVerdad("notas", n.id);
 }
 
 async function vaciarPapelera() {
   const enPapelera = estado.notas.filter(n => n.borrada);
   const ok = await confirmar("¿Vaciar la papelera?", `Se borrarán para siempre ${enPapelera.length === 1 ? "1 apunte" : enPapelera.length + " apuntes"}. No se puede deshacer.`, "Vaciar papelera");
   if (!ok) return;
-  for (const n of enPapelera) await Almacen.borrar("notas", n.id);
   estado.notas = estado.notas.filter(n => !n.borrada);
   pintar();
+  await borrarDeVerdad("notas", enPapelera.map(n => n.id));
 }
 
 // ---------- Materias ----------
@@ -336,7 +351,7 @@ async function guardarMateriaDesdeDialogo() {
   if (!nombre) return;
   const color = ($("dmColores").querySelector("input:checked") || {}).value || "coral";
   let m = materiaEditando;
-  if (m) { m.nombre = nombre.slice(0, 60); m.color = color; }
+  if (m) { m.nombre = nombre.slice(0, 60); m.color = color; m.editada = Date.now(); }
   else { m = nuevaMateria(nombre, color); estado.materias.set(m.id, m); }
   const despues = alGuardarMateria;
   materiaEditando = alGuardarMateria = null;
@@ -351,10 +366,11 @@ async function borrarMateria(m) {
     : "La materia no tiene apuntes.", "Borrar materia");
   if (!ok) return false;
   estado.materias.delete(m.id);
-  await Almacen.borrar("materias", m.id);
   const sueltas = estado.notas.filter(n => n.materia === m.id);
-  sueltas.forEach(n => { n.materia = null; });
+  const ahora = Date.now();
+  sueltas.forEach(n => { n.materia = null; n.editada = ahora; });
   if (sueltas.length) await Almacen.guardarVarias("notas", sueltas);
+  await borrarDeVerdad("materias", m.id);
   if (estado.materia === m.id) estado.materia = null;
   pintar();
   return true;
@@ -410,7 +426,7 @@ async function importar(archivo) {
   let nuevas = 0, actualizadas = 0;
   for (const m of datos.materias || []) {
     if (!m || !m.id || !m.nombre) continue;
-    if (!estado.materias.has(m.id)) { const limpia = { id: m.id, nombre: String(m.nombre).slice(0, 60), color: COLORES.some(c => c.id === m.color) ? m.color : "roca", creada: m.creada || Date.now() }; estado.materias.set(limpia.id, limpia); await guardarMateria(limpia); }
+    if (!estado.materias.has(m.id)) { const limpia = { id: m.id, nombre: String(m.nombre).slice(0, 60), color: COLORES.some(c => c.id === m.color) ? m.color : "roca", creada: m.creada || Date.now(), editada: m.editada || m.creada || Date.now() }; estado.materias.set(limpia.id, limpia); await guardarMateria(limpia); }
   }
   const porId = new Map(estado.notas.map(n => [n.id, n]));
   const aGuardar = [];
@@ -421,7 +437,7 @@ async function importar(archivo) {
     if (!ya) { estado.notas.push(n); aGuardar.push(n); nuevas++; }
     else if (n.editada > ya.editada) { Object.assign(ya, n); aGuardar.push(ya); actualizadas++; }
   }
-  if (aGuardar.length) await Almacen.guardarVarias("notas", aGuardar);
+  if (aGuardar.length) { await Almacen.guardarVarias("notas", aGuardar); cambioNube(); }
   pintar();
   avisar(nuevas || actualizadas ? `Listo: ${nuevas} nuevos y ${actualizadas} actualizados.` : "Ya tenías todo lo de esa copia.");
 }
@@ -526,7 +542,7 @@ function conectar() {
     clearTimeout(temporizador);
     actual = null;
     $("editor").close();
-    if (estaVacia(n)) { estado.notas = estado.notas.filter(x => x !== n); await Almacen.borrar("notas", n.id).catch(() => {}); pintar(); return; }
+    if (estaVacia(n)) { estado.notas = estado.notas.filter(x => x !== n); pintar(); await borrarDeVerdad("notas", n.id); return; }
     aPapelera(n);
   });
   $("edMateria").addEventListener("change", e => {
@@ -639,6 +655,65 @@ function conectar() {
   window.addEventListener("appinstalled", () => { $("btnInstalar").hidden = true; avisar("Ucoral quedó instalada."); });
 }
 
+// ---------- Puente con la cuenta (js/cuenta.js) ----------
+const puente = {
+  // Lo que se sube a la nube: un apunte vacío recién creado no cuenta
+  datos: () => ({ notas: estado.notas.filter(n => !estaVacia(n)), materias: [...estado.materias.values()], bajas: { ...estado.bajas } }),
+
+  // Aplica lo que resultó de juntar este aparato con la nube
+  async aplicar(unido) {
+    const abierta = actual ? actual.id : null;
+    let cambio = false;
+    const locales = new Map(estado.notas.map(n => [n.id, n]));
+    const notas = [], guardar = [];
+    for (const crudo of unido.notas) {
+      const ya = locales.get(crudo.id);
+      if (ya && (crudo.id === abierta || (crudo.editada || 0) <= (ya.editada || 0))) { notas.push(ya); continue; }
+      const n = normalizar(crudo);
+      notas.push(n); guardar.push(n);
+    }
+    const quedan = new Set(notas.map(n => n.id));
+    for (const n of estado.notas) if (!quedan.has(n.id) && (n.id === abierta || estaVacia(n))) notas.push(n);
+    const idsNuevos = new Set(notas.map(n => n.id));
+    const quitar = estado.notas.filter(n => !idsNuevos.has(n.id)).map(n => n.id);
+    if (guardar.length || quitar.length) {
+      cambio = true;
+      estado.notas = notas;
+      if (guardar.length) await Almacen.guardarVarias("notas", guardar);
+      if (quitar.length) await Almacen.borrarVarias("notas", quitar);
+    }
+    const materias = new Map(), guardarM = [];
+    for (const m of unido.materias) {
+      const ya = estado.materias.get(m.id);
+      if (ya && (m.editada || 0) <= (ya.editada || 0)) { materias.set(ya.id, ya); continue; }
+      const limpia = { id: m.id, nombre: String(m.nombre || "Materia").slice(0, 60), color: COLORES.some(c => c.id === m.color) ? m.color : "roca", creada: m.creada || 0, editada: m.editada || 0 };
+      materias.set(limpia.id, limpia); guardarM.push(limpia);
+    }
+    const quitarM = [...estado.materias.keys()].filter(id => !materias.has(id));
+    if (guardarM.length || quitarM.length) {
+      cambio = true;
+      estado.materias = materias;
+      if (guardarM.length) await Almacen.guardarVarias("materias", guardarM);
+      if (quitarM.length) await Almacen.borrarVarias("materias", quitarM);
+      if (estado.materia && !materias.has(estado.materia)) estado.materia = null;
+      if (actual) pintarSelectMateria();
+    }
+    estado.bajas = unido.bajas;
+    await guardarBajas(estado.bajas);
+    if (cambio) pintar();
+  },
+
+  async borrarTodo() {
+    estado.notas = []; estado.materias = new Map(); estado.bajas = {};
+    estado.materia = null; estado.etiqueta = null; estado.vista = "todo";
+    await Promise.all([Almacen.vaciar("notas"), Almacen.vaciar("materias"), Almacen.borrar("meta", "bajas")]);
+    pintar();
+  },
+
+  avisar: (...a) => avisar(...a),
+  confirmar: (...a) => confirmar(...a)
+};
+
 // ---------- Arranque ----------
 async function iniciar() {
   $("version").textContent = "versión " + VERSION;
@@ -649,6 +724,7 @@ async function iniciar() {
   const pedido = new URLSearchParams(location.search).get("nuevo");
   if (pedido && TIPOS[pedido]) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
   document.documentElement.dataset.listo = "1";
+  iniciarCuenta(puente).catch(e => console.warn("Cuenta:", e));
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(e => console.warn("Sin modo sin conexión:", e));
   }

@@ -80,6 +80,7 @@ mark { background: var(--marca); color: inherit; border-radius: 3px; padding: 0 
   border: 0; border-radius: 999px; background: var(--primario); color: var(--sobre-primario); font-weight: 600;
 }
 .boton .ic { width: 20px; height: 20px; }
+.boton:disabled { opacity: .45; cursor: not-allowed; }
 .boton.suave { background: var(--primario-suave); color: var(--texto); }
 .boton.peligro { background: var(--peligro); color: #fff; }
 :root[data-tema="oscuro"] .boton.peligro { color: #2b0d08; }
@@ -332,3 +333,57 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Fase 2 · Cuenta y nube ---------- */
+.nube {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 10px; flex: none;
+  border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto-2); font-size: 14px; font-weight: 600;
+}
+.nube:hover { color: var(--texto); }
+.nube-icono { position: relative; display: inline-grid; }
+.nube-punto {
+  position: absolute; right: -3px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--superficie); background: var(--texto-2);
+}
+.nube[data-estado="al-dia"] { color: var(--primario); }
+.nube[data-estado="al-dia"] .nube-punto { background: #1f9d55; }
+.nube[data-estado="sincronizando"] .nube-punto, .nube[data-estado="conectando"] .nube-punto,
+.nube[data-estado="pendiente"] .nube-punto { background: #d49b12; }
+.nube[data-estado="sincronizando"] .nube-icono .ic { animation: latido 1.2s ease-in-out infinite; }
+.nube[data-estado="reconectar"], .nube[data-estado="frase"] { color: var(--texto); border-color: var(--acento); }
+.nube[data-estado="reconectar"] .nube-punto, .nube[data-estado="frase"] .nube-punto,
+.nube[data-estado="error"] .nube-punto { background: var(--peligro); }
+.nube[data-estado="sin-red"] .nube-punto { background: var(--texto-2); }
+.nube[data-estado="apagada"] .nube-punto { display: none; }
+@keyframes latido { 50% { opacity: .35; } }
+@media (max-width: 560px) {
+  .nube { padding: 0; width: 44px; justify-content: center; }
+  .nube-texto { display: none; }
+}
+
+.caja.cuenta { padding: 20px; width: min(470px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; }
+.caja.cuenta form { padding: 0; }
+.caja.cuenta section > h3 { font-size: 19px; margin: 4px 0 8px; }
+.caja.cuenta .caja-cabeza { margin: -6px -8px 6px 0; }
+.puntos { list-style: none; margin: 4px 0 18px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.puntos li { display: flex; gap: 12px; align-items: flex-start; color: var(--texto-2); }
+.puntos .ic { color: var(--primario); margin-top: 1px; }
+.puntos b { color: var(--texto); }
+.boton.ancho { width: 100%; min-height: 50px; margin-top: 6px; }
+.nota { font-size: 14px; color: var(--texto-2); margin: 10px 0 0; }
+.consejo { font-size: 14px; background: var(--superficie-2); border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; }
+.cuenta .campo { margin-bottom: 10px; }
+.casilla { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 4px 0 12px; cursor: pointer; }
+.casilla input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--primario); flex: none; }
+.cu-quien { font-size: 14px; margin: 0 0 12px; }
+.cu-quien b { color: var(--texto); overflow-wrap: anywhere; }
+.cu-estado { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--superficie-2); color: var(--texto); margin: 0; }
+.cu-estado[data-estado="al-dia"] { background: var(--primario-suave); }
+.cu-estado[data-estado="error"], .cu-estado[data-estado="reconectar"] { background: var(--peligro-suave); }
+.caja .cu-error { color: var(--peligro); font-weight: 600; margin: 10px 0 0; }
+.cu-error:empty { display: none; }
+.salir-opciones { margin-top: 14px; padding: 14px; border: 1px solid var(--borde); border-radius: 14px; }
+.salir-opciones p { margin: 0 0 10px; color: var(--texto); }
+.salir-opciones .nota { margin: 10px 0 0; color: var(--texto-2); }
+.peligro-texto { color: var(--peligro); padding-left: 0; }
+.cuenta .ajuste { margin-top: 16px; padding-bottom: 0; }
