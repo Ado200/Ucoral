@@ -54,8 +54,7 @@ const DRIVE = new Map();   // id → texto del archivo
 let siguienteId = 1;
 const llamadasDrive = [];
 async function conectarGoogleFalso(ctx) {
-  await ctx.route("**/js/config.js", r => r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_CLIENT_ID = "prueba.apps.googleusercontent.com";' }));
-  await ctx.route("https://accounts.google.com/gsi/client", r => r.fulfill({ contentType: "text/javascript", body: `
+  await ctx.route("**/js/config.js", r => r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_CLIENT_ID = "prueba.apps.googleusercontent.com";\nexport const SERVIDOR_COMPARTIR = "";' }));  await ctx.route("https://accounts.google.com/gsi/client", r => r.fulfill({ contentType: "text/javascript", body: `
     window.google = { accounts: { oauth2: {
       initTokenClient(cfg) { return { requestAccessToken(op) { setTimeout(() => {
         if (window.__googleFalla) return cfg.error_callback && cfg.error_callback({ type: window.__googleFalla });
