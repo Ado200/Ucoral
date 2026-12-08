@@ -1,6 +1,7 @@
 // Diario: una entrada por día, con cómo estuvo, un calendario, la racha y la gráfica del mes.
 // Cada entrada es un apunte de tipo «diario» con id «diario-AAAA-MM-DD»: así se guarda y se sincroniza
 // como todo lo demás, y si escribes el mismo día desde dos aparatos se junta en una sola entrada.
+// PIN: protege la pantalla del diario. No cifra nada; en el aparato solo se guarda una huella del PIN.
 import { escapar, nuevaNota } from "./datos.js";
 
 const ANIMOS = [
@@ -13,6 +14,8 @@ const PREGUNTAS = [
 ];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const LETRAS = ["L", "M", "M", "J", "V", "S", "D"];
+const CLAVE_PIN = "ucoral.diario.pin";
+const ITERACIONES = 150000;
 
 const pad = n => String(n).padStart(2, "0");
 const claveDe = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -32,9 +35,88 @@ const ahora = new Date();
 const est = { dia: hoyClave(), mes: { a: ahora.getFullYear(), m: ahora.getMonth() }, pregunta: 0 };
 // Lo escrito que todavía no se guarda, y los deps de la app (notas, guardar, repintar)
 let pendiente = null, temporizador = null, ayudas = null;
+// PIN: «abierto» dura solo mientras la pantalla esté abierta; al recargar, al bloquear o al ocultar la app vuelve a pedirlo
+let abierto = false, errorPin = "", formulario = null;
 
 const buscar = clave => ayudas.notas().find(n => n.tipo === "diario" && n.dia === clave && !n.borrada);
 
+// ---------- PIN ----------
+const aBase64 = bytes => btoa(String.fromCharCode(...bytes));
+const deBase64 = texto => Uint8Array.from(atob(texto), c => c.charCodeAt(0));
+
+function leerPin() {
+  try { return JSON.parse(localStorage.getItem(CLAVE_PIN) || "null"); } catch (e) { return null; }
+}
+const hayPin = () => !!leerPin();
+
+async function huella(pin, sal, iteraciones) {
+  const llave = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: sal, iterations: iteraciones, hash: "SHA-256" }, llave, 256);
+  return aBase64(new Uint8Array(bits));
+}
+
+async function ponerPin(pin) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const guardado = { sal: aBase64(sal), it: ITERACIONES, hash: await huella(pin, sal, ITERACIONES) };
+  localStorage.setItem(CLAVE_PIN, JSON.stringify(guardado));
+}
+
+async function pinCorrecto(pin) {
+  const guardado = leerPin();
+  if (!guardado) return true;
+  return (await huella(pin, deBase64(guardado.sal), guardado.it || ITERACIONES)) === guardado.hash;
+}
+
+// Intenta una acción de PIN; si el navegador no puede (sin cifrado disponible), lo dice en la pantalla
+async function intentarPin(accion) {
+  try { return await accion(); } catch (e) { errorPin = "Este navegador no pudo revisar el PIN."; return null; }
+}
+
+function pantallaBloqueo() {
+  return `<div class="diario">
+    <header class="diario-cabecera"><div><p class="diario-kicker">Diario</p><h2>Diario bloqueado</h2></div></header>
+    <section class="tarjeta">
+      <p class="diario-resumen">Escribe tu PIN para ver tus entradas. Es una protección de la pantalla: no cifra lo que hay en el aparato.</p>
+      <form id="diario-desbloquear" class="diario-form" autocomplete="off">
+        <label class="campo">PIN<input id="diario-pin" type="password" inputmode="numeric" maxlength="8" required></label>
+        <p class="diario-estado" role="alert">${escapar(errorPin)}</p>
+        <button type="submit" class="boton">Desbloquear</button>
+      </form>
+      <button type="button" class="boton-texto" data-diario-olvide>Olvidé mi PIN</button>
+    </section>
+  </div>`;
+}
+
+const formularioNuevoPin = () => `<form id="diario-nuevo-pin" class="diario-form" autocomplete="off">
+  <label class="campo">PIN nuevo (de 4 a 8 números)<input id="diario-pin1" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required></label>
+  <label class="campo">Escríbelo otra vez<input id="diario-pin2" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required></label>
+  <p class="diario-estado" role="alert">${escapar(errorPin)}</p>
+  <div class="fila-botones"><button type="button" class="boton suave" data-diario-cancelar>Cancelar</button><button type="submit" class="boton">Guardar PIN</button></div>
+</form>`;
+
+const formularioQuitarPin = () => `<form id="diario-quitar-pin" class="diario-form" autocomplete="off">
+  <label class="campo">PIN actual<input id="diario-pin-actual" type="password" inputmode="numeric" maxlength="8" required></label>
+  <p class="diario-estado" role="alert">${escapar(errorPin)}</p>
+  <div class="fila-botones"><button type="button" class="boton suave" data-diario-cancelar>Cancelar</button><button type="submit" class="boton peligro-suave">Quitar PIN</button></div>
+</form>`;
+
+// Sección de protección al final del diario
+function bloqueoHTML() {
+  if (!hayPin()) {
+    return `<section class="tarjeta diario-proteccion">
+      <h3>Protección</h3>
+      <p class="diario-resumen">Pon un PIN para que el diario se pida antes de abrirse. Se vuelve a pedir si recargas, si bloqueas o si cambias de app.</p>
+      ${formulario === "crear" ? formularioNuevoPin() : '<button type="button" class="boton suave" data-diario-pin="crear">Poner PIN</button>'}
+    </section>`;
+  }
+  return `<section class="tarjeta diario-proteccion">
+    <h3>Protección</h3>
+    <p class="diario-resumen">El diario tiene PIN.</p>
+    ${formulario === "quitar" ? formularioQuitarPin() : `<div class="fila-botones"><button type="button" class="boton suave" data-diario-bloquear>Bloquear ahora</button><button type="button" class="boton-texto peligro-texto" data-diario-pin="quitar">Quitar PIN</button></div>`}
+  </section>`;
+}
+
+// ---------- Diario ----------
 function racha(mapa) {
   let c = conContenido(mapa.get(hoyClave())) ? hoyClave() : sumarDias(hoyClave(), -1);
   let dias = 0;
@@ -100,6 +182,7 @@ function editor(n) {
 
 // Pantalla completa del diario (la pinta pintarLista en app.js)
 export function vistaDiario(notas) {
+  if (hayPin() && !abierto) return pantallaBloqueo();
   const mapa = mapaDe(notas), hoy = hoyClave(), t = new Date(), { a, m } = est.mes;
   const { escritos, texto } = resumen(mapa), dias = racha(mapa);
   const sinMesSiguiente = a > t.getFullYear() || (a === t.getFullYear() && m >= t.getMonth());
@@ -125,6 +208,7 @@ export function vistaDiario(notas) {
       <p class="diario-resumen">${texto}</p>
       <div class="diario-grafica" role="img" aria-label="Ánimo de cada día de ${MESES[m]}">${grafica(mapa)}</div>
     </section>
+    ${bloqueoHTML()}
   </div>`;
 }
 
@@ -164,6 +248,49 @@ async function irA(clave) {
 // Conecta los botones y el texto de la pantalla recién pintada
 export function enlazarDiario(caja, { notas, guardar, repintar }) {
   ayudas = { notas, guardar, repintar };
+
+  // PIN: desbloquear, bloquear, poner, cambiar y quitar
+  caja.querySelector("#diario-desbloquear")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const ok = await intentarPin(() => pinCorrecto(caja.querySelector("#diario-pin").value));
+    if (ok) { abierto = true; errorPin = ""; } else if (ok === false) errorPin = "Ese PIN no es el correcto.";
+    repintar();
+  });
+  caja.querySelector("[data-diario-olvide]")?.addEventListener("click", () => {
+    if (!window.confirm("¿Quitar el PIN? Tus entradas no se borran; el diario dejará de pedirlo.")) return;
+    localStorage.removeItem(CLAVE_PIN);
+    abierto = true; errorPin = "";
+    repintar();
+  });
+  caja.querySelector("[data-diario-bloquear]")?.addEventListener("click", async () => {
+    await vaciar();
+    abierto = false; errorPin = "";
+    repintar();
+  });
+  caja.querySelectorAll("[data-diario-pin]").forEach(b => b.addEventListener("click", () => {
+    formulario = b.dataset.diarioPin; errorPin = "";
+    repintar();
+  }));
+  caja.querySelector("[data-diario-cancelar]")?.addEventListener("click", () => {
+    formulario = null; errorPin = "";
+    repintar();
+  });
+  caja.querySelector("#diario-nuevo-pin")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const uno = caja.querySelector("#diario-pin1").value, dos = caja.querySelector("#diario-pin2").value;
+    if (uno !== dos) { errorPin = "Los dos PIN no coinciden."; return repintar(); }
+    const ok = await intentarPin(() => ponerPin(uno).then(() => true));
+    if (ok) { formulario = null; errorPin = ""; }
+    repintar();
+  });
+  caja.querySelector("#diario-quitar-pin")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const ok = await intentarPin(() => pinCorrecto(caja.querySelector("#diario-pin-actual").value));
+    if (ok) { localStorage.removeItem(CLAVE_PIN); formulario = null; errorPin = ""; }
+    else if (ok === false) errorPin = "Ese PIN no es el correcto.";
+    repintar();
+  });
+
   caja.querySelectorAll("[data-diario-animo]").forEach(b => b.addEventListener("click", async () => {
     await vaciar();
     const valor = Number(b.dataset.diarioAnimo), n = buscar(est.dia);
@@ -191,3 +318,11 @@ export function enlazarDiario(caja, { notas, guardar, repintar }) {
     temporizador = setTimeout(vaciar, 700);
   });
 }
+
+// Al ocultar la app, el diario vuelve a pedir el PIN
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && abierto && hayPin()) {
+    abierto = false; errorPin = "";
+    ayudas?.repintar();
+  }
+});
