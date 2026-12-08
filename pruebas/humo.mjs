@@ -97,12 +97,13 @@ async function guardarAhora(p) {
   await p.keyboard.press("Escape");
   return ok;
 }
-async function abrir({ ancho = 390, alto = 844, oscuro = false, nube = false } = {}) {
+async function abrir({ ancho = 390, alto = 844, oscuro = false, nube = false, hora = null, avisos = false } = {}) {
   const ctx = await navegador.newContext({
     viewport: { width: ancho, height: alto }, isMobile: ancho < 700, hasTouch: ancho < 700,
     deviceScaleFactor: CAPTURAS ? 2 : 1, colorScheme: oscuro ? "dark" : "light", locale: "es-MX", acceptDownloads: true,
-    serviceWorkers: nube ? "block" : "allow"
+    serviceWorkers: nube ? "block" : "allow", timezoneId: "America/Cancun", permissions: avisos ? ["notifications"] : []
   });
+  if (hora) await ctx.clock.setFixedTime(hora);
   if (nube) await conectarGoogleFalso(ctx);
   const pagina = await ctx.newPage();
   const errores = [];
@@ -137,6 +138,57 @@ async function crearMateria(p, nombre, color) {
   if (color) await p.check(`#dmColores input[value="${color}"]`, { force: true });
   await p.click('#formMateria button[type="submit"]');
   await p.waitForSelector("#dlgMateria", { state: "hidden" });
+}
+
+
+// ---------- Fase 3: materias con horario y entregas ----------
+// Martes 8 de diciembre de 2026, 10:15 en Cancún (UTC-5)
+const MARTES = new Date("2026-12-08T10:15:00-05:00");
+const diaCampo = (dias, h = "23:59") => { const d = new Date(MARTES.getTime() - 5 * 3600000); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10) + "T" + h; };
+
+async function materiaConHorario(p, nombre, color, clases, profesor = "") {
+  await p.click('#filtros [data-accion="nueva-materia"]');
+  await p.fill("#dmNombre", nombre);
+  await p.check(`#dmColores input[value="${color}"]`, { force: true });
+  if (profesor) await p.fill("#dmProfesor", profesor);
+  for (const [k, c] of clases.entries()) {
+    await p.click("#dmAgregarClase");
+    const fila = p.locator("#dmClases .fila-clase").nth(k);
+    await fila.locator('[data-campo="dia"]').selectOption(String(c.dia));
+    await fila.locator('[data-campo="inicio"]').fill(c.inicio);
+    await fila.locator('[data-campo="fin"]').fill(c.fin);
+    if (c.salon) await fila.locator('[data-campo="salon"]').fill(c.salon);
+  }
+  await p.click('#formMateria button[type="submit"]');
+  await p.waitForSelector("#dlgMateria", { state: "hidden" });
+}
+
+async function nuevaEntrega(p, { titulo, fecha, materia = "", clase = "tarea", texto = "" }) {
+  await p.click("#fab");
+  await p.click('#menuNuevo [data-nuevo="entrega"]');
+  await p.waitForSelector("#editor[open]");
+  await p.fill("#edTitulo", titulo);
+  if (fecha) await p.fill("#edFechaLimite", fecha);
+  await p.selectOption("#edClase", clase);
+  if (materia) await p.selectOption("#edMateria", { label: materia });
+  if (texto) await p.fill("#edTexto", texto);
+}
+
+async function semestre(p) {
+  await materiaConHorario(p, "Cálculo diferencial", "mar", [{ dia: 2, inicio: "09:00", fin: "11:00", salon: "A-12" }, { dia: 4, inicio: "09:00", fin: "11:00", salon: "A-12" }], "Dra. Pérez");
+  await materiaConHorario(p, "Física", "sol", [{ dia: 2, inicio: "12:00", fin: "13:30", salon: "Lab 2" }, { dia: 3, inicio: "07:00", fin: "09:00", salon: "Lab 2" }]);
+  await materiaConHorario(p, "Programación", "coral", [{ dia: 1, inicio: "11:00", fin: "13:00", salon: "Cómputo 3" }, { dia: 3, inicio: "11:00", fin: "13:00", salon: "Cómputo 3" }, { dia: 5, inicio: "08:00", fin: "10:00", salon: "Cómputo 3" }]);
+  await materiaConHorario(p, "Inglés", "alga", [{ dia: 2, inicio: "15:00", fin: "16:00", salon: "B-4" }, { dia: 4, inicio: "15:00", fin: "16:00", salon: "B-4" }]);
+  await p.click('#filtros [data-vista="todo"]');
+  await nuevaEntrega(p, { titulo: "Tarea 4: derivadas", fecha: diaCampo(1), materia: "Cálculo diferencial", texto: "Ejercicios 1 al 20 de la página 134. Subir a la plataforma en PDF." });
+  await cerrarEditor(p);
+  await nuevaEntrega(p, { titulo: "Reporte de laboratorio 3", fecha: diaCampo(-1, "18:00"), materia: "Física", clase: "practica" });
+  await cerrarEditor(p);
+  await nuevaEntrega(p, { titulo: "Segundo parcial", fecha: diaCampo(8, "09:00"), materia: "Cálculo diferencial", clase: "examen" });
+  await cerrarEditor(p);
+  await nuevaEntrega(p, { titulo: "Avance del proyecto final", fecha: diaCampo(3, "13:00"), materia: "Programación", clase: "proyecto" });
+  await p.check('#edAvance input[value="proceso"]', { force: true });
+  await cerrarEditor(p);
 }
 
 try {
@@ -264,7 +316,7 @@ try {
 
     // Borrar una materia no borra sus apuntes
     await p.click('#filtros [data-materia]:has-text("Cálculo")');
-    await p.click('#filtroActivo [data-accion="editar-materia"]');
+    await p.click('#lista .panel-materia [data-accion="editar-materia"]');
     await p.click("#dmBorrar");
     await p.waitForSelector("#dlgConfirmar[open]");
     await p.click("#dcSi");
@@ -467,6 +519,136 @@ try {
     await ok(!cel.errores.length && !compu.errores.length, "Sin errores con la nube" + ([...cel.errores, ...compu.errores].length ? ": " + [...cel.errores, ...compu.errores].join(" | ") : ""), p);
     await cel.ctx.close();
     await compu.ctx.close();
+  }
+
+  // ===== 5. Fase 3: entregas, recordatorios y horario (celular, martes 10:15) =====
+  {
+    const { ctx, pagina: p, errores } = await abrir({ hora: MARTES, avisos: true });
+    // Una clase al revés no se guarda
+    await p.click('#lista [data-accion="nueva-materia"]');
+    await p.fill("#dmNombre", "Prueba");
+    await p.click("#dmAgregarClase");
+    await p.locator('#dmClases [data-campo="inicio"]').fill("10:00");
+    await p.locator('#dmClases [data-campo="fin"]').fill("09:00");
+    await p.click('#formMateria button[type="submit"]');
+    await ok(await p.$eval("#dlgMateria", d => d.open) && await p.$eval('#dmClases [data-campo="fin"]', i => !i.validity.valid), "Una clase que termina antes de empezar no se guarda", p);
+    await p.click("#dlgMateria [data-cerrar]");
+
+    await semestre(p);
+    const hoy = await p.textContent(".hoy");
+    await ok(/Ahora\s*Cálculo diferencial\s*hasta 11:00.*A-12/s.test(hoy), "«Hoy» dice qué clase tienes ahora y en qué salón", p);
+    await ok(/1 vencida · 1 para mañana · 1 esta semana/.test(hoy), "«Hoy» cuenta las entregas: " + hoy.replace(/\s+/g, " ").trim().slice(-60), p);
+    await ok((await p.textContent('#filtros [data-vista="entregas"] .cuenta')).startsWith("3"), "El filtro «Entregas» muestra cuántas hay esta semana", p);
+    await captura(p, "cel-f3-1-hoy");
+
+    // La entrega nueva trae recordatorio un día antes
+    await p.click('.tarjeta:has-text("Tarea 4") .tarjeta-abrir');
+    await ok(await p.inputValue("#edRecordar") === "a1440" && /Te aviso hoy, 11:59/.test(await p.textContent("#edRecordarTexto")), "Una entrega nueva avisa un día antes: " + await p.textContent("#edRecordarTexto"), p);
+    await captura(p, "cel-f3-2-editor");
+    await cerrarEditor(p);
+
+    // Próximas
+    await p.click('#filtros [data-vista="entregas"]');
+    const grupos = await p.$$eval("#lista > h2.seccion-titulo", hs => hs.map(h => h.firstChild.textContent.trim()));
+    await ok(grupos.join() === "Vencidas,Mañana,Esta semana,Más adelante", "Entregas agrupadas por urgencia " + JSON.stringify(grupos), p);
+    const vencida = await p.textContent('.tarjeta:has-text("Reporte") .limite');
+    await ok(/venció hace/.test(vencida), "Lo vencido lo dice con palabras: " + vencida.trim(), p);
+    await ok(await p.textContent('.tarjeta:has-text("Avance del proyecto") .pildora.proceso') === "En proceso", "Se ve en qué va cada entrega", p);
+    await captura(p, "cel-f3-3-entregas");
+    await p.click('.tarjeta:has-text("Reporte") [data-entregar]');
+    await p.waitForTimeout(100);
+    const g2 = await p.$$eval("#lista > h2.seccion-titulo", hs => hs.map(h => h.firstChild.textContent.trim()));
+    await ok(!g2.includes("Vencidas") && await p.$eval("details.grupo-entregadas", d => d.textContent.includes("Reporte")), "«Ya la entregué» la pasa a «Entregadas»", p);
+
+    // Horario en el celular: por día, empezando hoy
+    await p.click('#filtros [data-vista="horario"]');
+    const primerDia = await p.textContent(".horario-dia .seccion-titulo");
+    const ahora = await p.textContent(".clase.ahora b");
+    await ok(/Hoy · Martes/.test(primerDia) && ahora.startsWith("Cálculo"), "El horario empieza por hoy y marca la clase de ahora", p);
+    await captura(p, "cel-f3-4-horario");
+
+    // Calificaciones y promedio
+    await p.click('.clase:has-text("Cálculo") >> nth=0');
+    await ok(/Dra\. Pérez/.test(await p.textContent(".panel-materia")) && /Mar y Jue 9:00/.test(await p.textContent(".panel-materia")), "Tocar una clase abre su materia con profesor y horario: " + (await p.textContent(".pm-datos")).trim(), p);
+    await p.click('.panel-materia [data-accion="editar-materia"]');
+    for (const [k, [n, v, w]] of [["Parcial 1", "8", "30"], ["Tareas", "9", "20"]].entries()) {
+      await p.click("#dmAgregarCalif");
+      const fila = p.locator("#dmCalifs .fila-calif:not(.cabeza)").nth(k);
+      await fila.locator('[data-campo="nombre"]').fill(n);
+      await fila.locator('[data-campo="valor"]').fill(v);
+      await fila.locator('[data-campo="peso"]').fill(w);
+    }
+    await ok(/Promedio: 8\.4/.test(await p.textContent("#dmPromedio")), "El promedio se calcula mientras escribes: " + await p.textContent("#dmPromedio"), p);
+    await captura(p, "cel-f3-5-materia");
+    await p.click('#formMateria button[type="submit"]');
+    await p.waitForSelector("#dlgMateria", { state: "hidden" });
+    await ok(/Promedio 8\.4/.test(await p.textContent(".panel-materia")), "La materia muestra su promedio", p);
+
+    // Archivar
+    await p.click('#filtros [data-materia]:has-text("Física")');
+    await p.click('.panel-materia [data-accion="editar-materia"]');
+    await p.check("#dmArchivada");
+    await p.click('#formMateria button[type="submit"]');
+    await p.click('#filtros [data-vista="todo"]');
+    const chips = await p.$$eval("#filtros [data-materia]", bs => bs.map(b => b.textContent));
+    await ok(!chips.some(c => c.includes("Física")) && await p.$('#filtros [data-accion="ver-archivadas"]') && !(await tarjetas(p)).includes("Reporte de laboratorio 3"), "Archivar quita la materia y sus apuntes de la vista, sin borrarlos", p);
+    await p.click('#filtros [data-accion="ver-archivadas"]');
+    await ok(await p.$('#filtros [data-materia]:has-text("Física")') !== null, "…y aparece en «Archivadas»", p);
+
+    // Recordatorio que suena
+    await p.click("#fab");
+    await p.click('#menuNuevo [data-nuevo="idea"]');
+    await p.fill("#edTexto", "Llevar calculadora");
+    await p.selectOption("#edRecordar", "fijo");
+    await p.fill("#edRecordarFecha", diaCampo(0, "10:30"));
+    await cerrarEditor(p);
+    await ok(/hoy, 10:30/.test(await p.textContent('.tarjeta:has-text("calculadora") .recordar-pie')), "La tarjeta muestra cuándo suena", p);
+    await ctx.clock.setFixedTime(new Date(MARTES.getTime() + 20 * 60000));
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await p.waitForSelector("#aviso:not([hidden])");
+    await ok(/Recordatorio: Llevar calculadora/.test(await p.textContent("#avisoTexto")), "A su hora, el recordatorio aparece: " + await p.textContent("#avisoTexto"), p);
+    await p.click("#avisoAccion");
+    await ok(await p.inputValue("#edTexto") === "Llevar calculadora", "«Abrir» abre el apunte del recordatorio", p);
+    await cerrarEditor(p);
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await p.waitForTimeout(150);
+    await ok(await p.$eval("#aviso", a => a.hidden || !/calculadora/.test(a.textContent)), "No vuelve a sonar dos veces", p);
+
+    // Todo sigue al recargar
+    await p.reload();
+    await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
+    await p.click('#filtros [data-vista="entregas"]');
+    await ok((await tarjetas(p)).length === 3 && await p.textContent('.tarjeta:has-text("Avance") .pildora.proceso') === "En proceso", "Entregas, avance y materias siguen al volver a abrir", p);
+    await ok(!errores.length, "Sin errores en la Fase 3" + (errores.length ? ": " + errores.join(" | ") : ""), p);
+    await ctx.close();
+  }
+
+  // ===== 6. Fase 3 en computadora, claro y oscuro =====
+  for (const oscuro of [false, true]) {
+    const { ctx, pagina: p, errores } = await abrir({ ancho: 1280, alto: 860, oscuro, hora: MARTES });
+    const tema = oscuro ? "oscuro" : "claro";
+    await semestre(p);
+    await nuevoApunte(p, { titulo: "Regla de la cadena", texto: "(f∘g)'(x) = f'(g(x)) · g'(x)", materia: "Cálculo diferencial", etiquetas: ["examen"] });
+    await cerrarEditor(p);
+    await captura(p, "compu-" + tema + "-f3-1-hoy");
+    await p.click('#filtros [data-vista="horario"]');
+    const cols = await p.$$eval(".horario-rejilla .col-dia h3", hs => hs.map(h => h.firstChild.textContent.trim()));
+    await ok(cols.join() === "Lun,Mar,Mié,Jue,Vie", "En computadora, el horario es una cuadrícula de lunes a viernes (" + tema + ")", p);
+    const caja = await p.$eval('.col-dia.es-hoy .clase:has-text("Cálculo")', b => ({ top: parseFloat(b.style.top), alto: b.getBoundingClientRect().height }));
+    await ok(Math.round(caja.top) === Math.round(2 * 60 * 1.1) && caja.alto > 120, "Cada clase ocupa su hora en la cuadrícula " + JSON.stringify(caja), p);
+    await ok(await p.$(".col-dia.es-hoy .ahora-linea") !== null, "Una línea marca la hora actual", p);
+    await captura(p, "compu-" + tema + "-f3-2-horario");
+    await p.click('#filtros [data-vista="entregas"]');
+    await captura(p, "compu-" + tema + "-f3-3-entregas");
+    await p.click('.tarjeta:has-text("Tarea 4") .tarjeta-abrir');
+    await captura(p, "compu-" + tema + "-f3-4-editor");
+    await cerrarEditor(p);
+    await p.click('#filtros [data-materia]:has-text("Cálculo")');
+    await p.click('.panel-materia [data-accion="editar-materia"]');
+    await captura(p, "compu-" + tema + "-f3-5-materia");
+    await p.keyboard.press("Escape");
+    await ok(!errores.length, "Sin errores en computadora (" + tema + ")" + (errores.length ? ": " + errores.join(" | ") : ""), p);
+    await ctx.close();
   }
 
   // ===== 4. Celular en oscuro (capturas) =====

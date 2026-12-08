@@ -1,19 +1,22 @@
 // Ucoral · la app: lista, filtros, búsqueda, editor, materias, papelera, ajustes y copia de seguridad.
 import { Almacen } from "./almacen.js";
 import { iniciarCuenta, cambio as cambioNube, cargarBajas, guardarBajas } from "./cuenta.js";
+import { iniciarRecordatorios, revisar as revisarRecordatorios, permiso as permisoAvisos, pedirPermiso as pedirPermisoAvisos, textoAviso } from "./recordatorios.js";
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
-  fechaCorta, ordenar, nuevoId, DIAS_PAPELERA
+  fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
+  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, inicioDia
 } from "./datos.js";
 
-export const VERSION = "2.0.0";
+export const VERSION = "3.0.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 const estado = {
   notas: [],                 // todos los apuntes, incluso los de la papelera
   materias: new Map(),       // id → materia
-  vista: "todo",             // todo · pendientes · idea · papelera
+  vista: "todo",             // todo · entregas · horario · pendientes · idea · papelera
+  verArchivadas: false,      // mostrar las materias archivadas en los filtros
   materia: null,             // id de la materia elegida
   etiqueta: null,            // etiqueta elegida
   consulta: "",
@@ -42,7 +45,7 @@ function errorDeGuardado(e) {
 async function cargar() {
   const [notas, materias] = await Promise.all([Almacen.todas("notas"), Almacen.todas("materias")]);
   estado.notas = notas.map(normalizar);
-  estado.materias = new Map(materias.map(m => [m.id, { ...m, editada: m.editada || m.creada || 0 }]));
+  estado.materias = new Map(materias.map(m => [m.id, limpiarMateria(m)]));
   estado.bajas = await cargarBajas();
   // La papelera se vacía sola después de 30 días
   const limite = Date.now() - DIAS_PAPELERA * 864e5;
@@ -52,38 +55,51 @@ async function cargar() {
 }
 
 const materiasOrdenadas = () => [...estado.materias.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-const colorDe = idMateria => { const m = estado.materias.get(idMateria); return m ? `var(--m-${m.color})` : ""; };
+const esArchivada = n => { const m = estado.materias.get(n.materia); return !!(m && m.archivada); };
+// Lo que cuenta en las listas: ni la papelera ni lo de materias archivadas
+const vivas = () => estado.notas.filter(n => !n.borrada && !esArchivada(n));
+const entregasPorHacer = () => vivas().filter(n => n.tipo === "entrega" && ["vencidas", "hoy", "manana", "semana"].includes(grupoEntrega(n)));
 
 // ---------- Filtros ----------
 function visibles() {
   const papelera = estado.vista === "papelera";
   return estado.notas.filter(n => {
     if (papelera ? !n.borrada : n.borrada) return false;
-    if (!papelera && estado.vista !== "todo" && n.tipo !== estado.vista) return false;
+    if (!papelera && estado.vista === "entregas" && n.tipo !== "entrega") return false;
+    if (!papelera && !["todo", "entregas"].includes(estado.vista) && n.tipo !== estado.vista) return false;
     if (estado.materia && n.materia !== estado.materia) return false;
+    if (!papelera && !estado.materia && esArchivada(n)) return false;
     if (estado.etiqueta && !n.etiquetas.includes(estado.etiqueta)) return false;
     return coincide(n, estado.consulta, estado.materias);
   }).sort(papelera ? (a, b) => b.borrada - a.borrada : ordenar);
 }
 
 function pintarFiltros() {
-  const vivas = estado.notas.filter(n => !n.borrada);
-  const enPapelera = estado.notas.length - vivas.length;
-  const cuenta = f => vivas.filter(f).length;
+  const lasVivas = vivas();
+  const enPapelera = estado.notas.filter(n => n.borrada).length;
+  const cuenta = f => lasVivas.filter(f).length;
+  const porHacer = entregasPorHacer().length;
   const chip = (attrs, contenido, actual, clase = "") => `<button type="button" class="chip${clase}" ${attrs} aria-current="${actual}">${contenido}</button>`;
   const vistas = [
-    ["todo", "i-todo", "Todo", vivas.length],
+    ["todo", "i-todo", "Todo", lasVivas.length],
+    ["entregas", "i-entrega", "Entregas", porHacer, porHacer ? `${porHacer === 1 ? "1 entrega" : porHacer + " entregas"} esta semana` : ""],
+    ["horario", "i-horario", "Horario", ""],
     ["pendientes", "i-pendientes", "Pendientes", cuenta(n => n.tipo === "pendientes")],
     ["idea", "i-idea", "Ideas", cuenta(n => n.tipo === "idea")]
   ];
-  let html = "<h2>Ver</h2>" + vistas.map(([v, ic, nombre, c]) =>
-    chip(`data-vista="${v}"`, `${icono(ic)}${nombre}<span class="cuenta">${c}</span>`, estado.vista === v && !estado.materia)).join("");
+  let html = "<h2>Ver</h2>" + vistas.map(([v, ic, nombre, c, titulo]) =>
+    chip(`data-vista="${v}"${titulo ? ` title="${titulo}"` : ""}`, `${icono(ic)}${nombre}${c !== "" ? `<span class="cuenta${v === "entregas" && c ? " urgente" : ""}">${c}${titulo ? `<span class="sr"> ${titulo}</span>` : ""}</span>` : ""}`, estado.vista === v && !estado.materia)).join("");
   html += '<span class="separador" aria-hidden="true"></span><h2>Materias</h2>';
-  html += materiasOrdenadas().map(m =>
-    chip(`data-materia="${m.id}"`, `<span class="punto" style="--c:var(--m-${m.color})"></span>${escapar(m.nombre)}<span class="cuenta">${cuenta(n => n.materia === m.id)}</span>`,
-      estado.materia === m.id)).join("");
+  const chipMateria = m => chip(`data-materia="${m.id}"`, `<span class="punto" style="--c:var(--m-${m.color})"></span>${escapar(m.nombre)}<span class="cuenta">${estado.notas.filter(n => !n.borrada && n.materia === m.id).length}</span>`, estado.materia === m.id, m.archivada ? " archivada" : "");
+  const todas = materiasOrdenadas();
+  html += todas.filter(m => !m.archivada).map(chipMateria).join("");
   html += `<button type="button" class="chip agregar" data-accion="nueva-materia">${icono("i-mas")}Materia</button>`;
-  const etiquetas = contarEtiquetas(vivas);
+  const archivadas = todas.filter(m => m.archivada);
+  if (archivadas.length) {
+    html += `<button type="button" class="chip agregar" data-accion="ver-archivadas" aria-expanded="${estado.verArchivadas}">${icono("i-archivo")}Archivadas<span class="cuenta">${archivadas.length}</span></button>`;
+    if (estado.verArchivadas || archivadas.some(m => m.id === estado.materia)) html += archivadas.map(chipMateria).join("");
+  }
+  const etiquetas = contarEtiquetas(lasVivas);
   if (etiquetas.length) {
     html += '<span class="separador solo-compu" aria-hidden="true"></span><h2 class="solo-compu">Etiquetas</h2>';
     html += etiquetas.slice(0, 12).map(([e, c]) => chip(`data-etiqueta="${escapar(e)}"`, `#${escapar(e)}<span class="cuenta">${c}</span>`, estado.etiqueta === e, " solo-compu")).join("");
@@ -101,9 +117,6 @@ function contarEtiquetas(notas) {
 
 function pintarFiltroActivo() {
   const partes = [];
-  if (estado.materia && estado.materias.has(estado.materia)) {
-    partes.push(`<button type="button" class="boton-texto" data-accion="editar-materia" data-id="${estado.materia}">${icono("i-editar")}<span class="sr">Editar materia</span></button>`);
-  }
   if (estado.etiqueta) partes.push(`<button type="button" class="chip" data-quitar="etiqueta" aria-label="Quitar filtro #${escapar(estado.etiqueta)}">#${escapar(estado.etiqueta)} ${icono("i-cerrar")}</button>`);
   if (estado.consulta.trim()) partes.push(`<span>Resultados para «${escapar(estado.consulta.trim())}»</span>`);
   const caja = $("filtroActivo");
@@ -127,17 +140,40 @@ function tarjeta(n) {
     if (items.length > muestra.length) cuerpo += `<p class="mas-items">y ${items.length - muestra.length} más</p>`;
     if (items.length) cuerpo += `<div class="progreso"><span class="barrita"><i style="width:${Math.round(hechos / items.length * 100)}%"></i></span><span>${hechos} de ${items.length}</span></div>`;
   } else if (n.cuerpo.trim()) {
-    cuerpo = `<p class="extracto">${resaltar(n.cuerpo.trim().slice(0, 600), q)}</p>`;
+    cuerpo = `<p class="extracto">${resaltar(n.cuerpo.trim().slice(0, n.tipo === "entrega" ? 200 : 600), q)}</p>`;
   }
-  const cabeza = `<div class="tarjeta-cabeza">${icono(t.icono)}${m ? `<span class="materia"><span class="punto" style="--c:var(--m-${m.color})"></span>${resaltar(m.nombre, q)}</span>` : `<span>${t.nombre}</span>`}${n.fijada && !papelera ? `<span class="fijada" title="Fijada">${icono("i-fijar")}<span class="sr">Fijada</span></span>` : ""}</div>`;
+  if (n.tipo === "entrega") cuerpo = lineaEntrega(n, papelera) + cuerpo;
+  const nombreTipo = n.tipo === "entrega" ? CLASES_ENTREGA[n.clase] : t.nombre;
+  const cabeza = `<div class="tarjeta-cabeza">${icono(t.icono)}${m ? `<span class="materia"><span class="punto" style="--c:var(--m-${m.color})"></span>${resaltar(m.nombre, q)}</span>` : `<span>${nombreTipo}</span>`}${n.fijada && !papelera ? `<span class="fijada" title="Fijada">${icono("i-fijar")}<span class="sr">Fijada</span></span>` : ""}</div>`;
   const etiquetas = n.etiquetas.length ? `<div class="etiquetas">${n.etiquetas.map(e => `<button type="button" class="etiqueta" data-etiqueta="${escapar(e)}">#${resaltar(e, q)}</button>`).join("")}</div>` : "";
   const abrir = papelera
     ? `<h3>${resaltar(titulo || "Idea", q)}</h3>`
     : `<h3><button type="button" class="tarjeta-abrir" data-abrir="${n.id}">${titulo ? resaltar(titulo, q) : `<span class="sr">Abrir idea</span>`}</button></h3>`;
   const pie = papelera
     ? `<div class="tarjeta-pie">En la papelera desde ${fechaCorta(n.borrada)}</div><div class="tarjeta-acciones"><button type="button" class="boton suave" data-restaurar="${n.id}">${icono("i-restaurar")}Restaurar</button><button type="button" class="boton peligro-suave" data-eliminar="${n.id}">Borrar para siempre</button></div>`
-    : `<div class="tarjeta-pie">${fechaCorta(n.editada)}</div>`;
-  return `<article class="tarjeta ${n.tipo}" data-id="${n.id}" style="${m ? `--c:var(--m-${m.color})` : ""}">${cabeza}${abrir}${cuerpo}${etiquetas}${pie}</article>`;
+    : `<div class="tarjeta-pie">${pieRecordar(n)}<span>${fechaCorta(n.editada)}</span></div>`;
+  return `<article class="tarjeta ${n.tipo}${n.tipo === "entrega" ? " " + grupoEntrega(n) : ""}" data-id="${n.id}" style="${m ? `--c:var(--m-${m.color})` : ""}">${cabeza}${abrir}${cuerpo}${etiquetas}${pie}</article>`;
+}
+
+// Fecha límite, cuánto falta y en qué va (con texto, no solo color)
+function lineaEntrega(n, papelera) {
+  const g = grupoEntrega(n);
+  let cuando = "";
+  if (n.fecha) {
+    const urgente = g === "vencidas";
+    cuando = `<span class="limite${urgente ? " vencida" : ""}${g === "hoy" ? " hoy" : ""}">${icono(urgente ? "i-alerta" : "i-reloj")}<span>${fechaLimite(n.fecha)}${n.avance !== "entregada" ? ` <b>· ${faltan(n.fecha)}</b>` : ""}</span></span>`;
+  } else cuando = `<span class="limite">${icono("i-reloj")}<span>Sin fecha límite</span></span>`;
+  const pildora = `<span class="pildora clase-entrega">${CLASES_ENTREGA[n.clase]}</span><span class="pildora ${n.avance}">${AVANCES[n.avance]}</span>`;
+  const boton = papelera ? "" : n.avance === "entregada"
+    ? `<button type="button" class="boton-texto chico" data-entregar="${n.id}">Marcar sin entregar</button>`
+    : `<button type="button" class="boton suave chico" data-entregar="${n.id}">Ya la entregué</button>`;
+  return `<div class="entrega-linea">${cuando}<div class="entrega-acciones">${pildora}${boton}</div></div>`;
+}
+
+function pieRecordar(n) {
+  const t = cuandoRecordar(n);
+  if (!t || t < Date.now()) return "";
+  return `<span class="recordar-pie">${icono("i-campana")}<span class="sr">Recordatorio: </span>${fechaLimite(t)}</span>`;
 }
 
 function vacio() {
@@ -148,14 +184,20 @@ function vacio() {
   if (!hayAlgo) return `<div class="vacio">${dibujo}<h2>Bienvenido a Ucoral</h2><p>Aquí van tus apuntes, pendientes e ideas de la uni. Empieza creando tus materias y tu primer apunte.</p><div class="fila-botones"><button type="button" class="boton suave" data-accion="nueva-materia">${icono("i-materia")}Agregar materia</button><button type="button" class="boton" data-nuevo="apunte">${icono("i-apunte")}Primer apunte</button></div></div>`;
   const m = estado.materias.get(estado.materia);
   if (m) return `<div class="vacio"><h2>${escapar(m.nombre)} está vacía</h2><p>Los apuntes que crees aquí quedan en esta materia.</p><div class="fila-botones"><button type="button" class="boton" data-nuevo="apunte">${icono("i-apunte")}Nuevo apunte</button></div></div>`;
+  if (estado.vista === "entregas") return `<div class="vacio">${dibujo}<h2>No tienes entregas</h2><p>Anota tus tareas, exámenes y proyectos con su fecha límite. Te digo qué se vence primero y te aviso antes.</p><div class="fila-botones"><button type="button" class="boton" data-nuevo="entrega">${icono("i-entrega")}Nueva entrega</button></div></div>`;
   const nombres = { pendientes: "pendientes", idea: "ideas" };
   return `<div class="vacio"><h2>Aún no hay ${nombres[estado.vista] || "nada aquí"}</h2><p>Toca + para crear.</p></div>`;
 }
 
 function pintarLista() {
-  const notas = visibles();
   const caja = $("lista");
-  if (!notas.length) { caja.innerHTML = vacio(); return; }
+  if (estado.vista === "horario" && !estado.materia) { caja.innerHTML = horario(); return; }
+  const notas = visibles();
+  const sinFiltro = !estado.consulta.trim() && !estado.etiqueta;
+  const m = estado.materias.get(estado.materia);
+  const arriba = m && estado.vista !== "papelera" ? panelMateria(m) : (estado.vista === "todo" && sinFiltro ? panelHoy() : "");
+  if (!notas.length) { caja.innerHTML = arriba + vacio(); return; }
+  if (estado.vista === "entregas") { caja.innerHTML = arriba + listaEntregas(notas); return; }
   const fijadas = estado.vista === "papelera" ? [] : notas.filter(n => n.fijada);
   const otras = notas.filter(n => !fijadas.includes(n));
   let html = "";
@@ -165,7 +207,119 @@ function pintarLista() {
     html += `<div class="rejilla">${otras.map(tarjeta).join("")}</div>`;
   }
   if (estado.vista === "papelera" && notas.length) html = `<div class="fila-botones" style="margin-bottom:14px"><button type="button" class="boton peligro-suave" data-accion="vaciar">${icono("i-papelera")}Vaciar papelera</button></div>` + html;
-  caja.innerHTML = html;
+  caja.innerHTML = arriba + html;
+}
+
+// «Próximas»: entregas por grupo, lo más urgente primero
+function listaEntregas(notas) {
+  const grupos = new Map(GRUPOS.map(([g]) => [g, []]));
+  notas.forEach(n => grupos.get(grupoEntrega(n)).push(n));
+  let html = "";
+  for (const [g, nombre] of GRUPOS) {
+    let lista = grupos.get(g);
+    if (!lista.length) continue;
+    lista.sort(g === "entregadas" ? (a, b) => (b.fecha || 0) - (a.fecha || 0) : g === "sinFecha" ? ordenar : (a, b) => a.fecha - b.fecha);
+    const contenido = `<div class="rejilla entregas-rejilla">${lista.map(tarjeta).join("")}</div>`;
+    if (g === "entregadas") html += `<details class="grupo-entregadas"><summary class="seccion-titulo">${nombre} <span class="cuenta">${lista.length}</span></summary>${contenido}</details>`;
+    else html += `<h2 class="seccion-titulo${g === "vencidas" ? " urgente" : ""}">${nombre} <span class="cuenta">${lista.length}</span></h2>${contenido}`;
+  }
+  return html;
+}
+
+// ---------- Hoy, materia y horario ----------
+const lugar = c => c.salon ? ` · ${escapar(c.salon)}` : "";
+const rango = c => `${textoHora(c.inicio)}–${textoHora(c.fin)}`;
+
+function panelHoy() {
+  const materias = [...estado.materias.values()];
+  const { hoy, ahora, sigue, minutosAhora } = claseAhora(materias);
+  const hayHorario = clasesDeLaSemana(materias).length > 0;
+  const porHacer = entregasPorHacer();
+  if (!hayHorario && !porHacer.length && !vivas().some(n => n.tipo === "entrega")) return "";
+  const fecha = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  let clase;
+  if (ahora) clase = `<span class="hoy-etiqueta">Ahora</span><b><span class="punto" style="--c:var(--m-${ahora.materia.color})"></span> ${escapar(ahora.materia.nombre)}</b><span>hasta ${textoHora(ahora.fin)}${lugar(ahora)}</span>`;
+  else if (sigue) {
+    const falta = minutos(sigue.inicio) - minutosAhora;
+    clase = `<span class="hoy-etiqueta">Sigue</span><b><span class="punto" style="--c:var(--m-${sigue.materia.color})"></span> ${escapar(sigue.materia.nombre)}</b><span>${textoHora(sigue.inicio)}${lugar(sigue)} · en ${falta < 60 ? falta + " min" : Math.floor(falta / 60) + " h" + (falta % 60 ? " " + (falta % 60) + " min" : "")}</span>`;
+  } else if (hoy.length) clase = `<span class="hoy-etiqueta">Clases</span><b>Ya acabaste por hoy</b>`;
+  else if (hayHorario) clase = `<span class="hoy-etiqueta">Clases</span><b>Hoy no tienes clases</b>`;
+  else clase = `<span class="hoy-etiqueta">Clases</span><b>Sin horario</b><span>Agrégalo en cada materia</span>`;
+  const cuenta = g => porHacer.filter(n => grupoEntrega(n) === g).length;
+  const partes = [["vencidas", "vencida", "vencidas"], ["hoy", "para hoy", "para hoy"], ["manana", "para mañana", "para mañana"], ["semana", "esta semana", "esta semana"]]
+    .map(([g, uno, varios]) => { const c = cuenta(g); return c ? `<span class="${g === "vencidas" ? "vencida" : ""}">${c} ${c === 1 ? uno : varios}</span>` : ""; }).filter(Boolean);
+  const entregas = partes.length ? partes.join(" · ") : "Nada que entregar esta semana";
+  return `<section class="hoy" aria-label="Hoy">
+    <h2 class="hoy-fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</h2>
+    <div class="hoy-tarjetas">
+      <button type="button" class="hoy-tarjeta" data-vista-ir="horario">${icono("i-horario")}<span class="hoy-texto">${clase}</span></button>
+      <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b></span></button>
+    </div>
+  </section>`;
+}
+
+function resumenClases(m) {
+  // Junta los días con la misma hora: «Lun y Mié 7:00–9:00 · A-12»
+  const grupos = new Map();
+  for (const c of m.clases) {
+    const k = c.inicio + c.fin + c.salon;
+    if (!grupos.has(k)) grupos.set(k, { ...c, dias: [] });
+    grupos.get(k).dias.push(c.dia);
+  }
+  return [...grupos.values()].map(g => {
+    const dias = g.dias.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => DIAS_CORTOS[d]);
+    return `${dias.length > 1 ? dias.slice(0, -1).join(", ") + " y " + dias.at(-1) : dias[0]} ${rango(g)}${lugar(g)}`;
+  });
+}
+
+function panelMateria(m) {
+  const prom = promedio(m.calificaciones);
+  const clases = resumenClases(m);
+  const datos = [];
+  if (m.profesor) datos.push(`<span>${escapar(m.profesor)}</span>`);
+  clases.forEach(c => datos.push(`<span>${icono("i-reloj")}${c}</span>`));
+  if (prom !== null) datos.push(`<span>Promedio <b>${prom.toFixed(1)}</b></span>`);
+  return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
+    <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}</h2>
+    <button type="button" class="boton suave chico" data-accion="editar-materia" data-id="${m.id}">${icono("i-editar")}Editar</button></div>
+    ${datos.length ? `<p class="pm-datos">${datos.join("")}</p>` : `<p class="pm-datos"><span>Agrega su horario, profesor y calificaciones con «Editar».</span></p>`}
+  </section>`;
+}
+
+const anchoCompu = matchMedia("(min-width: 700px)");
+
+function horario() {
+  const materias = materiasOrdenadas();
+  const clases = clasesDeLaSemana(materias);
+  if (!clases.length) {
+    const activas = materias.filter(m => !m.archivada);
+    return `<div class="vacio"><img class="dibujo" src="iconos/ucoral.svg" alt=""><h2>Arma tu horario</h2><p>${activas.length ? "Elige una materia y agrégale sus clases: día, hora y salón." : "Primero crea tus materias; luego les agregas sus clases."}</p><div class="fila-botones">${activas.map(m => `<button type="button" class="boton suave" data-accion="editar-materia" data-id="${m.id}"><span class="punto" style="--c:var(--m-${m.color})"></span>${escapar(m.nombre)}</button>`).join("")}<button type="button" class="boton${activas.length ? " suave" : ""}" data-accion="nueva-materia">${icono("i-mas")}Nueva materia</button></div></div>`;
+  }
+  const hoy = new Date().getDay();
+  const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const editar = `<div class="fila-botones horario-editar"><span class="nota">Para cambiar una clase, edita su materia:</span>${materias.filter(m => !m.archivada).map(m => `<button type="button" class="chip" data-accion="editar-materia" data-id="${m.id}"><span class="punto" style="--c:var(--m-${m.color})"></span>${escapar(m.nombre)}</button>`).join("")}</div>`;
+  const bloque = (c, estilo = "") => `<button type="button" class="clase${c.dia === hoy && minutos(c.inicio) <= ahoraMin && ahoraMin < minutos(c.fin) ? " ahora" : ""}" data-materia-ir="${c.materia.id}" style="--c:var(--m-${c.materia.color});${estilo}"><b>${escapar(c.materia.nombre)}</b><span>${rango(c)}</span>${c.salon ? `<span>${escapar(c.salon)}</span>` : ""}</button>`;
+  // Lunes primero; sábado y domingo solo si hay clases
+  const dias = [1, 2, 3, 4, 5, 6, 0].filter(d => d <= 5 && d >= 1 || clases.some(c => c.dia === d));
+  if (!anchoCompu.matches) {
+    // Celular: lista por día, empezando por hoy
+    const orden = [...dias.filter(d => ((d + 6) % 7) >= ((hoy + 6) % 7)), ...dias.filter(d => ((d + 6) % 7) < ((hoy + 6) % 7))];
+    return `<div class="horario-dias">${orden.map(d => {
+      const delDia = clases.filter(c => c.dia === d);
+      return `<section class="horario-dia${d === hoy ? " es-hoy" : ""}"><h2 class="seccion-titulo">${d === hoy ? "Hoy · " : ""}${DIAS[d]}</h2>${delDia.length ? delDia.map(c => bloque(c)).join("") : `<p class="nota">Sin clases</p>`}</section>`;
+    }).join("")}</div>${editar}`;
+  }
+  // Computadora: cuadrícula de la semana
+  const desde = Math.floor(Math.min(...clases.map(c => minutos(c.inicio))) / 60) * 60;
+  const hasta = Math.ceil(Math.max(...clases.map(c => minutos(c.fin))) / 60) * 60;
+  const PX = 1.1, alto = (hasta - desde) * PX;
+  let horas = "";
+  for (let h = desde; h < hasta; h += 60) horas += `<span style="top:${(h - desde) * PX}px">${textoHora(String(h / 60).padStart(2, "0") + ":00")}</span>`;
+  const columnas = dias.map(d => {
+    const linea = d === hoy && ahoraMin >= desde && ahoraMin <= hasta ? `<i class="ahora-linea" style="top:${(ahoraMin - desde) * PX}px" title="Ahora"></i>` : "";
+    return `<div class="col-dia${d === hoy ? " es-hoy" : ""}"><h3>${DIAS_CORTOS[d]}${d === hoy ? ' <span class="sr">(hoy)</span>' : ""}</h3><div class="col-cuerpo" style="height:${alto}px">${clases.filter(c => c.dia === d).map(c => bloque(c, `top:${(minutos(c.inicio) - desde) * PX}px;height:${(minutos(c.fin) - minutos(c.inicio)) * PX - 3}px`)).join("")}${linea}</div></div>`;
+  }).join("");
+  return `<div class="horario-rejilla" style="--dias:${dias.length}"><div class="col-horas"><h3><span class="sr">Hora</span></h3><div class="col-cuerpo" style="height:${alto}px">${horas}</div></div>${columnas}</div>${editar}`;
 }
 
 function pintar() {
@@ -176,7 +330,10 @@ function pintar() {
 
 // ---------- Crear ----------
 function crear(tipo, extra = {}) {
-  const n = nuevaNota(tipo, { materia: estado.materia, etiquetas: estado.etiqueta ? [estado.etiqueta] : [], ...extra });
+  // Una entrega nueva trae recordatorio un día antes (se puede cambiar)
+  const porTipo = tipo === "entrega" ? { antes: 1440 } : {};
+  const m = estado.materias.get(estado.materia);
+  const n = nuevaNota(tipo, { materia: m && !m.archivada ? m.id : null, etiquetas: estado.etiqueta ? [estado.etiqueta] : [], ...porTipo, ...extra });
   estado.notas.push(n);
   return n;
 }
@@ -205,6 +362,9 @@ function abrirEditor(n, nueva = false) {
   $("edFijar").setAttribute("aria-pressed", String(n.fijada));
   $("edFijar").setAttribute("aria-label", n.fijada ? "Quitar de fijadas" : "Fijar arriba");
   $("edEstado").textContent = "";
+  $("edEntrega").hidden = n.tipo !== "entrega";
+  if (n.tipo === "entrega") pintarEntregaEditor();
+  pintarRecordar();
   pintarSelectMateria();
   pintarEtiquetasEditor();
   pintarItemsEditor();
@@ -212,6 +372,66 @@ function abrirEditor(n, nueva = false) {
   $("editor").showModal();
   const foco = nueva ? (n.tipo === "pendientes" ? $("edTitulo") : (n.tipo === "idea" ? $("edTexto") : $("edTitulo"))) : null;
   if (foco) foco.focus(); else $("edCerrar").focus();
+}
+
+// datetime-local usa la hora del aparato
+const aCampo = ms => { if (!ms) return ""; const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const deCampo = v => v ? new Date(v).getTime() : null;
+
+function pintarEntregaEditor() {
+  $("edFechaLimite").value = aCampo(actual.fecha);
+  $("edClase").innerHTML = Object.entries(CLASES_ENTREGA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  $("edClase").value = actual.clase;
+  $("edAvance").innerHTML = Object.entries(AVANCES).map(([k, v]) => `<label class="${k}"><input type="radio" name="avance" value="${k}" ${actual.avance === k ? "checked" : ""}><span>${v}</span></label>`).join("");
+}
+
+function pintarRecordar() {
+  const n = actual, sel = $("edRecordar");
+  const ops = [["", "Sin recordatorio"]];
+  if (n.tipo === "entrega") ops.push(["a30", "30 min antes"], ["a60", "1 hora antes"], ["a1440", "1 día antes"], ["a2880", "2 días antes"], ["a10080", "1 semana antes"]);
+  ops.push(["manana", "Mañana a las 8:00"], ["fijo", "Elegir fecha y hora…"]);
+  const valor = n.antes !== null && n.antes !== undefined ? "a" + n.antes : n.recordar ? "fijo" : "";
+  if (valor && !ops.some(o => o[0] === valor)) ops.splice(1, 0, [valor, n.antes + " min antes"]);
+  sel.innerHTML = ops.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  sel.value = valor;
+  $("edRecordarFecha").hidden = valor !== "fijo";
+  if (valor === "fijo") $("edRecordarFecha").value = aCampo(n.recordar);
+  pintarRecordarTexto();
+}
+
+function pintarRecordarTexto() {
+  const n = actual, caja = $("edRecordarTexto");
+  const t = cuandoRecordar(n);
+  let html = "";
+  if (n.antes !== null && n.antes !== undefined && !n.fecha) html = "Pon la fecha límite y te aviso.";
+  else if (n.tipo === "entrega" && n.avance === "entregada" && (n.antes !== null || n.recordar)) html = "Ya la entregaste: no te aviso.";
+  else if (t && t < Date.now()) html = "Esa hora ya pasó.";
+  else if (t && n.antes !== null) html = ("Te aviso " + fechaLimite(t) + ".").replace("..", ".");
+  if (t && t > Date.now() && permisoAvisos() === "default") html += ` <button type="button" class="boton-texto chico" data-activar-avisos>Activar avisos</button>`;
+  else if (t && t > Date.now() && permisoAvisos() === "denied") html += " Tu navegador tiene bloqueados los avisos: te lo diré aquí dentro.";
+  caja.innerHTML = html;
+}
+
+async function activarAvisos() {
+  const r = await pedirPermisoAvisos();
+  if (r === "granted") avisar("Listo: te aviso de tus recordatorios.");
+  else if (r === "denied") avisar("Bloqueaste los avisos. Puedes activarlos en los permisos del sitio, en tu navegador.");
+  else if (r === "no-disponible") avisar("Este navegador no permite avisos. Te los muestro dentro de Ucoral.");
+  if (actual) pintarRecordarTexto();
+  pintarAvisosAjustes();
+}
+
+function pintarAvisosAjustes() {
+  const p = permisoAvisos();
+  const textos = {
+    granted: "Los avisos están activados en este aparato.",
+    default: "Para que Ucoral te avise de tus entregas, dale permiso de mandarte notificaciones.",
+    denied: "Bloqueaste los avisos de Ucoral. Para activarlos, abre los permisos del sitio en tu navegador (el candado junto a la dirección) y permite las notificaciones.",
+    "no-disponible": "Este navegador no permite avisos. Tus recordatorios se muestran dentro de Ucoral."
+  };
+  $("ajAvisosTexto").textContent = textos[p];
+  $("btnAvisos").hidden = p !== "default";
+  $("btnProbarAviso").hidden = p !== "granted";
 }
 
 function pintarFechaEditor() {
@@ -299,6 +519,15 @@ function agregarEtiquetas(texto) {
   if (cambio_) { pintarEtiquetasEditor(); cambio(); }
 }
 
+function alternarEntregada(n) {
+  const antes = n.avance;
+  n.avance = n.avance === "entregada" ? "pendiente" : "entregada";
+  n.editada = Date.now();
+  pintar();
+  guardarNota(n);
+  if (n.avance === "entregada") avisar("¡Bien! La marqué como entregada.", "Deshacer", () => { n.avance = antes; n.editada = Date.now(); pintar(); guardarNota(n); });
+}
+
 // ---------- Papelera ----------
 function aPapelera(n) {
   n.borrada = Date.now();
@@ -333,9 +562,17 @@ async function vaciarPapelera() {
 
 // ---------- Materias ----------
 let materiaEditando = null, alGuardarMateria = null;
+const borrador = { clases: [], califs: [] };
 
 function abrirMateria(m = null, alGuardar = null) {
   materiaEditando = m; alGuardarMateria = alGuardar;
+  borrador.clases = m ? m.clases.map(c => ({ ...c })) : [];
+  borrador.califs = m ? m.calificaciones.map(c => ({ ...c })) : [];
+  $("dmProfesor").value = m ? m.profesor : "";
+  $("dmArchivada").checked = !!(m && m.archivada);
+  $("dmArchivada").closest("label").hidden = !m;
+  pintarClasesDialogo();
+  pintarCalifsDialogo();
   $("dmTitulo").textContent = m ? "Editar materia" : "Nueva materia";
   $("dmNombre").value = m ? m.nombre : "";
   $("dmBorrar").hidden = !m;
@@ -346,13 +583,66 @@ function abrirMateria(m = null, alGuardar = null) {
   $("dmNombre").focus();
 }
 
+function pintarClasesDialogo(enfocar) {
+  const opciones = [1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DIAS[d]}</option>`).join("");
+  $("dmClases").innerHTML = borrador.clases.map((c, k) => `<div class="fila-clase" data-id="${c.id}">
+      <select data-campo="dia" aria-label="Día de la clase ${k + 1}">${opciones}</select>
+      <input type="time" data-campo="inicio" value="${c.inicio}" aria-label="Empieza" required>
+      <input type="time" data-campo="fin" value="${c.fin}" aria-label="Termina" required>
+      <input data-campo="salon" value="${escapar(c.salon)}" placeholder="Salón" aria-label="Salón" maxlength="40">
+      <button type="button" class="icono" data-quitar-fila aria-label="Quitar clase ${k + 1}">${icono("i-cerrar")}</button>
+    </div>`).join("");
+  borrador.clases.forEach(c => { $("dmClases").querySelector(`[data-id="${c.id}"] select`).value = String(c.dia); });
+  if (enfocar) $("dmClases").querySelector(`[data-id="${enfocar}"] select`).focus();
+}
+
+function pintarCalifsDialogo(enfocar) {
+  $("dmCalifs").innerHTML = (borrador.califs.length ? `<div class="fila-calif cabeza" aria-hidden="true"><span>Qué</span><span>Calificación</span><span>Vale (%)</span></div>` : "") + borrador.califs.map((c, k) => `<div class="fila-calif" data-id="${c.id}">
+      <input data-campo="nombre" value="${escapar(c.nombre)}" placeholder="Ej. Parcial ${k + 1}" aria-label="Qué se calificó" maxlength="60">
+      <input type="number" inputmode="decimal" step="any" min="0" data-campo="valor" value="${c.valor ?? ""}" placeholder="Calif." aria-label="Calificación">
+      <input type="number" inputmode="decimal" step="any" min="0" max="100" data-campo="peso" value="${c.peso ?? ""}" placeholder="Vale %" aria-label="Cuánto vale, en por ciento">
+      <button type="button" class="icono" data-quitar-fila aria-label="Quitar calificación ${k + 1}">${icono("i-cerrar")}</button>
+    </div>`).join("");
+  pintarPromedioDialogo();
+  if (enfocar) $("dmCalifs").querySelector(`[data-id="${enfocar}"] input`).focus();
+}
+
+function pintarPromedioDialogo() {
+  const califs = borrador.califs.map(c => ({ ...c, valor: c.valor === "" || c.valor === null || !isFinite(c.valor) ? null : Number(c.valor), peso: c.peso === "" || c.peso === null || !isFinite(c.peso) ? null : Number(c.peso) }));
+  const p = promedio(califs);
+  const conPeso = califs.filter(c => c.valor !== null).every(c => c.peso > 0);
+  const suma = califs.reduce((s, c) => s + (c.peso > 0 ? c.peso : 0), 0);
+  $("dmPromedio").innerHTML = p === null ? "" : `Promedio: <b>${p.toFixed(1)}</b> <span>${conPeso ? `(ponderado; llevas ${Math.round(suma)}% del curso)` : "(simple; pon cuánto vale cada una para ponderarlo)"}</span>`;
+}
+
+function agregarClase() {
+  const ultima = borrador.clases.at(-1);
+  const c = ultima ? { id: nuevoId(), dia: ultima.dia === 6 ? 1 : ultima.dia === 0 ? 1 : ultima.dia + 1, inicio: ultima.inicio, fin: ultima.fin, salon: ultima.salon } : { id: nuevoId(), dia: 1, inicio: "07:00", fin: "09:00", salon: "" };
+  borrador.clases.push(c);
+  pintarClasesDialogo(c.id);
+}
+
+function agregarCalif() {
+  const c = { id: nuevoId(), nombre: "", valor: null, peso: null };
+  borrador.califs.push(c);
+  pintarCalifsDialogo(c.id);
+}
+
 async function guardarMateriaDesdeDialogo() {
   const nombre = $("dmNombre").value.trim();
   if (!nombre) return;
   const color = ($("dmColores").querySelector("input:checked") || {}).value || "coral";
   let m = materiaEditando;
-  if (m) { m.nombre = nombre.slice(0, 60); m.color = color; m.editada = Date.now(); }
-  else { m = nuevaMateria(nombre, color); estado.materias.set(m.id, m); }
+  const eraArchivada = !!(m && m.archivada);
+  if (!m) { m = nuevaMateria(nombre, color); estado.materias.set(m.id, m); }
+  const limpia = limpiarMateria({
+    ...m, nombre, color, profesor: $("dmProfesor").value.trim(), archivada: m === materiaEditando && $("dmArchivada").checked,
+    clases: borrador.clases,
+    calificaciones: borrador.califs.filter(c => String(c.nombre).trim() || (c.valor !== null && c.valor !== "")),
+    editada: Date.now()
+  });
+  Object.assign(m, limpia);
+  if (m.archivada && !eraArchivada) avisar(`Archivé «${m.nombre}». La encuentras en «Archivadas».`);
   const despues = alGuardarMateria;
   materiaEditando = alGuardarMateria = null;
   if (despues) despues(m); else { estado.materia = m.id; estado.vista = "todo"; pintar(); }
@@ -426,7 +716,7 @@ async function importar(archivo) {
   let nuevas = 0, actualizadas = 0;
   for (const m of datos.materias || []) {
     if (!m || !m.id || !m.nombre) continue;
-    if (!estado.materias.has(m.id)) { const limpia = { id: m.id, nombre: String(m.nombre).slice(0, 60), color: COLORES.some(c => c.id === m.color) ? m.color : "roca", creada: m.creada || Date.now(), editada: m.editada || m.creada || Date.now() }; estado.materias.set(limpia.id, limpia); await guardarMateria(limpia); }
+    if (!estado.materias.has(m.id)) { const limpia = limpiarMateria({ ...m, creada: m.creada || Date.now() }); estado.materias.set(limpia.id, limpia); await guardarMateria(limpia); }
   }
   const porId = new Map(estado.notas.map(n => [n.id, n]));
   const aGuardar = [];
@@ -449,8 +739,9 @@ function conectar() {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
+    if (b.dataset.accion === "ver-archivadas") { estado.verArchivadas = !estado.verArchivadas; pintarFiltros(); return; }
     if (b.dataset.vista) { estado.vista = b.dataset.vista; estado.materia = null; }
-    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (estado.vista === "papelera") estado.vista = "todo"; }
+    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (["papelera", "horario"].includes(estado.vista)) estado.vista = "todo"; }
     else if (b.dataset.etiqueta) { estado.etiqueta = estado.etiqueta === b.dataset.etiqueta ? null : b.dataset.etiqueta; if (estado.vista === "papelera") estado.vista = "todo"; }
     pintar();
   });
@@ -473,7 +764,11 @@ function conectar() {
     if (b.dataset.eliminar) return eliminar(porId(b.dataset.eliminar));
     if (b.dataset.accion === "vaciar") return vaciarPapelera();
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
+    if (b.dataset.accion === "editar-materia") return abrirMateria(estado.materias.get(b.dataset.id));
     if (b.dataset.nuevo) return abrirEditor(crear(b.dataset.nuevo), true);
+    if (b.dataset.entregar) return alternarEntregada(porId(b.dataset.entregar));
+    if (b.dataset.vistaIr) { estado.vista = b.dataset.vistaIr; estado.materia = null; pintar(); $("lista").focus(); window.scrollTo(0, 0); return; }
+    if (b.dataset.materiaIr) { estado.materia = b.dataset.materiaIr; estado.vista = "todo"; pintar(); window.scrollTo(0, 0); return; }
   });
   $("lista").addEventListener("change", e => {
     const c = e.target.closest("input[data-item]");
@@ -531,6 +826,24 @@ function conectar() {
     else $("edTexto").focus();
   });
   $("edTexto").addEventListener("input", e => { actual.cuerpo = e.target.value; cambio(); });
+
+  // Entrega y recordatorio
+  $("edFechaLimite").addEventListener("change", e => { actual.fecha = deCampo(e.target.value); pintarRecordarTexto(); cambio(); });
+  $("edClase").addEventListener("change", e => { actual.clase = e.target.value; cambio(); });
+  $("edAvance").addEventListener("change", e => { actual.avance = e.target.value; pintarRecordarTexto(); cambio(); });
+  $("edRecordar").addEventListener("change", e => {
+    const v = e.target.value;
+    actual.antes = null; actual.recordar = null;
+    if (v.startsWith("a")) actual.antes = Number(v.slice(1));
+    else if (v === "manana") { actual.recordar = inicioDia(Date.now(), 1) + 8 * 3600000; }
+    else if (v === "fijo") { const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0); actual.recordar = d.getTime(); }
+    pintarRecordar();
+    if (v === "fijo") $("edRecordarFecha").focus();
+    cambio();
+    if (v && permisoAvisos() === "default") activarAvisos();
+  });
+  $("edRecordarFecha").addEventListener("change", e => { actual.recordar = deCampo(e.target.value); if (!actual.recordar) pintarRecordar(); else pintarRecordarTexto(); cambio(); });
+  $("edRecordarTexto").addEventListener("click", e => { if (e.target.closest("[data-activar-avisos]")) activarAvisos(); });
   $("edFijar").addEventListener("click", () => {
     actual.fijada = !actual.fijada;
     $("edFijar").setAttribute("aria-pressed", String(actual.fijada));
@@ -602,9 +915,34 @@ function conectar() {
   $("formMateria").addEventListener("submit", e => {
     e.preventDefault();
     if (!$("dmNombre").value.trim()) { $("dmNombre").focus(); return; }
+    // Una clase tiene que terminar después de empezar
+    for (const c of borrador.clases) {
+      const fin = $("dmClases").querySelector(`[data-id="${c.id}"] [data-campo="fin"]`);
+      if (!c.inicio || !c.fin || c.fin <= c.inicio) { fin.setCustomValidity("La clase tiene que terminar después de empezar."); fin.reportValidity(); return; }
+    }
     $("dlgMateria").close();
     guardarMateriaDesdeDialogo();
   });
+  // Filas de clases y calificaciones
+  $("dmAgregarClase").addEventListener("click", agregarClase);
+  $("dmAgregarCalif").addEventListener("click", agregarCalif);
+  for (const [caja, lista, pintarlo] of [["dmClases", "clases", pintarClasesDialogo], ["dmCalifs", "califs", pintarCalifsDialogo]]) {
+    $(caja).addEventListener("input", e => {
+      const fila = e.target.closest("[data-id]");
+      const it = fila && borrador[lista].find(x => x.id === fila.dataset.id);
+      if (!it || !e.target.dataset.campo) return;
+      it[e.target.dataset.campo] = e.target.dataset.campo === "dia" ? Number(e.target.value) : e.target.value;
+      if (lista === "clases") e.target.closest(".fila-clase").querySelector('[data-campo="fin"]').setCustomValidity("");
+      if (lista === "califs") pintarPromedioDialogo();
+    });
+    $(caja).addEventListener("change", e => { if (e.target.tagName === "SELECT") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+    $(caja).addEventListener("click", e => {
+      const b = e.target.closest("[data-quitar-fila]");
+      if (!b) return;
+      borrador[lista] = borrador[lista].filter(x => x.id !== b.closest("[data-id]").dataset.id);
+      pintarlo();
+    });
+  }
   $("dlgMateria").querySelector("[data-cerrar]").addEventListener("click", () => { $("dlgMateria").close(); materiaEditando = alGuardarMateria = null; });
   $("dmBorrar").addEventListener("click", async () => {
     const m = materiaEditando;
@@ -617,10 +955,18 @@ function conectar() {
   $("btnAjustes").addEventListener("click", () => {
     const t = localStorage.getItem("ucoral.tema") || "auto";
     $("dlgAjustes").querySelectorAll('input[name="tema"]').forEach(r => { r.checked = r.value === t; });
+    pintarAvisosAjustes();
     $("dlgAjustes").showModal();
   });
   $("dlgAjustes").addEventListener("change", e => { if (e.target.name === "tema") aplicarTema(e.target.value); });
   $("btnExportar").addEventListener("click", exportar);
+  $("btnAvisos").addEventListener("click", activarAvisos);
+  $("btnProbarAviso").addEventListener("click", async () => {
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    const op = { body: "Así te llegarán tus recordatorios.", icon: "iconos/icono-192.png", tag: "ucoral-prueba" };
+    try { if (reg) await reg.showNotification("Ucoral", op); else new Notification("Ucoral", op); }
+    catch (e) { avisar("No pude mostrar el aviso en este navegador."); }
+  });
   $("archivoImportar").addEventListener("change", async e => {
     const f = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -686,7 +1032,7 @@ const puente = {
     for (const m of unido.materias) {
       const ya = estado.materias.get(m.id);
       if (ya && (m.editada || 0) <= (ya.editada || 0)) { materias.set(ya.id, ya); continue; }
-      const limpia = { id: m.id, nombre: String(m.nombre || "Materia").slice(0, 60), color: COLORES.some(c => c.id === m.color) ? m.color : "roca", creada: m.creada || 0, editada: m.editada || 0 };
+      const limpia = limpiarMateria(m);
       materias.set(limpia.id, limpia); guardarM.push(limpia);
     }
     const quitarM = [...estado.materias.keys()].filter(id => !materias.has(id));
@@ -700,7 +1046,7 @@ const puente = {
     }
     estado.bajas = unido.bajas;
     await guardarBajas(estado.bajas);
-    if (cambio) pintar();
+    if (cambio) { pintar(); revisarRecordatorios(); }
   },
 
   async borrarTodo() {
@@ -723,6 +1069,20 @@ async function iniciar() {
   // Atajos del ícono instalado: «Nuevo apunte» y «Nuevos pendientes»
   const pedido = new URLSearchParams(location.search).get("nuevo");
   if (pedido && TIPOS[pedido]) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
+  // Al tocar un recordatorio
+  const abrirPorId = id => { const n = estado.notas.find(x => x.id === id && !x.borrada); if (n && !actual) abrirEditor(n); };
+  const pedidoAbrir = new URLSearchParams(location.search).get("abrir");
+  if (pedidoAbrir) { history.replaceState(null, "", location.pathname); abrirPorId(pedidoAbrir); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.abrir) abrirPorId(e.data.abrir); });
+  iniciarRecordatorios({ notas: () => estado.notas.filter(n => !esArchivada(n)), materias: () => estado.materias }, tocan => {
+    const n = tocan[0];
+    const { titulo } = textoAviso(n, estado.materias);
+    avisar(tocan.length === 1 ? "Recordatorio: " + titulo : `Tienes ${tocan.length} recordatorios. El primero: ${titulo}`, "Abrir", () => abrirPorId(n.id));
+    pintar();
+  });
+  // El panel de «Hoy» y lo que se vence se actualizan solos
+  setInterval(() => { if (!document.querySelector("dialog[open]") && document.visibilityState === "visible" && !$("lista").contains(document.activeElement)) pintar(); }, 60000);
+  anchoCompu.addEventListener("change", () => { if (estado.vista === "horario") pintarLista(); });
   document.documentElement.dataset.listo = "1";
   iniciarCuenta(puente).catch(e => console.warn("Cuenta:", e));
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
