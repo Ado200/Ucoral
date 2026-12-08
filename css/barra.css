@@ -1,0 +1,105 @@
+/* Barra inferior (solo móvil): Hoy · Entregas · + · Horario · Diario.
+   Cada botón pulsa el filtro que ya existe en #filtros (js/barra.js). En escritorio no aparece. */
+
+.barra-inferior { display: none; }
+
+@media (max-width: 699.98px) {
+  .barra-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--fondo);
+    background: color-mix(in srgb, var(--fondo) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(16px);
+    backdrop-filter: saturate(1.6) blur(16px);
+    border-top: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+  }
+
+  /* Estas vistas ya están en la barra: se quitan de la fila de arriba */
+  .filtros [data-vista="todo"],
+  .filtros [data-vista="entregas"],
+  .filtros [data-vista="horario"],
+  .filtros [data-vista="diario"],
+  .filtros .separador { display: none; }
+
+  /* El + de la barra abre el menú que ya existe; el botón original queda invisible pero sigue funcionando */
+  .fab-zona {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .fab { visibility: hidden; }
+}
+
+.bi-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--texto-2);
+  font: 600 .72rem/1.1 var(--fuente);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bi-icono {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+.bi-tab .ic { width: 22px; height: 22px; }
+.bi-tab:hover .bi-icono { background: var(--superficie-2); }
+.bi-tab[aria-current="page"] { color: var(--primario); }
+.bi-tab[aria-current="page"] .bi-icono { background: var(--primario-suave); }
+.bi-badge {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.bi-mas {
+  justify-self: center;
+  align-self: start;
+  margin-top: -24px;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 20px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: var(--sombra-alta);
+  cursor: pointer;
+  transition: transform .15s ease;
+}
+.bi-mas .ic { width: 28px; height: 28px; stroke-width: 2.4; transition: transform .15s ease; }
+.bi-mas[aria-expanded="true"] .ic { transform: rotate(45deg); }
+.bi-mas:active { transform: scale(.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-icono, .bi-mas, .bi-mas .ic { transition: none !important; }
+}
