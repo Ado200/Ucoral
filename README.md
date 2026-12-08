@@ -49,10 +49,40 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 1. **Fase 1 · Base:** ✅
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
-4. **Fase 4 · Diario** con calendario.
-5. **Fase 5 · Captura:** compartir desde otras apps, fotos del pizarrón y dictado por voz.
-6. **Fase 6 · Compartir** apuntes y listas con compañeros.
-7. **Fase 7 · Tiendas:** Play Store y App Store.
+4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes y «Hace un año». Falta el bloqueo con PIN.
+5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota y dictado por voz. Faltan las notas de voz, el escaneo con recorte automático y el texto desde foto (OCR).
+6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
+7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Faltan la huella o Face ID, el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
+
+## Bitácora y capturas
+
+Cada versión y cada cambio de Ucoral se anotan en [docs/bitacora.md](docs/bitacora.md), desde el primer commit. Las capturas de `docs/capturas/` se generan con `npm install --no-save playwright && npx playwright install chromium && node pruebas/capturas.mjs`.
+
+## Versión para Android (Fase 7)
+
+La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambia: los recordatorios los programa el teléfono, así que suenan aunque Ucoral esté cerrada.
+
+1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
+2. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos al proyecto de Android que está en `android/`.
+3. Abre la carpeta `android/` con Android Studio. Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
+4. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
+5. Sube el archivo `.aab` a Google Play Console. Antes de cada actualización sube `versionCode` en `android/app/build.gradle`.
+
+Para probar los avisos: crea una entrega con fecha dentro de dos minutos, cierra Ucoral y espera. Si no suena, revisa que Ucoral tenga permiso de notificaciones en los ajustes del teléfono.
+
+Los textos de la ficha y los formularios de privacidad, con los pasos que hace el dueño de la cuenta, están en la carpeta `tienda/`.
+
+## Compartir por enlace (una sola vez)
+
+Para compartir notas hace falta un servidor pequeño y gratis en Cloudflare. Solo guarda texto cifrado: la llave va en el enlace, después del `#`, y no llega a ese servidor. Los menús de Cloudflare cambian de vez en cuando; los nombres de abajo son los de hoy.
+
+1. Crea una cuenta gratis en https://dash.cloudflare.com.
+2. Ve a **Storage & Databases → KV**, toca **Create** y ponle `ucoral-notas`.
+3. Ve a **Workers & Pages → Create → Worker**, ponle `ucoral-compartir`, borra el código de ejemplo, pega el contenido de `servidor/compartir-worker.js` y toca **Deploy**.
+4. En ese Worker, ve a **Settings → Bindings → Add → KV namespace**, pon `NOTAS` como variable y elige `ucoral-notas`. Luego toca **Deploy** otra vez.
+5. Copia la dirección del Worker (algo como `https://ucoral-compartir.TU-USUARIO.workers.dev`) y ponla en `js/config.js`, en `SERVIDOR_COMPARTIR`.
+
+Mientras no lo hagas, Ucoral te avisa al intentar compartir. Quitar un enlace lo borra del servidor al instante.
 
 ## Conectar con Google (una sola vez)
 

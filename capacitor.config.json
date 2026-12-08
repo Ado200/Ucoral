@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.ado200.ucoral",
+  "appName": "Ucoral",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

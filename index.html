@@ -11,6 +11,9 @@
   <link rel="icon" href="iconos/ucoral.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="iconos/apple-180.png">
   <link rel="stylesheet" href="css/ucoral.css">
+  <link rel="stylesheet" href="css/diario.css">
+  <link rel="stylesheet" href="css/captura.css">
+  <link rel="stylesheet" href="css/compartir.css">
   <script>try { var t = localStorage.getItem("ucoral.tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}</script>
   <script type="module" src="js/app.js"></script>
 </head>
@@ -128,6 +131,15 @@
         <span id="edRecordarTexto" class="ed-recordar-texto"></span>
       </div>
       <textarea id="edTexto" class="ed-texto" aria-label="Texto"></textarea>
+      <div class="ed-captura">
+        <button id="edFoto" class="boton suave" type="button">Agregar foto</button>
+        <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
+        <button id="edCompartir" class="boton suave" type="button" aria-controls="edEnlace">Compartir</button>
+        <button id="edPdf" class="boton suave" type="button">Exportar PDF</button>
+        <input id="edArchivoFoto" type="file" accept="image/*" capture="environment" multiple hidden>
+      </div>
+      <div id="edFotos" class="ed-fotos" hidden></div>
+      <div id="edEnlace" class="ed-enlace" hidden></div>
       <ul id="edItems" class="ed-items" aria-label="Pendientes"></ul>
       <button id="edAgregarItem" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg>Agregar pendiente</button>
       <p id="edFecha" class="ed-fecha"></p>
@@ -135,6 +147,7 @@
   </dialog>
 
   <!-- Crear o editar una materia -->
+  <article id="imprimible"></article>
   <dialog id="dlgMateria" class="caja materia-caja" aria-labelledby="dmTitulo">
     <form id="formMateria" method="dialog">
       <h2 id="dmTitulo">Nueva materia</h2>

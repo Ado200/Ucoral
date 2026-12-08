@@ -17,9 +17,22 @@ Si tocas **«Entrar con Google»**:
   - Tu **correo**, solo para mostrarte con qué cuenta entraste.
 - **Qué se guarda en tu Drive:** un solo archivo con tus apuntes y materias, **cifrado en tu aparato con tu frase secreta** antes de subirse (AES-GCM de 256 bits). Sin tu frase nadie puede leerlo: ni Google, ni quien mantiene Ucoral. Junto al archivo cifrado van datos técnicos sin contenido: la «sal» del cifrado y la fecha de cambio.
 - **Tu frase secreta nunca sale de tu aparato** y no se guarda en ningún lado. En cada aparato se guarda solo una clave derivada de ella, que el navegador no deja exportar.
-- **Ucoral no tiene servidor propio**: tus apuntes van directo de tu aparato a tu Drive.
+- **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para los enlaces que tú decides compartir (ver «Compartir por enlace»).
 - **Horario, calificaciones y entregas** viajan dentro del mismo archivo cifrado.
 - **El permiso de Google** dura poco y se renueva mientras usas la app. No se guarda tu contraseña de Google.
+
+## Compartir por enlace (opcional)
+
+Solo si tocas **«Compartir»** en una nota:
+
+- La nota se cifra en tu aparato con una llave nueva que solo existe en el enlace. El enlace lleva la llave después del `#`, y el navegador no la envía a ningún servidor.
+- Lo que se guarda en el servidor de Cloudflare es el texto cifrado, sin llave. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace.
+- Quien tiene el enlace puede leer la nota, pero no cambiarla. Puedes **actualizar** la copia o **quitar el enlace**: al quitarlo, el texto cifrado se borra del servidor.
+
+## Dictado y fotos
+
+- El **dictado** usa el servicio de reconocimiento de voz de tu navegador o de tu teléfono. En Android, ese servicio lo procesa Google. Ucoral no guarda audio.
+- Las **fotos** se quedan dentro de la nota, comprimidas en tu aparato. Si tienes cuenta, viajan con ella, cifradas.
 
 ## Lo que no hacemos
 
@@ -31,6 +44,7 @@ Si tocas **«Entrar con Google»**:
 
 - **GitHub Pages:** desde ahí se descarga la app. Como en cualquier página web, GitHub puede registrar datos técnicos de la visita (por ejemplo, la dirección IP) según su política de privacidad.
 - **Google** (inicio de sesión y Drive), solo si entras con tu cuenta. Aplican las políticas de Google.
+- **Cloudflare**, solo si compartes una nota por enlace (ver arriba).
 
 ## Copias de seguridad
 
@@ -44,7 +58,7 @@ Si tocas **«Entrar con Google»**:
 
 ## Recordatorios
 
-Los recordatorios los muestra tu propio navegador, sin pasar por ningún servidor. Si das permiso de notificaciones, ese permiso se queda en tu navegador y lo puedes quitar cuando quieras. Qué recordatorios ya sonaron se anota solo en tu aparato.
+Los recordatorios los muestra tu propio navegador, sin pasar por ningún servidor. En la app de Android los programa y los muestra el propio teléfono, también sin servidor. Si das permiso de notificaciones, ese permiso se queda en tu navegador y lo puedes quitar cuando quieras. Qué recordatorios ya sonaron se anota solo en tu aparato.
 
 ## Cambios a este aviso
 
