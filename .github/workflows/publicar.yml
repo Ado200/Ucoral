@@ -1,0 +1,43 @@
+name: Publicar en GitHub Pages
+
+# Cada vez que algo llega a main, publica la app en https://ado200.github.io/Ucoral/
+# Solo sube los archivos de la app (no las pruebas ni la documentación).
+# Requiere: Settings → Pages → Fuente: «GitHub Actions».
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que el código no tenga errores de escritura
+        run: for f in js/*.js sw.js; do node --check "$f"; done
+
+      - name: Juntar los archivos de la app
+        run: |
+          mkdir _sitio
+          cp -r index.html sw.js manifest.webmanifest .nojekyll css js iconos _sitio/
+          ls -R _sitio
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+      - id: publicacion
+        uses: actions/deploy-pages@v4
