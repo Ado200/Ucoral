@@ -1,0 +1,44 @@
+/* Diario (js/diario.js). Todo va dentro de .diario y usa las mismas variables que ucoral.css, así que sigue el tema claro y oscuro. */
+.diario { display: grid; gap: 14px; max-width: 680px; margin: 0 auto; }
+.diario-cabecera { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.diario-cabecera h2 { margin: 2px 0 0; font-size: 26px; line-height: 1.2; }
+.diario-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--primario); }
+.diario .tarjeta { cursor: default; }
+.diario .tarjeta:hover { transform: none; }
+
+.diario-recuerdo p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.diario-recuerdo .diario-pie { margin-top: 8px; font-size: 13px; color: var(--texto-2); }
+
+.diario-pregunta { margin: 0 0 10px; font-size: 14px; color: var(--texto-2); }
+.animos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.animo { min-height: 52px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie-2); font-size: 24px; line-height: 1; cursor: pointer; transition: transform .18s ease, background-color .18s ease, border-color .18s ease; }
+.animo:hover { transform: translateY(-2px); }
+.animo[aria-pressed="true"] { background: var(--primario-suave); border-color: var(--primario); transform: scale(1.06); }
+.animo:focus-visible, .diario-texto:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+
+.guia { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 8px; }
+.guia-texto { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.guia .boton-texto { flex: none; }
+.diario-texto { display: block; width: 100%; box-sizing: border-box; min-height: 170px; resize: vertical; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 18px; background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 16px; line-height: 1.55; }
+.diario-estado { min-height: 18px; margin: 6px 4px 0; font-size: 13px; color: var(--texto-2); text-align: right; }
+
+.cal-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-cabecera h3 { margin: 0; }
+.cal-cabecera .boton-texto { min-width: 44px; min-height: 44px; font-size: 24px; }
+.cal-cabecera .boton-texto:disabled { opacity: .35; cursor: default; }
+.cal-semana, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-semana { margin: 12px 0 6px; font-size: 12px; text-align: center; color: var(--texto-2); }
+.cal-grid .dia { aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--texto); font: inherit; font-size: 14px; cursor: pointer; transition: background-color .18s ease; }
+.cal-grid .dia:hover:not(:disabled) { background: var(--primario-suave); }
+.cal-grid .dia.escrito { background: var(--primario-suave); }
+.cal-grid .dia.hoy { box-shadow: inset 0 0 0 1.5px var(--primario); }
+.cal-grid .dia.elegido { background: var(--primario); color: var(--sobre-primario); }
+.cal-grid .dia:disabled { opacity: .3; cursor: default; }
+.cal-grid .emoji-dia { font-size: 11px; line-height: 1; }
+.diario-racha { margin: 14px 0 0; font-size: 14px; color: var(--texto-2); }
+
+.diario-resumen { margin: 0 0 14px; color: var(--texto-2); }
+.diario-grafica { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--borde); }
+.diario-grafica .barra { flex: 1; min-width: 0; height: var(--alto, 0%); border-radius: 999px 999px 3px 3px; background: var(--primario); transition: height .3s ease; }
+
+@media (prefers-reduced-motion: reduce) { .diario * { transition: none !important; } }
