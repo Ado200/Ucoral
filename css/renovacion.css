@@ -1,0 +1,167 @@
+/* Ucoral · renovación visual (paso 1): color, tipografía, forma y movimiento.
+   Se carga desde css/captura.css para no tocar index.html en este paso. */
+
+:root {
+  color-scheme: light;
+  --fondo: #f5f0e6;
+  --superficie: #fffcf6;
+  --superficie-2: #ece4d4;
+  --texto: #132529;
+  --texto-2: #50636a;
+  --borde: #e1d6c2;
+  --primario: #0c7770;
+  --primario-suave: #d6eee9;
+  --sobre-primario: #ffffff;
+  --acento: #c4443a;
+  --acento-deco: #ff7d6b;
+  --sobre-acento: #ffffff;
+  --marca: #fff0a3;
+  --sombra: 0 1px 1px rgb(19 37 41 / .04), 0 10px 26px -14px rgb(19 37 41 / .22);
+  --sombra-alta: 0 28px 60px -20px rgb(19 37 41 / .38);
+  --radio: 20px;
+  --fuente-titulo: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #0d1a1d;
+  --superficie: #142428;
+  --superficie-2: #1b3036;
+  --texto: #e8f1ef;
+  --texto-2: #a6bbbd;
+  --borde: #294548;
+  --primario: #5fd6cc;
+  --primario-suave: #163b3c;
+  --sobre-primario: #052321;
+  --marca: #5c4b00;
+  --sombra: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -14px rgb(0 0 0 / .6);
+  --sombra-alta: 0 28px 60px -20px rgb(0 0 0 / .7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --fondo: #0d1a1d;
+    --superficie: #142428;
+    --superficie-2: #1b3036;
+    --texto: #e8f1ef;
+    --texto-2: #a6bbbd;
+    --borde: #294548;
+    --primario: #5fd6cc;
+    --primario-suave: #163b3c;
+    --sobre-primario: #052321;
+    --marca: #5c4b00;
+    --sombra: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -14px rgb(0 0 0 / .6);
+    --sombra-alta: 0 28px 60px -20px rgb(0 0 0 / .7);
+  }
+}
+
+/* Tipografía: títulos con serif de sistema (sin descargas, funciona sin conexión) */
+h1, h2, h3, .hoy-fecha, .ed-titulo, .marca span {
+  font-family: var(--fuente-titulo);
+  letter-spacing: -0.012em;
+}
+h1, h2, h3 { font-weight: 600; }
+.marca span { font-size: 1.3rem; font-weight: 600; }
+.ed-titulo { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.ed-texto { font-size: 1.05rem; line-height: 1.75; }
+
+/* Encabezado translúcido que se queda arriba al desplazarse */
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--fondo);
+  background: color-mix(in srgb, var(--fondo) 84%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+}
+
+/* Filtros en píldoras; el activo se invierte */
+.chip {
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  border-radius: 999px;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .15s ease;
+}
+.chip[aria-current="true"] {
+  background: var(--texto);
+  border-color: var(--texto);
+  color: var(--fondo);
+}
+
+/* Botones redondos */
+.boton {
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform .15s ease, background-color .2s ease;
+}
+
+/* Captura rápida como barra flotante */
+.rapida {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  box-shadow: var(--sombra);
+}
+
+/* Tarjetas de notas: más aire, borde suave y relieve al pasar el puntero */
+.tarjeta {
+  border-radius: var(--radio);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.tarjeta:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-alta);
+  border-color: color-mix(in srgb, var(--primario) 35%, var(--borde));
+}
+.pildora { border-radius: 999px; font-weight: 600; }
+
+/* Botón + con brillo de color */
+.fab {
+  box-shadow: 0 18px 36px -14px color-mix(in srgb, var(--primario) 70%, transparent);
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease;
+}
+.fab:active { transform: scale(.92); }
+
+/* Panel Hoy */
+.hoy {
+  border: 1px solid var(--borde);
+  border-radius: 28px;
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+.hoy-tarjeta { border-radius: 20px; background: var(--superficie-2); border: 0; }
+.hoy-etiqueta {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+/* El editor se siente como una hoja de cuaderno */
+.editor { background: var(--fondo); }
+
+/* Accesibilidad y detalles */
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primario) 55%, transparent);
+  outline-offset: 2px;
+}
+::selection { background: var(--marca); color: var(--texto); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tarjeta:hover, .chip:active, .boton:active, .fab:active { transform: none !important; }
+}

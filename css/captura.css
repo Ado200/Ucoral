@@ -1,3 +1,5 @@
+@import url("renovacion.css");
+/* Esta hoja también carga la capa de diseño (renovacion.css). */
 /* Captura (js/captura.js): barra de foto y dictado en el editor, y miniaturas de las fotos */
 .ed-captura { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .ed-captura .boton { min-height: 40px; }
