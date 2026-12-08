@@ -62,5 +62,7 @@ node pruebas/humo.mjs
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
 
+**Publicación:** cada vez que algo llega a `main`, el flujo «Publicar en GitHub Pages» (`.github/workflows/publicar.yml`) sube solo los archivos de la app a https://ado200.github.io/Ucoral/. En **Settings → Pages**, la «Fuente» debe estar en **GitHub Actions**. Si alguna vez no se publica, en la pestaña **Actions** se puede correr a mano con «Run workflow».
+
 
 **Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v1` → `ucoral-v2`) para que los teléfonos borren la copia vieja.
