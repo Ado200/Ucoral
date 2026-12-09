@@ -1,5 +1,6 @@
-/* Barra inferior (solo móvil): Hoy · Entregas · + · Horario · Diario.
-   Cada botón pulsa el filtro que ya existe en #filtros (js/barra.js). En escritorio no aparece. */
+/* Barra inferior (solo móvil): Hoy · Entregas · [+] · Horario · Diario.
+   Cada pestaña pulsa el filtro que ya existe en #filtros (js/barra.js).
+   El + es el botón #fab de siempre: aquí solo flota sobre el centro de la barra. */
 
 .barra-inferior { display: none; }
 
@@ -21,21 +22,14 @@
     border-top: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
   }
 
-  /* Estas vistas ya están en la barra: se quitan de la fila de arriba */
-  .filtros [data-vista="todo"],
-  .filtros [data-vista="entregas"],
-  .filtros [data-vista="horario"],
-  .filtros [data-vista="diario"],
-  .filtros .separador { display: none; }
-
-  /* El + de la barra abre el menú que ya existe; el botón original queda invisible pero sigue funcionando */
+  /* El + (#fab) va sobre el centro de la barra, por encima de ella para poder tocarlo */
   .fab-zona {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
   }
-  .fab { visibility: hidden; }
 }
 
 .bi-tab {
@@ -80,26 +74,9 @@
   line-height: 18px;
   text-align: center;
 }
-.bi-mas {
-  justify-self: center;
-  align-self: start;
-  margin-top: -24px;
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 20px;
-  background: var(--acento);
-  color: var(--sobre-acento);
-  box-shadow: var(--sombra-alta);
-  cursor: pointer;
-  transition: transform .15s ease;
-}
-.bi-mas .ic { width: 28px; height: 28px; stroke-width: 2.4; transition: transform .15s ease; }
-.bi-mas[aria-expanded="true"] .ic { transform: rotate(45deg); }
-.bi-mas:active { transform: scale(.94); }
+/* Hueco del centro de la barra: ahí flota el + (#fab) */
+.bi-hueco { display: block; min-height: 56px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bi-icono, .bi-mas, .bi-mas .ic { transition: none !important; }
+  .bi-icono { transition: none !important; }
 }
