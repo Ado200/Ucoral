@@ -1,5 +1,5 @@
-/* Ucoral · renovación visual (paso 1): color, tipografía, forma y movimiento.
-   Se carga desde css/captura.css para no tocar index.html en este paso. */
+/* Ucoral · capa de diseño (renovación): color, tipografía, forma, movimiento y detalles.
+   Se carga desde css/captura.css para no tocar index.html. */
 
 :root {
   color-scheme: light;
@@ -22,37 +22,39 @@
   --fuente-titulo: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
+/* Modo oscuro: negro puro (ahorra batería en pantallas OLED) con texto gris claro, no blanco,
+   para que la vista descanse. Los bordes sustituyen a las sombras, que casi no se ven sobre negro. */
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo: #0d1a1d;
-  --superficie: #142428;
-  --superficie-2: #1b3036;
-  --texto: #e8f1ef;
-  --texto-2: #a6bbbd;
-  --borde: #294548;
-  --primario: #5fd6cc;
-  --primario-suave: #163b3c;
-  --sobre-primario: #052321;
+  --fondo: #000000;
+  --superficie: #0b0b0b;
+  --superficie-2: #151515;
+  --texto: #e6e6e6;
+  --texto-2: #9d9d9d;
+  --borde: #242424;
+  --primario: #5ccfc4;
+  --primario-suave: #0d2a28;
+  --sobre-primario: #031513;
   --marca: #5c4b00;
-  --sombra: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -14px rgb(0 0 0 / .6);
-  --sombra-alta: 0 28px 60px -20px rgb(0 0 0 / .7);
+  --sombra: 0 0 0 1px rgb(255 255 255 / .04);
+  --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --fondo: #0d1a1d;
-    --superficie: #142428;
-    --superficie-2: #1b3036;
-    --texto: #e8f1ef;
-    --texto-2: #a6bbbd;
-    --borde: #294548;
-    --primario: #5fd6cc;
-    --primario-suave: #163b3c;
-    --sobre-primario: #052321;
+    --fondo: #000000;
+    --superficie: #0b0b0b;
+    --superficie-2: #151515;
+    --texto: #e6e6e6;
+    --texto-2: #9d9d9d;
+    --borde: #242424;
+    --primario: #5ccfc4;
+    --primario-suave: #0d2a28;
+    --sobre-primario: #031513;
     --marca: #5c4b00;
-    --sombra: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -14px rgb(0 0 0 / .6);
-    --sombra-alta: 0 28px 60px -20px rgb(0 0 0 / .7);
+    --sombra: 0 0 0 1px rgb(255 255 255 / .04);
+    --sombra-alta: 0 24px 48px -16px rgb(0 0 0 / .9), 0 0 0 1px rgb(255 255 255 / .06);
   }
 }
 
@@ -78,35 +80,66 @@ h1, h2, h3 { font-weight: 600; }
   border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
 }
 
-/* Filtros en píldoras; el activo se invierte */
+/* Fondo de cuaderno: renglones suaves detrás de la lista */
+#lista {
+  min-height: 62vh;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--borde) 55%, transparent) 27px 28px);
+  background-attachment: local;
+}
+
+/* Filtros en píldoras; el activo se invierte y el contador va en su propia píldora */
 .chip {
   border: 1px solid var(--borde);
   background: var(--superficie);
   border-radius: 999px;
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .15s ease;
 }
+.chip:hover { border-color: color-mix(in srgb, var(--primario) 40%, var(--borde)); }
+.chip:active { transform: scale(.97); }
+.chip .cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  font-size: .75rem;
+  font-weight: 600;
+}
 .chip[aria-current="true"] {
   background: var(--texto);
   border-color: var(--texto);
   color: var(--fondo);
 }
+.chip[aria-current="true"] .cuenta { background: color-mix(in srgb, var(--fondo) 22%, transparent); }
 
-/* Botones redondos */
-.boton {
-  border-radius: 999px;
-  font-weight: 600;
-  transition: transform .15s ease, background-color .2s ease;
-}
-
-/* Captura rápida como barra flotante */
+/* Captura rápida: anillo de color al escribir y botón principal */
 .rapida {
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: 999px;
   box-shadow: var(--sombra);
+  transition: box-shadow .2s ease, border-color .2s ease;
 }
+.rapida:focus-within {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primario) 18%, transparent), var(--sombra);
+}
+.rapida .boton { background: var(--primario); color: var(--sobre-primario); border-color: transparent; }
 
-/* Tarjetas de notas: más aire, borde suave y relieve al pasar el puntero */
+/* Botones redondos con respuesta al tocar */
+.boton {
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform .15s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.boton:hover { box-shadow: var(--sombra); }
+.boton:active { transform: scale(.97); }
+
+/* Tarjetas de notas: más aire y lectura cómoda, con relieve al pasar el puntero */
 .tarjeta {
   border-radius: var(--radio);
   border: 1px solid var(--borde);
@@ -119,6 +152,10 @@ h1, h2, h3 { font-weight: 600; }
   box-shadow: var(--sombra-alta);
   border-color: color-mix(in srgb, var(--primario) 35%, var(--borde));
 }
+.tarjeta h3 { font-size: 19px; line-height: 1.25; }
+.tarjeta .extracto { line-height: 1.55; }
+.tarjeta-cabeza { font-size: 12px; letter-spacing: .02em; }
+.tarjeta-pie { font-size: 12px; }
 .pildora { border-radius: 999px; font-weight: 600; }
 
 /* Botón + con brillo de color */
@@ -146,6 +183,17 @@ h1, h2, h3 { font-weight: 600; }
   font-weight: 600;
   letter-spacing: .02em;
 }
+
+/* Estado vacío: un recuadro de cuaderno en vez de un texto suelto */
+.vacio {
+  border: 1.5px dashed var(--borde);
+  border-radius: 28px;
+  padding: 28px 22px;
+  background: color-mix(in srgb, var(--superficie) 60%, transparent);
+}
+
+/* Avisos: más redondos y con sombra */
+.aviso { border-radius: 16px; box-shadow: var(--sombra-alta); }
 
 /* El editor se siente como una hoja de cuaderno */
 .editor { background: var(--fondo); }
