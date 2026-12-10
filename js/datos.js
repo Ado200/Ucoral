@@ -69,7 +69,8 @@ export function limpiarMateria(m, colores = COLORES) {
     profesor: String(m.profesor || "").slice(0, 80),
     clases: (Array.isArray(m.clases) ? m.clases : []).map(c => ({
       id: c.id || nuevoId(), dia: Math.min(6, Math.max(0, parseInt(c.dia, 10) || 0)),
-      inicio: hora(c.inicio) || "07:00", fin: hora(c.fin) || "08:00", salon: String(c.salon || "").slice(0, 40)
+      inicio: hora(c.inicio) || "07:00", fin: hora(c.fin) || "08:00", salon: String(c.salon || "").slice(0, 40),
+      semana: ["A", "B"].includes(c.semana) ? c.semana : ""
     })).filter(c => c.fin > c.inicio),
     calificaciones: (Array.isArray(m.calificaciones) ? m.calificaciones : []).map(c => ({
       id: c.id || nuevoId(), nombre: String(c.nombre || "").slice(0, 60), valor: numero(c.valor), peso: numero(c.peso)
@@ -155,10 +156,20 @@ export function clasesDeLaSemana(materias) {
   return r.sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio));
 }
 
+// Semana A/B: «ref» dice qué letra tuvo un lunes conocido, p. ej. { lunes: "2026-12-07", letra: "A" }. Las semanas alternan.
+export function letraSemana(ref, ahora = Date.now()) {
+  if (!ref || !/^\d{4}-\d{2}-\d{2}$/.test(ref.lunes || "") || !["A", "B"].includes(ref.letra)) return null;
+  const [a, m, d] = ref.lunes.split("-").map(Number);
+  const hoy = new Date(ahora);
+  const lunesActual = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  const semanas = Math.round((lunesActual - Date.UTC(a, m - 1, d)) / (7 * 86400000));
+  return semanas % 2 === 0 ? ref.letra : ref.letra === "A" ? "B" : "A";
+}
+
 // Qué clase hay ahora y cuál sigue (hoy)
-export function claseAhora(materias, ahora = Date.now()) {
+export function claseAhora(materias, ahora = Date.now(), letra = null) {
   const d = new Date(ahora), dia = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
-  const hoy = clasesDeLaSemana(materias).filter(c => c.dia === dia);
+  const hoy = clasesDeLaSemana(materias).filter(c => c.dia === dia && (!c.semana || !letra || c.semana === letra));
   return {
     hoy,
     ahora: hoy.find(c => minutos(c.inicio) <= m && m < minutos(c.fin)) || null,
@@ -173,7 +184,8 @@ export function normalizar(n) {
   const r = { ...base, ...n };
   r.titulo = String(r.titulo || "");
   r.cuerpo = String(r.cuerpo || "");
-  r.items = Array.isArray(r.items) ? r.items.map(i => ({ id: i.id || nuevoId(), texto: String(i.texto || ""), hecho: !!i.hecho })) : [];
+  r.items = Array.isArray(r.items) ? r.items.map(i => ({ id: i.id || nuevoId(), texto: String(i.texto || ""), hecho: !!i.hecho, fecha: Number(i.fecha) || null, ...(i.plan === false || i.plan === true ? { plan: i.plan } : {}) })) : [];
+  r.tarjetas = Array.isArray(r.tarjetas) ? r.tarjetas.filter(t => t && t.oculto && t.oracion).map(t => ({ id: t.id || nuevoId(), oculto: String(t.oculto), oracion: String(t.oracion), creada: Number(t.creada) || 0, ef: Number(t.ef) || 2.5, n: Number(t.n) || 0, iv: Number(t.iv) || 0, due: Number(t.due) || 0 })) : [];
   r.etiquetas = Array.isArray(r.etiquetas) ? [...new Set(r.etiquetas.map(limpiarEtiqueta).filter(Boolean))] : [];
   r.fijada = !!r.fijada;
   r.fecha = numero(r.fecha);

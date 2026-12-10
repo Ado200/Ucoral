@@ -5,9 +5,9 @@ import { iniciarRecordatorios, revisar as revisarRecordatorios, permiso as permi
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
-  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, inicioDia, sinAcentos
+  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos
 } from "./datos.js";
-import { necesitas, parsearIcs, duracion, siguienteFecha } from "./calculos.js";
+import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen } from "./calculos.js";
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
@@ -65,6 +65,8 @@ const materiasOrdenadas = () => [...estado.materias.values()].sort((a, b) => a.n
 const esArchivada = n => { const m = estado.materias.get(n.materia); return !!(m && m.archivada); };
 // Lo que cuenta en las listas: ni la papelera ni lo de materias archivadas
 const vivas = () => estado.notas.filter(n => !n.borrada && !esArchivada(n) && n.tipo !== "diario");
+// Tarjetas de repaso: viven dentro de cada apunte; se muestran cuando llega su fecha
+const tarjetasDue = () => estado.notas.filter(n => !n.borrada && !esArchivada(n)).flatMap(n => (n.tarjetas || []).filter(t => t.due <= Date.now()).map(t => ({ t, n }))).sort((a, b) => a.t.due - b.t.due);
 const entregasPorHacer = () => vivas().filter(n => n.tipo === "entrega" && ["vencidas", "hoy", "manana", "semana"].includes(grupoEntrega(n)));
 
 // ---------- Filtros ----------
@@ -145,7 +147,7 @@ function tarjeta(n) {
     const items = n.items.filter(i => i.texto.trim());
     const hechos = items.filter(i => i.hecho).length;
     const muestra = items.slice(0, 5);
-    cuerpo = `<ul class="mini-lista">${muestra.map(i => `<li><label><input type="checkbox" data-item="${i.id}" ${i.hecho ? "checked" : ""} ${papelera ? "disabled" : ""}><span class="${i.hecho ? "hecho" : ""}">${resaltar(i.texto, q)}</span></label></li>`).join("")}</ul>`;
+    cuerpo = `<ul class="mini-lista">${muestra.map(i => `<li><label><input type="checkbox" data-item="${i.id}" ${i.hecho ? "checked" : ""} ${papelera ? "disabled" : ""}><span class="${i.hecho ? "hecho" : ""}">${resaltar(i.texto, q)}</span>${i.fecha && !i.hecho ? `<em class="item-fecha-txt">${fechaCorta(i.fecha)}</em>` : ""}</label></li>`).join("")}</ul>`;
     if (items.length > muestra.length) cuerpo += `<p class="mas-items">y ${items.length - muestra.length} más</p>`;
     if (items.length) cuerpo += `<div class="progreso"><span class="barrita"><i style="width:${Math.round(hechos / items.length * 100)}%"></i></span><span>${hechos} de ${items.length}</span></div>`;
   }
@@ -241,9 +243,64 @@ function listaEntregas(notas) {
 const lugar = c => c.salon ? ` · ${escapar(c.salon)}` : "";
 const rango = c => `${textoHora(c.inicio)}–${textoHora(c.fin)}`;
 
+// Semana A/B: en este aparato se guarda qué letra tiene la semana del lunes de referencia
+const SEMANA_KEY = "ucoral.semanaAB";
+const refSemana = () => { try { return JSON.parse(localStorage.getItem(SEMANA_KEY)) || null; } catch { return null; } };
+const letraActual = () => letraSemana(refSemana());
+// Cambia solo la semana actual; si todavía no hay letra, empieza en A
+function alternarSemana() {
+  const d = new Date(), lunes = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const iso = `${lunes.getFullYear()}-${String(lunes.getMonth() + 1).padStart(2, "0")}-${String(lunes.getDate()).padStart(2, "0")}`;
+  localStorage.setItem(SEMANA_KEY, JSON.stringify({ lunes: iso, letra: letraActual() === "A" ? "B" : "A" }));
+  pintar();
+}
+
+// ---------- Tarjetas de repaso desde tus apuntes ----------
+// Marcas una frase del texto; la tarjeta muestra la oración con esa frase oculta y, al voltear, aparece completa
+function hacerTarjeta() {
+  const area = $("edTexto");
+  const r = oracionAlrededor(area.value, area.selectionStart, area.selectionEnd);
+  if (!r) return avisar("Selecciona una frase del texto para hacer la tarjeta.");
+  if ((actual.tarjetas || []).some(t => t.oculto === r.frase)) return avisar("Ya hay una tarjeta con esa frase.");
+  actual.tarjetas = [...(actual.tarjetas || []), { id: nuevoId(), oculto: r.frase, oracion: r.oracion, creada: Date.now(), ef: 2.5, n: 0, iv: 0, due: Date.now() }];
+  cambio();
+  avisar("Tarjeta creada. Aparecerá en Hoy para repasar.");
+}
+let colaRepaso = [], tarjetaRepaso = null, hechasRepaso = 0, totalRepaso = 0;
+function abrirRepaso() {
+  colaRepaso = tarjetasDue();
+  if (!colaRepaso.length) return avisar("No hay tarjetas para repasar ahora.");
+  hechasRepaso = 0; totalRepaso = colaRepaso.length;
+  $("dlgRepaso").showModal();
+  mostrarRepaso();
+}
+function mostrarRepaso() {
+  tarjetaRepaso = colaRepaso[0] || null;
+  if (!tarjetaRepaso) { $("dlgRepaso").close(); return avisar(`Repasaste ${hechasRepaso} ${hechasRepaso === 1 ? "tarjeta" : "tarjetas"}.`); }
+  const t = tarjetaRepaso.t;
+  $("drProgreso").textContent = `${hechasRepaso + 1} de ${totalRepaso}`;
+  $("drFrente").innerHTML = escapar(t.oracion).replace(escapar(t.oculto), () => '<span class="dr-hueco">[…]</span>');
+  $("drDorso").innerHTML = escapar(t.oracion).replace(escapar(t.oculto), () => `<mark>${escapar(t.oculto)}</mark>`);
+  $("drDorso").hidden = true; $("drVer").hidden = false; $("drCalidad").hidden = true;
+}
+function calificarRepaso(calidad) {
+  const { t, n } = tarjetaRepaso;
+  Object.assign(t, repasar(t, calidad));
+  n.editada = Date.now();
+  guardarNota(n);
+  colaRepaso.shift();
+  if (calidad === 1) colaRepaso.push(tarjetaRepaso); else hechasRepaso++;
+  mostrarRepaso();
+}
+$("edTarjeta").addEventListener("click", hacerTarjeta);
+$("drVer").addEventListener("click", () => { $("drDorso").hidden = false; $("drVer").hidden = true; $("drCalidad").hidden = false; });
+$("drCalidad").addEventListener("click", e => { const b = e.target.closest("[data-calidad]"); if (b) calificarRepaso(Number(b.dataset.calidad)); });
+$("dlgRepaso").addEventListener("close", () => { colaRepaso = []; tarjetaRepaso = null; pintar(); });
+$("dlgRepaso").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgRepaso").close());
+
 function panelHoy() {
   const materias = [...estado.materias.values()];
-  const { hoy, ahora, sigue, minutosAhora } = claseAhora(materias);
+  const { hoy, ahora, sigue, minutosAhora } = claseAhora(materias, Date.now(), letraActual());
   const hayHorario = clasesDeLaSemana(materias).length > 0;
   const porHacer = entregasPorHacer();
   if (!hayHorario && !porHacer.length && !vivas().some(n => n.tipo === "entrega")) return "";
@@ -261,13 +318,20 @@ function panelHoy() {
     .map(([g, uno, varios]) => { const c = cuenta(g); return c ? `<span class="${g === "vencidas" ? "vencida" : ""}">${c} ${c === 1 ? uno : varios}</span>` : ""; }).filter(Boolean);
   const entregas = partes.length ? partes.join(" · ") : "Nada que entregar esta semana";
   const proxima = porHacer.filter(n => n.fecha && n.fecha >= Date.now()).sort((a, b) => a.fecha - b.fecha)[0];
+  const repasos = tarjetasDue().length;
+  const subtarea = vivas().filter(n => n.avance !== "entregada" && !(estado.materias.get(n.materia) || {}).archivada)
+    .flatMap(n => (n.items || []).filter(i => !i.hecho && i.fecha && i.texto.trim()).map(i => ({ i, n })))
+    .sort((a, b) => a.i.fecha - b.i.fecha)[0];
+  const subSig = subtarea ? `<span class="hoy-sig">Subtarea: ${escapar(subtarea.i.texto)} · ${faltan(subtarea.i.fecha)}</span>` : "";
   const sig = proxima ? `<span class="hoy-sig">Siguiente: ${escapar(proxima.titulo || "Sin título")} · ${faltan(proxima.fecha)}</span>` : "";
   return `<section class="hoy" aria-label="Hoy">
     <h2 class="hoy-fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</h2>
     <div class="hoy-tarjetas">
       <button type="button" class="hoy-tarjeta" data-vista-ir="horario">${icono("i-horario")}<span class="hoy-texto">${clase}</span></button>
-      <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b>${sig}</span></button>
+      <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b>${sig}${subSig}</span></button>
     </div>
+    ${materias.some(m => !m.archivada && (m.clases || []).some(c => c.semana)) ? `<div class="hoy-semana"><button type="button" class="boton-texto" data-semana-cambiar>${letraActual() ? `Esta semana es la ${letraActual()} · cambiar` : "Elegir si esta semana es A o B"}</button></div>` : ""}
+    ${repasos ? `<button type="button" class="boton ancho hoy-repasar" data-repasar>Repasar ${repasos} ${repasos === 1 ? "tarjeta" : "tarjetas"}</button>` : ""}
   </section>`;
 }
 
@@ -299,6 +363,8 @@ function panelMateria(m) {
   const metaFinal = tieneMeta ? m.meta : (e === 100 ? 80 : 8);
   const metas = [[aprobar, `Para aprobar (${fmtMeta(aprobar)})`], [metaFinal, tieneMeta ? `Tu meta (${fmtMeta(metaFinal)})` : `Para ${fmtMeta(metaFinal)}`]]
     .map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta, e); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
+  const subtareas = estado.notas.filter(n => n.materia === m.id && !n.borrada).flatMap(n => (n.items || []).filter(i => i.texto.trim()));
+  if (subtareas.length) datos.push(`<span>Subtareas <b>${subtareas.filter(i => i.hecho).length} de ${subtareas.length}</b></span>`);
   if (metas) datos.push(metas);
   return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
     <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}</h2>
@@ -319,7 +385,7 @@ function horario() {
   const hoy = new Date().getDay();
   const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
   const editar = `<div class="fila-botones horario-editar"><span class="nota">Para cambiar una clase, edita su materia:</span>${materias.filter(m => !m.archivada).map(m => `<button type="button" class="chip" data-accion="editar-materia" data-id="${m.id}"><span class="punto" style="--c:var(--m-${m.color})"></span>${escapar(m.nombre)}</button>`).join("")}</div>`;
-  const bloque = (c, estilo = "") => `<button type="button" class="clase${c.dia === hoy && minutos(c.inicio) <= ahoraMin && ahoraMin < minutos(c.fin) ? " ahora" : ""}" data-materia-ir="${c.materia.id}" style="--c:var(--m-${c.materia.color});${estilo}"><b>${escapar(c.materia.nombre)}</b><span>${rango(c)}</span>${c.salon ? `<span>${escapar(c.salon)}</span>` : ""}</button>`;
+  const bloque = (c, estilo = "") => `<button type="button" class="clase${c.dia === hoy && minutos(c.inicio) <= ahoraMin && ahoraMin < minutos(c.fin) ? " ahora" : ""}" data-materia-ir="${c.materia.id}" style="--c:var(--m-${c.materia.color});${estilo}"><b>${escapar(c.materia.nombre)}</b><span>${rango(c)}</span>${c.salon ? `<span>${escapar(c.salon)}</span>` : ""}${c.semana ? `<span>Semana ${c.semana}</span>` : ""}</button>`;
   // Lunes primero; sábado y domingo solo si hay clases
   const dias = [1, 2, 3, 4, 5, 6, 0].filter(d => d <= 5 && d >= 1 || clases.some(c => c.dia === d));
   if (!anchoCompu.matches) {
@@ -401,10 +467,13 @@ function abrirEditor(n, nueva = false) {
 // datetime-local usa la hora del aparato
 const aCampo = ms => { if (!ms) return ""; const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const deCampo = v => v ? new Date(v).getTime() : null;
+const aFecha = ms => { if (!ms) return ""; const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const deFecha = v => { if (!v) return null; const [a, m, d] = v.split("-").map(Number); return new Date(a, m - 1, d, 23, 59).getTime(); };
 
 function pintarEntregaEditor() {
   $("edFechaLimite").value = aCampo(actual.fecha);
   $("edRepetir").value = String(actual.repetir || 0);
+  $("edSaltar").hidden = !actual.repetir || !actual.fecha;
   $("edClase").innerHTML = Object.entries(CLASES_ENTREGA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("edClase").value = actual.clase;
   $("edAvance").innerHTML = Object.entries(AVANCES).map(([k, v]) => `<label class="${k}"><input type="radio" name="avance" value="${k}" ${actual.avance === k ? "checked" : ""}><span>${v}</span></label>`).join("");
@@ -487,6 +556,7 @@ function pintarItemsEditor(enfocar) {
   ul.innerHTML = actual.items.map((i, k) => `<li data-item="${i.id}">
       <input type="checkbox" ${i.hecho ? "checked" : ""} aria-label="Hecho">
       <input type="text" value="${escapar(i.texto)}" placeholder="Pendiente ${k + 1}" aria-label="Pendiente ${k + 1}" class="${i.hecho ? "hecho" : ""}" maxlength="300" enterkeyhint="next">
+      <input type="date" class="item-fecha" value="${aFecha(i.fecha)}" aria-label="Fecha de la pendiente ${k + 1}">
       <button type="button" class="icono" data-quitar-item aria-label="Quitar pendiente">${icono("i-cerrar")}</button>
     </li>`).join("");
   if (enfocar) {
@@ -495,10 +565,21 @@ function pintarItemsEditor(enfocar) {
   }
 }
 
+// Plan de examen: al cambiar los temas o la fecha del examen, se reparten de nuevo los que faltan
+const planearSiExamen = n => { if (n && n.tipo === "entrega" && n.clase === "examen" && n.fecha && n.items && n.avance !== "entregada") planearExamen(n.items, n.fecha); };
+// Actualiza las fechas de la lista de temas sin volver a dibujarla (no pierde lo que estás escribiendo)
+function refrescarFechasItems() {
+  for (const i of actual?.items || []) {
+    const f = $("edItems").querySelector(`li[data-item="${i.id}"] input[type="date"]`);
+    if (f && f !== document.activeElement) f.value = aFecha(i.fecha);
+  }
+}
 function cambio() {
   actual.editada = Date.now();
   $("edEstado").textContent = "Guardando…";
   clearTimeout(temporizador);
+  planearSiExamen(actual);
+  refrescarFechasItems();
   temporizador = setTimeout(guardarActual, 350);
 }
 
@@ -550,7 +631,7 @@ function alternarEntregada(n) {
   n.editada = Date.now();
   let sig = null;
   if (n.avance === "entregada" && n.repetir && n.fecha) {
-    sig = nuevaNota("entrega", { titulo: n.titulo, cuerpo: n.cuerpo, clase: n.clase, materia: n.materia, etiquetas: [...n.etiquetas], fecha: siguienteFecha(n.fecha, n.repetir), repetir: n.repetir, antes: n.antes, items: (n.items || []).map(i => ({ id: nuevoId(), texto: i.texto, hecho: false })) });
+    sig = nuevaNota("entrega", { titulo: n.titulo, cuerpo: n.cuerpo, clase: n.clase, materia: n.materia, etiquetas: [...n.etiquetas], fecha: siguienteFecha(n.fecha, n.repetir), repetir: n.repetir, antes: n.antes, items: (n.items || []).map(i => ({ id: nuevoId(), texto: i.texto, hecho: false, fecha: i.fecha ? siguienteFecha(i.fecha, n.repetir) : null })) });
     estado.notas.push(sig);
     guardarNota(sig);
   }
@@ -620,12 +701,14 @@ function pintarClasesDialogo(enfocar) {
   const opciones = [1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}">${DIAS[d]}</option>`).join("");
   $("dmClases").innerHTML = borrador.clases.map((c, k) => `<div class="fila-clase" data-id="${c.id}">
       <select data-campo="dia" aria-label="Día de la clase ${k + 1}">${opciones}</select>
+      <select data-campo="semana" aria-label="Semana de la clase ${k + 1}"><option value="">Todas las semanas</option><option value="A">Semana A</option><option value="B">Semana B</option></select>
       <input type="time" data-campo="inicio" value="${c.inicio}" aria-label="Empieza" required>
       <input type="time" data-campo="fin" value="${c.fin}" aria-label="Termina" required>
       <input data-campo="salon" value="${escapar(c.salon)}" placeholder="Salón" aria-label="Salón" maxlength="40">
       <button type="button" class="icono" data-quitar-fila aria-label="Quitar clase ${k + 1}">${icono("i-cerrar")}</button>
     </div>`).join("");
   borrador.clases.forEach(c => { $("dmClases").querySelector(`[data-id="${c.id}"] select`).value = String(c.dia); });
+  borrador.clases.forEach(c => { $("dmClases").querySelector(`[data-id="${c.id}"] [data-campo="semana"]`).value = c.semana || ""; });
   if (enfocar) $("dmClases").querySelector(`[data-id="${enfocar}"] select`).focus();
 }
 
@@ -803,6 +886,8 @@ function conectar() {
     if (b.dataset.vistaIr) { estado.vista = b.dataset.vistaIr; estado.materia = null; pintar(); $("lista").focus(); window.scrollTo(0, 0); return; }
     if (b.dataset.materiaIr) { estado.materia = b.dataset.materiaIr; estado.vista = "todo"; pintar(); window.scrollTo(0, 0); return; }
   });
+  $("lista").addEventListener("click", e => { if (e.target.closest("[data-semana-cambiar]")) alternarSemana(); });
+  $("lista").addEventListener("click", e => { if (e.target.closest("[data-repasar]")) abrirRepaso(); });
   $("lista").addEventListener("change", e => {
     const c = e.target.closest("input[data-item]");
     if (!c) return;
@@ -811,6 +896,7 @@ function conectar() {
     if (!i) return;
     i.hecho = c.checked;
     n.editada = Date.now();
+    planearSiExamen(n);
     guardarNota(n);
     pintar();
   });
@@ -914,10 +1000,12 @@ function conectar() {
     $("edEtiqueta").focus();
   });
   $("edAgregarItem").addEventListener("click", () => agregarItem());
+  $("edItems").addEventListener("change", e => { const f = e.target.closest('input[type="date"]'); const i = f && actual.items.find(x => x.id === f.closest("li").dataset.item); if (i) { i.fecha = deFecha(f.value); i.plan = false; cambio(); } });
   $("edItems").addEventListener("input", e => {
+    if (e.target.type === "date") return;
     const li = e.target.closest("li");
     const i = actual.items.find(x => x.id === li.dataset.item);
-    if (e.target.type === "checkbox") { i.hecho = e.target.checked; li.querySelector('input[type="text"]').classList.toggle("hecho", i.hecho); }
+    if (e.target.type === "checkbox") { i.hecho = e.target.checked; planearSiExamen(actual); refrescarFechasItems(); cambio(); li.querySelector('input[type="text"]').classList.toggle("hecho", i.hecho); }
     else i.texto = e.target.value;
     cambio();
   });
@@ -1177,7 +1265,9 @@ async function importarIcs(archivo) {
   }
   const clasesNuevas = [...planClases.values()].reduce((s, l) => s + l.length, 0);
   if (!clasesNuevas && !notasNuevas.length && !fechas.length) return avisar("Ya tenías todo lo de ese calendario.");
-  const resumen = `Entregas nuevas: ${notasNuevas.length}. Fechas que cambian: ${fechas.length}. Clases nuevas: ${clasesNuevas}. Materias nuevas: ${nuevasMaterias.size}. No se borra nada.`;
+  const muestra = notasNuevas.slice(0, 5).map(n => `\n· ${n.titulo || "Sin título"}: ${fechaLimite(n.fecha)}`).join("");
+  const mas = notasNuevas.length > 5 ? `\n… y ${notasNuevas.length - 5} más` : "";
+  const resumen = `Entregas nuevas: ${notasNuevas.length}. Fechas que cambian: ${fechas.length}. Clases nuevas: ${clasesNuevas}. Materias nuevas: ${nuevasMaterias.size}. No se borra nada.${muestra}${mas}`;
   if (!(await confirmar("Importar calendario", resumen, "Importar"))) return;
   for (const m of nuevasMaterias.values()) estado.materias.set(m.id, m);
   for (const [id, clases] of planClases) estado.materias.get(id).clases.push(...clases);
@@ -1192,6 +1282,8 @@ async function importarIcs(archivo) {
 
 // Repetir: al cambiar la opción se guarda en la entrega
 $("edRepetir").addEventListener("change", () => { actual.repetir = Number($("edRepetir").value) || null; cambio(); });
+// Saltar esta vez: la entrega pasa a su siguiente fecha sin marcarla, así la serie sigue igual
+$("edSaltar").addEventListener("click", () => { if (!actual.repetir || !actual.fecha) return; actual.fecha = siguienteFecha(actual.fecha, actual.repetir); actual.editada = Date.now(); (actual.items || []).forEach(i => { if (i.fecha) i.fecha = siguienteFecha(i.fecha, actual.repetir); }); $("edFechaLimite").value = aCampo(actual.fecha); cambio(); avisar(`Saltada. Lo siguiente vence ${fechaLimite(actual.fecha)}.`); });
 
 // ---------- Horario desde una foto (se lee en tu aparato; revisas cada fila antes de guardar) ----------
 const filaFoto = (c = { nombre: "", dia: 1, inicio: "07:00", fin: "09:00", salon: "" }) => `<div class="df-fila">

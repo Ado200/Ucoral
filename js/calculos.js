@@ -73,3 +73,42 @@ export function parsearIcs(texto) {
 
 // Misma hora del día, dentro de «dias» días (no suma 24 h, para que no se corra con cambios de horario)
 export function siguienteFecha(ms, dias) { const d = new Date(ms); d.setDate(d.getDate() + dias); return d.getTime(); }
+
+// Repaso espaciado (tipo SM-2). Calidad: 1 otra vez, 3 difícil, 4 bien, 5 fácil.
+// Devuelve la tarjeta con su nuevo intervalo; «otra vez» la vuelve a mostrar en 10 minutos.
+export function repasar(t, calidad, ahora = Date.now()) {
+  let ef = t.ef ?? 2.5, n = t.n ?? 0, iv = t.iv ?? 0;
+  if (calidad < 3) return { ...t, ef: Math.max(1.3, ef - 0.2), n: 0, iv: 0, due: ahora + 10 * 60000 };
+  n += 1;
+  iv = n === 1 ? 1 : n === 2 ? 6 : Math.round(iv * ef);
+  ef = Math.max(1.3, ef + 0.1 - (5 - calidad) * (0.08 + (5 - calidad) * 0.02));
+  return { ...t, ef, n, iv, due: ahora + iv * 86400000 };
+}
+
+// Frase marcada en el texto → la oración completa donde aparece (para la tarjeta)
+export function oracionAlrededor(texto, ini, fin) {
+  const t = String(texto || "");
+  const frase = t.slice(ini, fin).replace(/\s+/g, " ").trim();
+  if (!frase) return null;
+  const antes = t.slice(0, ini), despues = t.slice(fin);
+  const pre = Math.max(antes.lastIndexOf("."), antes.lastIndexOf("!"), antes.lastIndexOf("?"), antes.lastIndexOf("\n")) + 1;
+  const corte = despues.search(/[.!?\n]/);
+  const oracion = (antes.slice(pre) + t.slice(ini, fin) + (corte < 0 ? despues : despues.slice(0, corte + 1))).replace(/\s+/g, " ").trim();
+  return oracion.includes(frase) ? { frase, oracion } : null;
+}
+
+// Plan de examen: reparte los temas que faltan en los días antes del examen, empezando hoy.
+// Los temas hechos o con fecha puesta a mano (plan === false) no se mueven. Al marcar un tema, el resto se reparte otra vez.
+export function planearExamen(temas, examen, ahora = Date.now()) {
+  const hoy = new Date(ahora); hoy.setHours(0, 0, 0, 0);
+  const dia = new Date(examen); dia.setHours(0, 0, 0, 0);
+  const dias = Math.round((dia - hoy) / 864e5);
+  const pendientes = temas.filter(t => String(t.texto || "").trim() && !t.hecho && t.plan !== false);
+  if (dias < 0 || !pendientes.length) return temas;
+  const repartir = Math.max(1, dias);
+  pendientes.forEach((t, k) => {
+    t.fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + Math.floor(k * repartir / pendientes.length), 23, 59).getTime();
+    t.plan = true;
+  });
+  return temas;
+}
