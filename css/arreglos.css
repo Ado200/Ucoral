@@ -1,0 +1,46 @@
+/* Arreglos finales: la Papelera fija ya no deja ver lo que pasa debajo, y el menú de crear se lee como una sola lista.
+   Solo cambia la presentación. Va al final de la cadena de hojas. */
+
+/* 1. Papelera fija: fondo sólido y un desvanecido sobre ella, para que la lista no se transparente por debajo */
+@media (min-width: 900px) {
+  .filtros [data-vista="papelera"] {
+    background: var(--superficie);
+    box-shadow: 0 -12px 14px -6px var(--superficie), inset 0 1px 0 color-mix(in srgb, var(--borde) 70%, transparent);
+  }
+}
+@media (max-width: 899px) {
+  .filtros [data-vista="papelera"] {
+    background: var(--superficie);
+    box-shadow: -12px 0 12px -8px var(--superficie);
+  }
+}
+
+/* 2. Menú de crear: una sola lista de cristal, con iconos blancos sobre su ficha de color */
+.menu-nuevo { align-items: stretch; gap: 0; min-width: 240px; padding: 6px; }
+.menu-nuevo button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 600;
+}
+.menu-nuevo button + button { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--borde) 60%, transparent); }
+.menu-nuevo button:hover { background: color-mix(in srgb, var(--texto) 6%, transparent); }
+.menu-nuevo button .ic {
+  box-sizing: border-box;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tipo, var(--primario)) 88%, #000);
+  color: #fff;
+}
