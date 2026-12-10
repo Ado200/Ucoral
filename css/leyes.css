@@ -1,0 +1,29 @@
+/* Cinco leyes de UX aplicadas a Ucoral (Hick, Fitts, Jakob, proximidad y Tesler).
+   Solo cambia la presentación; el marcado y la lógica no se tocan. Va al final de la cadena de hojas. */
+
+/* Ley de Fitts: objetivos grandes, cerca de la mano o del cursor y con área tocable generosa */
+.fab { width: 64px; height: 64px; }
+.boton { min-height: 48px; }
+@media (max-width: 899px) {
+  .boton { min-height: 52px; }
+  .barra-inferior .bi-tab { min-height: 56px; }
+  .fab-zona { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); } /* el botón de crear queda sobre la barra inferior */
+}
+
+/* Ley de Hick: menos opciones compitiendo; lo principal destaca y lo secundario se calla */
+.filtros .chip.solo-compu { font-size: 14px; font-weight: 500; color: var(--texto-2); }
+.filtros [data-accion="ver-archivadas"] { font-weight: 500; color: var(--texto-2); }
+#rapidaTexto:placeholder-shown ~ .boton { opacity: .55; }   /* Guardar se activa al escribir */
+.rapida .boton { transition: opacity .3s ease, transform .45s var(--muelle); }
+
+/* Ley de proximidad: lo relacionado va junto y los grupos se separan con aire */
+@media (min-width: 900px) {
+  .filtros h2 { margin-top: 26px; }
+  .filtros .separador { margin: 18px 10px; }
+}
+.titulo-vista + .saludo-alma { margin-top: 0; }
+.saludo-alma { margin-bottom: 22px; }
+.tarjeta-cabeza { margin-bottom: 6px; }
+.tarjeta-pie { margin-top: 14px; }
+.ajuste { margin-block: 22px; }
+.ajuste h3 { margin-bottom: 6px; }

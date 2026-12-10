@@ -1,0 +1,157 @@
+/* Sistema de diseño de app: navegación clara, componentes consistentes y jerarquía de contenido.
+   Solo cambia la presentación; el marcado y la lógica no se tocan. Va al final de la cadena de hojas. */
+
+:root {
+  --tap: 44px;       /* área mínima tocable */
+  --r-fila: 16px;    /* filas de navegación */
+  --r-panel: 26px;   /* paneles: el radio interior de sus filas queda a 10px del borde */
+}
+
+/* 1. Título de la vista: grande y claro, como en las apps nativas */
+.titulo-vista {
+  margin: 2px 4px;
+  font-size: clamp(30px, 4.2vw, 36px);
+  font-weight: 780;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  color: var(--texto);
+}
+
+/* 2. Navegación: estado activo tintado (sin bloque oscuro) y conteos como insignias */
+.filtros .chip[aria-current="true"] {
+  background: color-mix(in srgb, var(--primario) 14%, transparent);
+  color: var(--texto);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primario) 22%, transparent);
+}
+.filtros .chip .cuenta {
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--texto) 8%, transparent);
+  color: var(--texto-2);
+  font-size: 12.5px;
+  text-align: center;
+}
+.filtros .chip[aria-current="true"] .cuenta {
+  background: color-mix(in srgb, var(--primario) 22%, transparent);
+  color: var(--texto);
+  opacity: 1;
+}
+.filtros .chip .cuenta.urgente { background: var(--acento); color: var(--sobre-acento); }
+.filtros .chip.agregar { color: var(--primario); }
+
+/* Papelera: siempre visible, nunca escondida tras el desplazamiento */
+.filtros [data-vista="papelera"] {
+  position: sticky;
+  z-index: 2;
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(16px);
+}
+
+/* 3. Escritorio: barra lateral como lista de navegación, con fichas de color por vista */
+@media (min-width: 900px) {
+  .filtros { padding: 12px 10px; gap: 2px; border-radius: var(--r-panel); }
+  .filtros h2 { margin: 18px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+  .filtros .separador { margin: 10px; }
+  .filtros .chip {
+    min-height: var(--tap);
+    gap: 12px;
+    padding: 0 10px 0 8px;
+    border: 0;
+    border-radius: var(--r-fila);
+    background: transparent;
+    box-shadow: none;
+    font-size: 15.5px;
+    font-weight: 560;
+    color: var(--texto);
+    transition: background-color .25s ease, color .25s ease, transform .45s var(--muelle);
+  }
+  .filtros .chip:hover { background: color-mix(in srgb, var(--texto) 6%, transparent); }
+  .filtros .chip[aria-current="true"]:hover { background: color-mix(in srgb, var(--primario) 18%, transparent); }
+  .filtros .chip .ic {
+    box-sizing: border-box;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--tipo, var(--texto-2)) 86%, #000);
+    color: #fff;
+  }
+  .filtros .chip[aria-current="true"] .ic {
+    background: color-mix(in srgb, var(--tipo, var(--texto-2)) 86%, #000);
+    color: #fff;
+  }
+  .filtros .chip .punto { margin: 0 9px; }
+  .filtros .chip.agregar .ic { width: 22px; height: 22px; padding: 0; margin: 0 4px; background: transparent; color: var(--primario); }
+  .filtros [data-vista="papelera"] {
+    bottom: 10px;
+    margin-top: 8px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--borde) 70%, transparent);
+  }
+}
+
+/* 4. Móvil: fichas de icono sin recuadro; la Papelera queda fija al final de la fila */
+@media (max-width: 899px) {
+  .filtros .chip .ic { width: 18px; height: 18px; padding: 0; background: transparent; color: var(--tipo, var(--texto-2)); }
+  .filtros .chip[aria-current="true"] .ic { background: transparent; color: var(--tipo, var(--texto-2)); }
+  .filtros [data-vista="papelera"] { right: 0; }
+}
+
+/* 5. Acciones de crear: lista de cristal, como un menú de iOS */
+.menu-nuevo {
+  padding: 6px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--superficie) 86%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+          backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / .4);
+  box-shadow: var(--sombra-alta);
+}
+.menu-nuevo button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: var(--r-fila);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 560;
+}
+.menu-nuevo button:hover { background: color-mix(in srgb, var(--texto) 6%, transparent); }
+.menu-nuevo .ic {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tipo, var(--primario)) 86%, #000);
+  color: #fff;
+}
+.menu-nuevo [data-nuevo="entrega"] { --tipo: var(--acento); }
+.menu-nuevo [data-nuevo="apunte"] { --tipo: var(--m-mar); }
+.menu-nuevo [data-nuevo="pendientes"] { --tipo: var(--m-alga); }
+.menu-nuevo [data-nuevo="idea"] { --tipo: var(--m-sol); }
+
+/* 6. Hojas en móvil: asidero para arrastrar, como en iOS */
+@media (max-width: 899px) {
+  dialog.hoja::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 10px auto 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--texto) 22%, transparent);
+  }
+}
+
+/* 7. Tarjetas y botones: jerarquía clara y áreas tocables consistentes */
+.tarjeta-cabeza { gap: 8px; font-weight: 650; letter-spacing: .01em; }
+.boton { min-height: var(--tap); }
