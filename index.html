@@ -109,6 +109,7 @@
       <button id="edCerrar" class="icono" type="button" aria-label="Listo, volver"><svg class="ic" aria-hidden="true"><use href="#i-atras"/></svg></button>
       <span id="edTipo" class="ed-tipo"></span>
       <span id="edEstado" class="ed-estado" aria-live="polite"></span>
+      <button id="edEscuchar" class="icono" type="button" aria-pressed="false" aria-label="Escuchar la nota"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg></button>
       <button id="edFijar" class="icono" type="button" aria-pressed="false" aria-label="Fijar arriba"><svg class="ic" aria-hidden="true"><use href="#i-fijar"/></svg></button>
       <button id="edBorrar" class="icono" type="button" aria-label="Mandar a la papelera"><svg class="ic" aria-hidden="true"><use href="#i-papelera"/></svg></button>
     </div>
@@ -337,6 +338,12 @@
           <button id="btnExportar" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Descargar copia</button>
           <label class="boton suave"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Cargar copia<input id="archivoImportar" type="file" accept="application/json,.json" class="sr"></label>
         </div>
+      </section>
+      <section class="ajuste">
+        <h3>Voz para leer en voz alta</h3>
+        <p>Una voz propia que corre en tu aparato: no usa las voces del navegador ni del sistema. Se descarga una sola vez (63 MB).</p>
+        <div class="fila-botones"><button id="vozDescargar" class="boton suave" type="button">Descargar voz</button></div>
+        <p id="vozEstado" class="nota" aria-live="polite"></p>
       </section>
       <section class="ajuste">
         <h3>Calendario</h3>
