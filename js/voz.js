@@ -1,12 +1,12 @@
-// Lectura en voz alta con una voz propia (Piper). Corre en tu aparato y NO usa las voces del navegador
-// ni del sistema. La primera vez descarga el motor y la voz; después los reutiliza.
-const LIBRERIA = "https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-tts-web.js";
+// Lectura en voz alta con una voz propia (Piper). El modelo y la síntesis corren en un Worker
+// (js/voz-worker.js), así la página no se congela. Descargar la voz sigue siendo cosa de la página.
+const LIBRERIA = new URL("./vendor/piper-tts-web.js", import.meta.url).href;
 export const VOZ = { id: "es_MX-claude-high", mb: 63 };
 
 let motor = null;
 const cargarMotor = async () => motor || (motor = await import(LIBRERIA));
 
-let audio = null, parando = false, terminarActual = null;
+let worker = null, audio = null, parando = false, terminarActual = null, pendiente = null, secuencia = 0;
 
 // Parte el texto en trozos cortos (por frases) para empezar a escuchar pronto
 export function trozos(texto, max = 220) {
@@ -34,6 +34,40 @@ export async function descargarVoz(alProgresar) {
   await (await cargarMotor()).download(VOZ.id, p => alProgresar(Math.round((p.loaded * 100) / p.total)));
 }
 
+// El Worker se crea al primer uso y se termina al detener: así se libera la memoria del modelo
+function obtenerWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL("./voz-worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }) => {
+    const p = pendiente;
+    if (!p || data.id !== p.id) return;
+    pendiente = null;
+    if (data.error) p.fallar(new Error(data.error));
+    else p.ok(data.wav);
+  };
+  worker.onerror = () => {
+    const p = pendiente;
+    pendiente = null;
+    reiniciarWorker();
+    if (p) p.fallar(new Error("El motor de voz falló"));
+  };
+  return worker;
+}
+
+function reiniciarWorker() {
+  if (worker) worker.terminate();
+  worker = null;
+}
+
+function predecir(texto) {
+  return new Promise((ok, fallar) => {
+    const w = obtenerWorker();
+    const id = ++secuencia;
+    pendiente = { id, ok, fallar };
+    w.postMessage({ id, texto, voiceId: VOZ.id });
+  });
+}
+
 function reproducir(url) {
   return new Promise(ok => {
     terminarActual = () => { URL.revokeObjectURL(url); ok(); };
@@ -47,15 +81,18 @@ function reproducir(url) {
 export async function leer(texto) {
   detener();
   parando = false;
-  const partes = trozos(texto);
-  const t = await cargarMotor();
-  for (const parte of partes) {
-    if (parando) break;
-    const wav = await t.predict({ text: parte, voiceId: VOZ.id });
-    if (parando) break;
-    await reproducir(URL.createObjectURL(wav));
+  try {
+    for (const parte of trozos(texto)) {
+      if (parando) break;
+      const wav = await predecir(parte);
+      if (parando) break;
+      await reproducir(URL.createObjectURL(wav));
+    }
+  } catch (e) {
+    if (!parando) throw e;   // si la detuvo alguien, no es un error
+  } finally {
+    audio = null;
   }
-  audio = null;
 }
 
 export function detener() {
@@ -63,4 +100,10 @@ export function detener() {
   if (audio) audio.pause();
   audio = null;
   if (terminarActual) { const f = terminarActual; terminarActual = null; f(); }
+  if (pendiente) {
+    const p = pendiente;
+    pendiente = null;
+    reiniciarWorker();       // corta la síntesis en curso al instante
+    p.fallar(new Error("parado"));
+  }
 }
