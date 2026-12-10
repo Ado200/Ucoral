@@ -517,3 +517,9 @@ dialog::backdrop {
 .dr-hueco { font-weight: 700; color: var(--primario); }
 .dr-calidad { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; }
 .hoy-repasar { margin-top: 10px; }
+
+/* Cronómetro, racha y plantillas */
+.hoy-estudio { display: grid; gap: 4px; margin-top: 10px; }
+.crono-fila { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.crono-fila select { flex: 1; min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 15px; }
+#edPlantilla[hidden] { display: none; }
