@@ -21,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/rediseno.css">
   <link rel="stylesheet" href="css/pulido.css">
+  <link rel="stylesheet" href="css/alma.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -432,6 +433,19 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     t.style.setProperty("--my", (e.clientY - r.top) + "px");
   }, { passive: true });
 }
+</script>
+<script>
+/* Saludo breve según la hora: solo texto, no cambia la lógica de la app */
+(() => {
+  const h = new Date().getHours();
+  const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+  const rapida = document.getElementById("rapida");
+  if (!rapida || document.querySelector(".saludo-alma")) return;
+  const p = document.createElement("p");
+  p.className = "saludo-alma";
+  p.textContent = saludo + ". Lo que anotes hoy se queda contigo.";
+  rapida.before(p);
+})();
 </script>
 </body>
 </html>
