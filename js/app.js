@@ -9,6 +9,7 @@ import {
 } from "./datos.js";
 import { necesitas, parsearIcs, duracion, siguienteFecha } from "./calculos.js";
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
+import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
@@ -1253,3 +1254,32 @@ async function guardarHorarioFoto() {
   pintar();
   avisar(`Listo: ${agregadas} clases guardadas.`);
 }
+
+// ---------- Lectura en voz alta con voz propia (no usa las voces del navegador) ----------
+let leyendo = false;
+$("vozDescargar").addEventListener("click", async () => {
+  const b = $("vozDescargar");
+  b.disabled = true;
+  $("vozEstado").textContent = `Descargando la voz (${VOZ.mb} MB, solo la primera vez)… 0%`;
+  try {
+    await descargarVoz(pct => { $("vozEstado").textContent = `Descargando la voz (${VOZ.mb} MB, solo la primera vez)… ${pct}%`; });
+    $("vozEstado").textContent = "Voz lista en tu aparato. No depende de las voces del navegador.";
+    b.hidden = true;
+  } catch {
+    $("vozEstado").textContent = "No pude descargar la voz. Revisa tu conexión e inténtalo de nuevo.";
+    b.disabled = false;
+  }
+});
+$("edEscuchar").addEventListener("click", async () => {
+  if (leyendo) { detener(); return; }
+  try {
+    if (!(await vozDescargada())) return avisar("Primero descarga la voz en Ajustes.");
+  } catch { return avisar("No pude cargar la voz. Revisa tu conexión."); }
+  leyendo = true;
+  $("edEscuchar").setAttribute("aria-pressed", "true");
+  const texto = [actual.titulo, actual.cuerpo, ...(actual.items || []).map(i => i.texto)].filter(x => x && x.trim()).join(". ");
+  try { await leer(texto); } catch { avisar("No pude leer la nota en voz alta."); }
+  leyendo = false;
+  $("edEscuchar").setAttribute("aria-pressed", "false");
+});
+$("editor").addEventListener("close", () => { detener(); leyendo = false; $("edEscuchar").setAttribute("aria-pressed", "false"); });
