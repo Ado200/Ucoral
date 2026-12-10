@@ -482,3 +482,16 @@ dialog::backdrop {
     transition-duration: .01ms !important;
   }
 }
+
+/* Etapa 1: «Siguiente» en Hoy y metas en la materia */
+.hoy-sig { display: block; margin-top: 4px; font-size: 14px; color: var(--texto-2); }
+.pm-meta { font-size: 15px; color: var(--texto-2); }
+
+/* Horario desde una foto: filas revisables */
+.df-filas { display: grid; gap: 10px; margin: 12px 0; }
+.df-fila { display: grid; grid-template-columns: 1.6fr 1fr .8fr .8fr .8fr auto; gap: 8px; align-items: center; }
+.df-fila input, .df-fila select { min-width: 0; width: 100%; }
+@media (max-width: 560px) {
+  .df-fila { grid-template-columns: 1fr 1fr; }
+  .df-fila [data-campo="nombre"] { grid-column: 1 / -1; }
+}
