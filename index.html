@@ -22,10 +22,12 @@
   <link rel="stylesheet" href="css/rediseno.css">
   <link rel="stylesheet" href="css/pulido.css">
   <link rel="stylesheet" href="css/alma.css">
+  <link rel="stylesheet" href="css/liquido.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
 <script>try { var t = localStorage.getItem("ucoral.tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}</script>
+  <script>try { var c = localStorage.getItem("ucoral.cristal"); if (c === "claro" || c === "tintado") document.documentElement.dataset.cristal = c; } catch (e) {}</script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -445,6 +447,39 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
   p.className = "saludo-alma";
   p.textContent = saludo + ". Lo que anotes hoy se queda contigo.";
   rapida.before(p);
+})();
+</script>
+<script>
+/* Liquid Glass: luz que sigue al cursor sobre el vidrio y control de cristal en Ajustes (como el deslizador de iOS 27) */
+(() => {
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.addEventListener("pointermove", (e) => {
+      const t = e.target.closest?.(".barra, .barra-inferior");
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      t.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      t.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+  }
+  const ajustes = document.getElementById("dlgAjustes");
+  const primera = ajustes && ajustes.querySelector(".ajuste");
+  if (!primera || document.getElementById("cristalNiveles")) return;
+  let actual = "equilibrado";
+  try { actual = localStorage.getItem("ucoral.cristal") || actual; } catch (e) {}
+  const niveles = [["claro", "Claro"], ["equilibrado", "Equilibrado"], ["tintado", "Tintado"]];
+  const seccion = document.createElement("section");
+  seccion.className = "ajuste";
+  seccion.innerHTML = `<h3>Cristal</h3><p class="cristal-nota">Qué tan transparentes se ven los controles.</p><div id="cristalNiveles" class="cristal-niveles">${niveles.map(([v, t]) => `<button type="button" class="chip" data-nivel="${v}" aria-pressed="${v === actual}">${t}</button>`).join("")}</div>`;
+  primera.after(seccion);
+  seccion.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nivel]");
+    if (!b) return;
+    const v = b.dataset.nivel;
+    if (v === "equilibrado") delete document.documentElement.dataset.cristal;
+    else document.documentElement.dataset.cristal = v;
+    try { localStorage.setItem("ucoral.cristal", v); } catch (err) {}
+    seccion.querySelectorAll("[data-nivel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
 })();
 </script>
 </body>
