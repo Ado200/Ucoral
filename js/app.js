@@ -5,14 +5,16 @@ import { iniciarRecordatorios, revisar as revisarRecordatorios, permiso as permi
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
-  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, inicioDia
+  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, inicioDia, sinAcentos
 } from "./datos.js";
+import { necesitas, parsearIcs, duracion, siguienteFecha } from "./calculos.js";
+import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio } from "./nativo.js";
 
-export const VERSION = "8.0.0";
+export const VERSION = "8.1.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -145,8 +147,9 @@ function tarjeta(n) {
     cuerpo = `<ul class="mini-lista">${muestra.map(i => `<li><label><input type="checkbox" data-item="${i.id}" ${i.hecho ? "checked" : ""} ${papelera ? "disabled" : ""}><span class="${i.hecho ? "hecho" : ""}">${resaltar(i.texto, q)}</span></label></li>`).join("")}</ul>`;
     if (items.length > muestra.length) cuerpo += `<p class="mas-items">y ${items.length - muestra.length} más</p>`;
     if (items.length) cuerpo += `<div class="progreso"><span class="barrita"><i style="width:${Math.round(hechos / items.length * 100)}%"></i></span><span>${hechos} de ${items.length}</span></div>`;
-  } else if (n.cuerpo.trim()) {
-    cuerpo = `<p class="extracto">${resaltar(n.cuerpo.trim().slice(0, n.tipo === "entrega" ? 200 : 600), q)}</p>`;
+  }
+  if (n.cuerpo.trim() && (!t.lista || n.tipo === "entrega")) {
+    cuerpo = `<p class="extracto">${resaltar(n.cuerpo.trim().slice(0, n.tipo === "entrega" ? 200 : 600), q)}</p>` + cuerpo;
   }
   if (n.tipo === "entrega") cuerpo = lineaEntrega(n, papelera) + cuerpo;
   const nombreTipo = n.tipo === "entrega" ? CLASES_ENTREGA[n.clase] : t.nombre;
@@ -245,7 +248,7 @@ function panelHoy() {
   if (!hayHorario && !porHacer.length && !vivas().some(n => n.tipo === "entrega")) return "";
   const fecha = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
   let clase;
-  if (ahora) clase = `<span class="hoy-etiqueta">Ahora</span><b><span class="punto" style="--c:var(--m-${ahora.materia.color})"></span> ${escapar(ahora.materia.nombre)}</b><span>hasta ${textoHora(ahora.fin)}${lugar(ahora)}</span>`;
+  if (ahora) clase = `<span class="hoy-etiqueta">Ahora</span><b><span class="punto" style="--c:var(--m-${ahora.materia.color})"></span> ${escapar(ahora.materia.nombre)}</b><span>hasta ${textoHora(ahora.fin)} · faltan ${duracion(minutos(ahora.fin) - minutosAhora)}${lugar(ahora)}</span>`;
   else if (sigue) {
     const falta = minutos(sigue.inicio) - minutosAhora;
     clase = `<span class="hoy-etiqueta">Sigue</span><b><span class="punto" style="--c:var(--m-${sigue.materia.color})"></span> ${escapar(sigue.materia.nombre)}</b><span>${textoHora(sigue.inicio)}${lugar(sigue)} · en ${falta < 60 ? falta + " min" : Math.floor(falta / 60) + " h" + (falta % 60 ? " " + (falta % 60) + " min" : "")}</span>`;
@@ -256,11 +259,13 @@ function panelHoy() {
   const partes = [["vencidas", "vencida", "vencidas"], ["hoy", "para hoy", "para hoy"], ["manana", "para mañana", "para mañana"], ["semana", "esta semana", "esta semana"]]
     .map(([g, uno, varios]) => { const c = cuenta(g); return c ? `<span class="${g === "vencidas" ? "vencida" : ""}">${c} ${c === 1 ? uno : varios}</span>` : ""; }).filter(Boolean);
   const entregas = partes.length ? partes.join(" · ") : "Nada que entregar esta semana";
+  const proxima = porHacer.filter(n => n.fecha && n.fecha >= Date.now()).sort((a, b) => a.fecha - b.fecha)[0];
+  const sig = proxima ? `<span class="hoy-sig">Siguiente: ${escapar(proxima.titulo || "Sin título")} · ${faltan(proxima.fecha)}</span>` : "";
   return `<section class="hoy" aria-label="Hoy">
     <h2 class="hoy-fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</h2>
     <div class="hoy-tarjetas">
       <button type="button" class="hoy-tarjeta" data-vista-ir="horario">${icono("i-horario")}<span class="hoy-texto">${clase}</span></button>
-      <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b></span></button>
+      <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b>${sig}</span></button>
     </div>
   </section>`;
 }
@@ -286,6 +291,8 @@ function panelMateria(m) {
   if (m.profesor) datos.push(`<span>${escapar(m.profesor)}</span>`);
   clases.forEach(c => datos.push(`<span>${icono("i-reloj")}${c}</span>`));
   if (prom !== null) datos.push(`<span>Promedio <b>${prom.toFixed(1)}</b></span>`);
+  const metas = [[6, "Para aprobar (6)"], [8, "Para 8"]].map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
+  if (metas) datos.push(metas);
   return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
     <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}</h2>
     <button type="button" class="boton suave chico" data-accion="editar-materia" data-id="${m.id}">${icono("i-editar")}Editar</button></div>
@@ -390,6 +397,7 @@ const deCampo = v => v ? new Date(v).getTime() : null;
 
 function pintarEntregaEditor() {
   $("edFechaLimite").value = aCampo(actual.fecha);
+  $("edRepetir").value = String(actual.repetir || 0);
   $("edClase").innerHTML = Object.entries(CLASES_ENTREGA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("edClase").value = actual.clase;
   $("edAvance").innerHTML = Object.entries(AVANCES).map(([k, v]) => `<label class="${k}"><input type="radio" name="avance" value="${k}" ${actual.avance === k ? "checked" : ""}><span>${v}</span></label>`).join("");
@@ -533,9 +541,15 @@ function alternarEntregada(n) {
   const antes = n.avance;
   n.avance = n.avance === "entregada" ? "pendiente" : "entregada";
   n.editada = Date.now();
+  let sig = null;
+  if (n.avance === "entregada" && n.repetir && n.fecha) {
+    sig = nuevaNota("entrega", { titulo: n.titulo, cuerpo: n.cuerpo, clase: n.clase, materia: n.materia, etiquetas: [...n.etiquetas], fecha: siguienteFecha(n.fecha, n.repetir), repetir: n.repetir, antes: n.antes, items: (n.items || []).map(i => ({ id: nuevoId(), texto: i.texto, hecho: false })) });
+    estado.notas.push(sig);
+    guardarNota(sig);
+  }
   pintar();
   guardarNota(n);
-  if (n.avance === "entregada") avisar("¡Bien! La marqué como entregada.", "Deshacer", () => { n.avance = antes; n.editada = Date.now(); pintar(); guardarNota(n); });
+  if (n.avance === "entregada") avisar(`¡Bien! La marqué como entregada.${sig ? ` Lo siguiente vence ${fechaLimite(sig.fecha)}.` : ""}`, "Deshacer", () => { n.avance = antes; n.editada = Date.now(); if (sig) { sig.borrada = Date.now(); guardarNota(sig); } pintar(); guardarNota(n); });
 }
 
 // ---------- Papelera ----------
@@ -1107,3 +1121,135 @@ async function iniciar() {
 
 window.Ucoral = { estado, VERSION };
 iniciar();
+
+// ---------- Importar calendario (.ics): agrega entregas y horario; nunca borra nada ----------
+$("icsElegir").addEventListener("click", () => $("icsArchivo").click());
+$("icsArchivo").addEventListener("change", async e => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (archivo) await importarIcs(archivo);
+});
+
+async function importarIcs(archivo) {
+  const eventos = parsearIcs(await archivo.text());
+  if (!eventos.length) return avisar("No encontré eventos en ese archivo.");
+  const porNombre = new Map([...estado.materias.values()].map(m => [sinAcentos(m.nombre), m]));
+  const nuevasMaterias = new Map();
+  const usados = new Set([...estado.materias.values()].map(m => m.color));
+  const materiaDe = nombre => {
+    const clave = sinAcentos(nombre);
+    if (porNombre.has(clave)) return porNombre.get(clave);
+    if (!nuevasMaterias.has(clave)) {
+      const color = (COLORES.find(c => !usados.has(c.id)) || COLORES[0]).id;
+      usados.add(color);
+      nuevasMaterias.set(clave, nuevaMateria(nombre, color));
+    }
+    return nuevasMaterias.get(clave);
+  };
+  const porOrigen = new Map(estado.notas.filter(n => n.origen).map(n => [n.origen, n]));
+  const planClases = new Map(), notasNuevas = [], fechas = [], vistos = new Set();
+  for (const ev of eventos) {
+    const m = materiaDe(ev.materia);
+    if (ev.dias) {
+      const planeadas = planClases.get(m.id) || [];
+      for (const dia of ev.dias) {
+        const c = { dia, inicio: ev.inicio, fin: ev.fin, salon: ev.salon };
+        if ([...m.clases, ...planeadas].some(x => x.dia === c.dia && x.inicio === c.inicio && x.fin === c.fin)) continue;
+        planeadas.push({ id: nuevoId(), ...c });
+      }
+      planClases.set(m.id, planeadas);
+    } else {
+      if (vistos.has(ev.uid)) continue;
+      vistos.add(ev.uid);
+      const existente = porOrigen.get("ics:" + ev.uid);
+      if (existente) { if (existente.fecha !== ev.fecha) fechas.push([existente, ev.fecha]); }
+      else notasNuevas.push(nuevaNota("entrega", { titulo: ev.titulo, fecha: ev.fecha, clase: ev.clase, materia: m.id, origen: "ics:" + ev.uid, antes: 1440 }));
+    }
+  }
+  const clasesNuevas = [...planClases.values()].reduce((s, l) => s + l.length, 0);
+  if (!clasesNuevas && !notasNuevas.length && !fechas.length) return avisar("Ya tenías todo lo de ese calendario.");
+  const resumen = `Entregas nuevas: ${notasNuevas.length}. Fechas que cambian: ${fechas.length}. Clases nuevas: ${clasesNuevas}. Materias nuevas: ${nuevasMaterias.size}. No se borra nada.`;
+  if (!(await confirmar("Importar calendario", resumen, "Importar"))) return;
+  for (const m of nuevasMaterias.values()) estado.materias.set(m.id, m);
+  for (const [id, clases] of planClases) estado.materias.get(id).clases.push(...clases);
+  for (const [n, fecha] of fechas) { n.fecha = fecha; n.editada = Date.now(); }
+  for (const n of notasNuevas) estado.notas.push(n);
+  const tocadas = new Set([...planClases.keys(), ...[...nuevasMaterias.values()].map(m => m.id)]);
+  await Promise.all([...tocadas].map(id => guardarMateria(estado.materias.get(id))));
+  await Promise.all([...fechas.map(([n]) => n), ...notasNuevas].map(n => guardarNota(n)));
+  pintar();
+  avisar(`Listo: ${notasNuevas.length} entregas y ${clasesNuevas} clases.`);
+}
+
+// Repetir: al cambiar la opción se guarda en la entrega
+$("edRepetir").addEventListener("change", () => { actual.repetir = Number($("edRepetir").value) || null; cambio(); });
+
+// ---------- Horario desde una foto (se lee en tu aparato; revisas cada fila antes de guardar) ----------
+const filaFoto = (c = { nombre: "", dia: 1, inicio: "07:00", fin: "09:00", salon: "" }) => `<div class="df-fila">
+  <input data-campo="nombre" list="dfMaterias" value="${escapar(c.nombre)}" placeholder="Materia" aria-label="Materia" maxlength="60">
+  <select data-campo="dia" aria-label="Día">${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}"${d === c.dia ? " selected" : ""}>${DIAS[d]}</option>`).join("")}</select>
+  <input data-campo="inicio" type="time" value="${c.inicio}" aria-label="Empieza">
+  <input data-campo="fin" type="time" value="${c.fin}" aria-label="Termina">
+  <input data-campo="salon" value="${escapar(c.salon || "")}" placeholder="Salón" aria-label="Salón" maxlength="40">
+  <button type="button" class="icono" data-quitar-fila-foto aria-label="Quitar clase">${icono("i-cerrar")}</button>
+</div>`;
+
+$("fotoElegir").addEventListener("click", () => abrirFoto());
+$("dfElegir").addEventListener("click", () => $("dfArchivo").click());
+$("dfAgregar").addEventListener("click", () => $("dfFilas").insertAdjacentHTML("beforeend", filaFoto()));
+$("dfFilas").addEventListener("click", e => { const b = e.target.closest("[data-quitar-fila-foto]"); if (b) b.closest(".df-fila").remove(); });
+$("dfGuardar").addEventListener("click", guardarHorarioFoto);
+$("dfArchivo").addEventListener("change", async e => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  $("dfEstado").textContent = "Leyendo la foto… Tarda unos segundos. La primera vez se descarga el lector de texto.";
+  try {
+    const clases = parsearHorario(await leerPalabras(await reducirFoto(archivo)));
+    $("dfFilas").innerHTML = clases.map(c => filaFoto(c)).join("");
+    $("dfEstado").textContent = clases.length
+      ? `Encontré ${clases.length} clases. Revísalas antes de guardar: corrige lo que no esté bien y quita lo que sobre.`
+      : "No encontré clases en la foto. Puedes escribirlas con «Agregar clase».";
+  } catch {
+    $("dfEstado").textContent = "No pude leer la foto. Revisa tu conexión (la primera vez se descarga el lector) o escribe las clases a mano.";
+  }
+});
+
+function abrirFoto() {
+  $("dfFilas").innerHTML = "";
+  $("dfEstado").textContent = "Elige una foto de tu horario. Se lee en tu aparato: la foto no se sube a ningún lado.";
+  $("dfMaterias").innerHTML = materiasOrdenadas().map(m => `<option value="${escapar(m.nombre)}">`).join("");
+  $("dlgFoto").showModal();
+}
+
+async function guardarHorarioFoto() {
+  const filas = [...$("dfFilas").querySelectorAll(".df-fila")].map(f => ({
+    nombre: f.querySelector('[data-campo="nombre"]').value.trim(),
+    dia: Number(f.querySelector('[data-campo="dia"]').value),
+    inicio: f.querySelector('[data-campo="inicio"]').value,
+    fin: f.querySelector('[data-campo="fin"]').value,
+    salon: f.querySelector('[data-campo="salon"]').value.trim()
+  })).filter(c => c.nombre && c.inicio && c.fin && c.fin > c.inicio);
+  if (!filas.length) return avisar("No hay clases válidas para guardar.");
+  const porNombre = new Map([...estado.materias.values()].map(m => [sinAcentos(m.nombre), m]));
+  const tocadas = new Set();
+  let agregadas = 0;
+  for (const c of filas) {
+    const clave = sinAcentos(c.nombre);
+    let m = porNombre.get(clave);
+    if (!m) {
+      const usados = new Set([...estado.materias.values()].map(x => x.color));
+      m = nuevaMateria(c.nombre, (COLORES.find(k => !usados.has(k.id)) || COLORES[0]).id);
+      estado.materias.set(m.id, m);
+      porNombre.set(clave, m);
+    }
+    if (m.clases.some(x => x.dia === c.dia && x.inicio === c.inicio && x.fin === c.fin)) continue;
+    m.clases.push({ id: nuevoId(), dia: c.dia, inicio: c.inicio, fin: c.fin, salon: c.salon });
+    tocadas.add(m.id);
+    agregadas++;
+  }
+  await Promise.all([...tocadas].map(id => guardarMateria(estado.materias.get(id))));
+  $("dlgFoto").close();
+  pintar();
+  avisar(`Listo: ${agregadas} clases guardadas.`);
+}
