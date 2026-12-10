@@ -7,7 +7,7 @@ import {
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
   cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos, PLANTILLAS
 } from "./datos.js";
-import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen, racha, minutosDesde, inicioSemana, diasDeEstudio, anotarSesion } from "./calculos.js";
+import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen, racha, minutosDesde, inicioSemana, diasDeEstudio, anotarSesion, enlacesDe, resolverEnlace, coincideTitulo, normTitulo } from "./calculos.js";
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
@@ -293,6 +293,28 @@ function calificarRepaso(calidad) {
   mostrarRepaso();
 }
 $("edTarjeta").addEventListener("click", hacerTarjeta);
+$("edEnlazar").addEventListener("click", abrirEnlazar);
+$("edAnotarPdf").addEventListener("click", () => {
+  if (!actual) return;
+  $("pdfArchivo").value = ""; $("pdfNav").hidden = true; $("pdfTexto").hidden = true; $("pdfSubrayar").hidden = true;
+  $("pdfAviso").textContent = "Elige un PDF de tu aparato. No se sube a ningún lado.";
+  pdfDoc = null; pintarSubrayados(); $("dlgPdf").showModal();
+});
+$("pdfArchivo").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; try { await abrirPdf(f); } catch { $("pdfAviso").textContent = "No pude abrir ese PDF. Prueba con otro archivo."; } });
+$("pdfAnt").addEventListener("click", () => mostrarPagina(pdfPagina - 1).catch(() => {}));
+$("pdfSig").addEventListener("click", () => mostrarPagina(pdfPagina + 1).catch(() => {}));
+$("pdfSubrayar").addEventListener("click", subrayarSeleccion);
+$("pdfLista").addEventListener("click", e => {
+  const t = e.target.closest("[data-sub-tarjeta]"), q = e.target.closest("[data-sub-quitar]");
+  if (t) tarjetaDesdeSubrayado(t.dataset.subTarjeta);
+  if (q) { actual.subrayados = (actual.subrayados || []).filter(x => x.id !== q.dataset.subQuitar); cambio(); pintarSubrayados(); }
+});
+$("dlgPdf").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgPdf").close());
+$("dlgPdf").addEventListener("close", () => { pdfDoc = null; });
+$("enBuscar").addEventListener("input", pintarEnlazarLista);
+$("enLista").addEventListener("click", e => { const b = e.target.closest("[data-enlazar]"); const n = b && estado.notas.find(x => x.id === b.dataset.enlazar); if (n) insertarEnlace(n); });
+$("dlgEnlazar").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgEnlazar").close());
+$("edEnlaces").addEventListener("click", e => { const b = e.target.closest("[data-abrir-nota]"); if (b) abrirNotaEnlazada(b.dataset.abrirNota); });
 $("edPlantilla").addEventListener("change", e => {
   const p = PLANTILLAS[e.target.value];
   e.target.value = "";
@@ -523,6 +545,7 @@ function pintarEntregaEditor() {
   $("edSaltar").hidden = !actual.repetir || !actual.fecha;
   $("edClase").innerHTML = Object.entries(CLASES_ENTREGA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("edClase").value = actual.clase;
+  pintarEnlaces();
   $("edPlantilla").value = ""; $("edPlantilla").hidden = actual.tipo !== "apunte" || !!(actual.cuerpo || "").trim();
   $("edAvance").innerHTML = Object.entries(AVANCES).map(([k, v]) => `<label class="${k}"><input type="radio" name="avance" value="${k}" ${actual.avance === k ? "checked" : ""}><span>${v}</span></label>`).join("");
 }
@@ -622,12 +645,113 @@ function refrescarFechasItems() {
     if (f && f !== document.activeElement) f.value = aFecha(i.fecha);
   }
 }
+// ---------- Enlaces entre apuntes [[nota]] ----------
+// Muestra a qué notas enlaza esta y desde cuáles la citan
+function pintarEnlaces() {
+  const box = $("edEnlaces");
+  if (!box || !actual) return;
+  const chip = n => `<button type="button" class="boton-texto" data-abrir-nota="${n.id}">${escapar(n.titulo.trim() || "Sin título")}</button>`;
+  const salientes = enlacesDe(actual.cuerpo).map(t => { const n = resolverEnlace(t, estado.notas); return n && n.id !== actual.id ? chip(n) : `<span class="en-roto">${escapar(t)} (no existe)</span>`; });
+  const entrantes = estado.notas.filter(o => !o.borrada && o.id !== actual.id && enlacesDe(o.cuerpo).some(t => coincideTitulo(t, actual.titulo))).map(chip);
+  box.hidden = !salientes.length && !entrantes.length;
+  box.innerHTML = (salientes.length ? `<p class="en-titulo">Enlaza a</p><div class="en-chips">${salientes.join("")}</div>` : "") + (entrantes.length ? `<p class="en-titulo">Citada desde</p><div class="en-chips">${entrantes.join("")}</div>` : "");
+}
+async function abrirNotaEnlazada(id) {
+  const n = estado.notas.find(x => x.id === id && !x.borrada);
+  if (!n) return;
+  await cerrarEditor();   // guarda lo que escribiste antes de cambiar de nota
+  abrirEditor(n);
+}
+function insertarEnlace(n) {
+  const area = $("edTexto"), t = n.titulo.trim();
+  if (!t) return avisar("Esa nota no tiene título para enlazar.");
+  area.setRangeText(`[[${t}]]`, area.selectionStart, area.selectionEnd, "end");
+  actual.cuerpo = area.value;
+  $("dlgEnlazar").close();
+  cambio();
+}
+function pintarEnlazarLista() {
+  const q = normTitulo($("enBuscar").value);
+  const notas = estado.notas.filter(n => !n.borrada && n.tipo !== "diario" && n.id !== actual.id && n.titulo.trim() && normTitulo(n.titulo).includes(q)).slice(0, 50);
+  $("enLista").innerHTML = notas.length ? notas.map(n => `<button type="button" class="boton suave en-opcion" data-enlazar="${n.id}">${escapar(n.titulo.trim())}</button>`).join("") : `<p class="nota">Ninguna nota coincide.</p>`;
+}
+function abrirEnlazar() {
+  if (!actual) return;
+  $("enBuscar").value = "";
+  pintarEnlazarLista();
+  $("dlgEnlazar").showModal();
+  $("enBuscar").focus();
+}
+// ---------- Anotar PDFs: el PDF se lee aquí y no se sube a ningún lado; solo se guardan los subrayados ----------
+let pdfDoc = null, pdfPagina = 1, pdfLib = null;
+function cargarPdfJs() {
+  if (pdfLib) return Promise.resolve(pdfLib);
+  return new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = new URL("./vendor/pdf.min.js", import.meta.url).href;
+    s.onload = () => {
+      pdfLib = window.pdfjsLib;
+      pdfLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.js", import.meta.url).href;
+      ok(pdfLib);
+    };
+    s.onerror = () => fail(new Error("No se pudo cargar el lector de PDF"));
+    document.head.append(s);
+  });
+}
+const textoNorm = s => String(s || "").replace(/\s+/g, " ").trim();
+async function mostrarPagina(n) {
+  pdfPagina = Math.min(Math.max(1, n), pdfDoc.numPages);
+  const page = await pdfDoc.getPage(pdfPagina);
+  const tc = await page.getTextContent();
+  const texto = textoNorm(tc.items.map(i => i.str).join(" "));
+  $("pdfPag").textContent = `Página ${pdfPagina} de ${pdfDoc.numPages}`;
+  $("pdfTexto").textContent = texto;
+  $("pdfTexto").hidden = !texto;
+  $("pdfSubrayar").hidden = !texto;
+  $("pdfAviso").textContent = texto ? "Selecciona una frase y toca «Subrayar selección»." : "Esta página no tiene texto seleccionable (puede ser un escaneo).";
+  $("pdfAnt").disabled = pdfPagina <= 1;
+  $("pdfSig").disabled = pdfPagina >= pdfDoc.numPages;
+}
+async function abrirPdf(archivo) {
+  $("pdfAviso").textContent = "Abriendo el PDF…";
+  const lib = await cargarPdfJs();
+  pdfDoc = await lib.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) }).promise;
+  $("pdfNav").hidden = false;
+  await mostrarPagina(1);
+}
+// Guarda la frase seleccionada con la oración completa donde aparece (para la tarjeta)
+function subrayarSeleccion() {
+  const sel = window.getSelection(), frase = textoNorm(sel ? sel.toString() : ""), area = $("pdfTexto");
+  if (!frase || !sel.anchorNode || !area.contains(sel.anchorNode)) return avisar("Selecciona una frase de la página.");
+  const texto = area.textContent, ini = texto.indexOf(frase);
+  const r = ini >= 0 ? oracionAlrededor(texto, ini, ini + frase.length) : null;
+  actual.subrayados = [...(actual.subrayados || []), { id: nuevoId(), texto: frase, oracion: r ? r.oracion : frase, pagina: pdfPagina, creada: Date.now(), tarjeta: false }].slice(-200);
+  sel.removeAllRanges();
+  cambio();
+  pintarSubrayados();
+}
+function pintarSubrayados() {
+  const subs = (actual && actual.subrayados) || [];
+  $("pdfSub").hidden = !subs.length;
+  $("pdfLista").innerHTML = subs.map(s => `<div class="pdf-sub-item"><p>${escapar(s.texto)} <span class="nota">· pág. ${s.pagina}</span></p><div class="fila-botones">${s.tarjeta ? `<span class="nota">Tarjeta creada</span>` : `<button type="button" class="boton suave" data-sub-tarjeta="${s.id}">Hacer tarjeta</button>`}<button type="button" class="boton-texto" data-sub-quitar="${s.id}">Quitar</button></div></div>`).join("");
+}
+function tarjetaDesdeSubrayado(id) {
+  const s = (actual.subrayados || []).find(x => x.id === id);
+  if (!s) return;
+  if ((actual.tarjetas || []).some(t => t.oculto === s.texto)) return avisar("Ya hay una tarjeta con esa frase.");
+  actual.tarjetas = [...(actual.tarjetas || []), { id: nuevoId(), oculto: s.texto, oracion: s.oracion || s.texto, creada: Date.now(), ef: 2.5, n: 0, iv: 0, due: Date.now() }];
+  s.tarjeta = true;
+  cambio();
+  pintarSubrayados();
+  avisar("Tarjeta creada. Aparecerá en Hoy para repasar.");
+}
 function cambio() {
   actual.editada = Date.now();
   $("edEstado").textContent = "Guardando…";
   clearTimeout(temporizador);
   planearSiExamen(actual);
   refrescarFechasItems();
+  pintarEnlaces();
   temporizador = setTimeout(guardarActual, 350);
 }
 

@@ -143,3 +143,19 @@ export function racha(dias, ahora = Date.now()) {
 export function anotarSesion(obj, inicio, min) {
   return { ...obj, minutos: (obj.minutos || 0) + min, sesiones: [...(obj.sesiones || []), { f: inicio, min }].slice(-100) };
 }
+
+// ---------- Enlaces entre apuntes: [[Título]] ----------
+// Título normalizado: sin acentos, sin mayúsculas y con espacios simples
+export const normTitulo = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+// Títulos a los que enlaza un texto, sin repetir
+export const enlacesDe = texto => {
+  const vistos = new Set(), salida = [];
+  for (const m of String(texto || "").matchAll(/\[\[([^\[\]\n]{1,120})\]\]/g)) {
+    const t = m[1].trim(), k = normTitulo(t);
+    if (k && !vistos.has(k)) { vistos.add(k); salida.push(t); }
+  }
+  return salida;
+};
+// Nota a la que apunta un título
+export const resolverEnlace = (titulo, notas) => notas.find(n => !n.borrada && normTitulo(n.titulo) === normTitulo(titulo)) || null;
+export const coincideTitulo = (a, b) => normTitulo(a) !== "" && normTitulo(a) === normTitulo(b);
