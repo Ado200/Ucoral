@@ -1,0 +1,47 @@
+/* Capa de pulido: va después de rediseno.css. Solo añade efectos; no cambia estructura ni lógica. */
+
+/* Tarjetas con brillo que sigue el cursor (el JS fija --mx y --my) */
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta, .rapida, .entrega { isolation: isolate; }
+  .tarjeta::after, .rapida::after, .entrega::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle 220px at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--primario) 14%, transparent), transparent 72%);
+    transition: opacity .45s ease;
+  }
+  .tarjeta:hover::after, .rapida:hover::after, .entrega:hover::after { opacity: 1; }
+
+  /* Pestañas inferiores: tinte suave al pasar el cursor (sin tocar la activa) */
+  .bi-tab:not([aria-selected="true"]):not([aria-current="page"]):not(.activa):hover {
+    background: color-mix(in srgb, var(--texto) 7%, transparent);
+  }
+}
+
+/* Respuesta táctil al tocar una tarjeta */
+.tarjeta:active, .rapida:active, .entrega:active { transform: scale(.985); transition-duration: .2s; }
+
+/* Destello de luz que cruza la tarjeta "Hoy" de vez en cuando */
+.hoy-tarjeta { isolation: isolate; }
+.hoy-tarjeta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .2) 50%, transparent 62%);
+  translate: -100% 0;
+  animation: destello 7s var(--suave) 1.5s infinite;
+}
+@keyframes destello {
+  0%, 22% { translate: -100% 0; }
+  58%, 100% { translate: 100% 0; }
+}
+
+/* Desplazamiento suave, solo si la persona no pidió menos movimiento */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .hoy-tarjeta::after { animation: none; display: none; } }
