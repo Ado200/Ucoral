@@ -292,7 +292,13 @@ function panelMateria(m) {
   if (m.profesor) datos.push(`<span>${escapar(m.profesor)}</span>`);
   clases.forEach(c => datos.push(`<span>${icono("i-reloj")}${c}</span>`));
   if (prom !== null) datos.push(`<span>Promedio <b>${prom.toFixed(1)}</b></span>`);
-  const metas = [[6, "Para aprobar (6)"], [8, "Para 8"]].map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
+  const e = m.escala === 100 ? 100 : 10;
+  const fmtMeta = v => e === 100 ? String(Math.round(v)) : String(+v.toFixed(1));
+  const aprobar = e === 100 ? 60 : 6;
+  const tieneMeta = m.meta !== null && m.meta !== undefined;
+  const metaFinal = tieneMeta ? m.meta : (e === 100 ? 80 : 8);
+  const metas = [[aprobar, `Para aprobar (${fmtMeta(aprobar)})`], [metaFinal, tieneMeta ? `Tu meta (${fmtMeta(metaFinal)})` : `Para ${fmtMeta(metaFinal)}`]]
+    .map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta, e); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
   if (metas) datos.push(metas);
   return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
     <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}</h2>
@@ -594,6 +600,8 @@ function abrirMateria(m = null, alGuardar = null) {
   borrador.clases = m ? m.clases.map(c => ({ ...c })) : [];
   borrador.califs = m ? m.calificaciones.map(c => ({ ...c })) : [];
   $("dmProfesor").value = m ? m.profesor : "";
+  $("dmEscala").value = String(m && m.escala === 100 ? 100 : 10);
+  $("dmMeta").value = m && m.meta !== null && m.meta !== undefined ? m.meta : "";
   $("dmArchivada").checked = !!(m && m.archivada);
   $("dmArchivada").closest("label").hidden = !m;
   pintarClasesDialogo();
@@ -661,7 +669,7 @@ async function guardarMateriaDesdeDialogo() {
   const eraArchivada = !!(m && m.archivada);
   if (!m) { m = nuevaMateria(nombre, color); estado.materias.set(m.id, m); }
   const limpia = limpiarMateria({
-    ...m, nombre, color, profesor: $("dmProfesor").value.trim(), archivada: m === materiaEditando && $("dmArchivada").checked,
+    ...m, nombre, color, profesor: $("dmProfesor").value.trim(), escala: Number($("dmEscala").value) === 100 ? 100 : 10, meta: $("dmMeta").value === "" ? null : Number($("dmMeta").value), archivada: m === materiaEditando && $("dmArchivada").checked,
     clases: borrador.clases,
     calificaciones: borrador.califs.filter(c => String(c.nombre).trim() || (c.valor !== null && c.valor !== "")),
     editada: Date.now()

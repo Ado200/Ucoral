@@ -1,8 +1,8 @@
 // Cálculos de Ucoral sin pantalla: lo que necesitas en lo que falta y la lectura de calendarios (.ics).
 // Es puro: no toca la página ni la base de datos, así que se puede probar en cualquier lugar.
 
-// ¿Qué necesitas en lo que falta? Escala de 0 a 10; «peso» es lo que vale la calificación en por ciento.
-export function necesitas(califs, meta) {
+// ¿Qué necesitas en lo que falta? «escala» es 10 o 100; «peso» es lo que vale la calificación en por ciento.
+export function necesitas(califs, meta, escala = 10) {
   const lista = califs || [];
   const vacia = c => c.valor === null || c.valor === undefined || c.valor === "";
   const pendientes = lista.filter(vacia);
@@ -13,9 +13,11 @@ export function necesitas(califs, meta) {
   const pesoFalta = pendientes.reduce((s, c) => s + c.peso, 0);
   const suma = hechas.reduce((s, c) => s + Number(c.valor) * c.peso, 0);
   const x = (meta * (pesoHecho + pesoFalta) - suma) / pesoFalta;
+  const dec = escala === 100 ? 0 : 1;
+  const sube = v => Math.ceil(v * 10 ** dec) / 10 ** dec;
   if (x <= 0) return { texto: "ya la tienes asegurada", x };
-  if (x > 10) return { texto: `ya no alcanza (harían falta ${x.toFixed(1)})`, x };
-  return { texto: `necesitas al menos ${(Math.ceil(x * 10) / 10).toFixed(1)} en lo que falta`, x };
+  if (x > escala) return { texto: `ya no alcanza (harían falta ${x.toFixed(dec)})`, x };
+  return { texto: `necesitas al menos ${sube(x).toFixed(dec)} en lo que falta`, x };
 }
 
 // «25 min», «2 h», «1 h 5 min»

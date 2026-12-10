@@ -52,7 +52,7 @@ export function nuevaNota(tipo = "apunte", extra = {}) {
 
 export function nuevaMateria(nombre, color = "coral") {
   const ahora = Date.now();
-  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, profesor: "", clases: [], calificaciones: [], archivada: false, creada: ahora, editada: ahora };
+  return { id: nuevoId(), nombre: String(nombre).trim().slice(0, 60), color, profesor: "", clases: [], calificaciones: [], escala: 10, meta: null, archivada: false, creada: ahora, editada: ahora };
 }
 
 const hora = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : null;
@@ -60,6 +60,9 @@ const numero = v => (v === "" || v === null || v === undefined || !isFinite(Numb
 
 // Deja una materia guardada con todos sus campos (copias viejas, importadas o de la nube)
 export function limpiarMateria(m, colores = COLORES) {
+  const escala = Number(m.escala) === 100 ? 100 : 10;
+  const meta = numero(m.meta);
+  const metaLimpia = meta === null || meta < 0 ? null : Math.min(meta, escala);
   return {
     id: m.id, nombre: String(m.nombre || "Materia").slice(0, 60),
     color: colores.some(c => c.id === m.color) ? m.color : "roca",
@@ -71,6 +74,7 @@ export function limpiarMateria(m, colores = COLORES) {
     calificaciones: (Array.isArray(m.calificaciones) ? m.calificaciones : []).map(c => ({
       id: c.id || nuevoId(), nombre: String(c.nombre || "").slice(0, 60), valor: numero(c.valor), peso: numero(c.peso)
     })),
+    escala, meta: metaLimpia,
     archivada: !!m.archivada,
     creada: m.creada || 0, editada: m.editada || m.creada || 0
   };
