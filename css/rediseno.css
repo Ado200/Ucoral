@@ -523,3 +523,21 @@ dialog::backdrop {
 .crono-fila { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .crono-fila select { flex: 1; min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 15px; }
 #edPlantilla[hidden] { display: none; }
+
+/* Enlaces entre apuntes */
+#edEnlaces[hidden] { display: none; }
+.ed-enlaces { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .04); }
+.en-titulo { margin: 4px 0; font-size: 12px; color: var(--texto-2); text-transform: uppercase; letter-spacing: .04em; }
+.en-chips { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.en-roto { color: var(--texto-2); font-style: italic; font-size: 14px; }
+.en-opcion { display: block; width: 100%; text-align: left; margin-top: 6px; }
+#enBuscar { width: 100%; min-height: 42px; margin: 8px 0; padding: 0 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 16px; }
+#enLista { max-height: 50vh; overflow: auto; }
+
+/* Anotar PDF */
+#pdfNav[hidden], #pdfTexto[hidden], #pdfSubrayar[hidden], #pdfSub[hidden] { display: none; }
+.pdf-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.pdf-texto { max-height: 42vh; overflow: auto; margin: 8px 0; padding: 12px; border-radius: 12px; background: var(--fondo); color: var(--texto); line-height: 1.6; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.pdf-sub-item { padding: 8px 0; border-top: 1px solid var(--borde); }
+.pdf-sub-item p { margin: 0 0 4px; }
+#pdfLista { max-height: 30vh; overflow: auto; }
