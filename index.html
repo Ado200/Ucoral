@@ -181,6 +181,12 @@
       <label class="campo dm-separado"><span>Profesor o profesora <span class="opcional">(opcional)</span></span>
         <input id="dmProfesor" maxlength="80" placeholder="Ej. Dra. Pérez" autocomplete="off">
       </label>
+      <label class="campo dm-separado"><span>Escala de calificaciones</span>
+        <select id="dmEscala"><option value="10">De 0 a 10</option><option value="100">De 0 a 100</option></select>
+      </label>
+      <label class="campo dm-separado"><span>Mi meta <span class="opcional">(opcional)</span></span>
+        <input id="dmMeta" type="number" inputmode="decimal" step="any" min="0" placeholder="Ej. 7">
+      </label>
       <fieldset class="dm-seccion">
         <legend>Horario de clases</legend>
         <div id="dmClases" class="filas"></div>
