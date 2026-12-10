@@ -1,0 +1,53 @@
+/* Alma: color con sentido, luz y vida. Va después de pulido.css; solo añade estilo, no cambia la lógica. */
+
+/* Arreglo en computadora: la columna de filtros no debe partirse en dos (la Papelera se salía hacia la lista) */
+@media (min-width: 900px) {
+  .filtros { flex-wrap: nowrap; }
+}
+
+/* Fondo: retícula fina que se desvanece hacia las orillas, como un plano futurista */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--texto) 10%, transparent) 1px, transparent 1.6px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 100%);
+          mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 100%);
+}
+
+/* Cada materia tiene su color: la tarjeta lo deja ver en su luz, su borde y su encabezado */
+.tarjeta {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c, transparent) 15%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--superficie), color-mix(in srgb, var(--superficie) 93%, var(--superficie-2)));
+}
+.tarjeta-cabeza { color: color-mix(in srgb, var(--c, var(--texto-2)) 75%, var(--texto)); }
+@media (hover: hover) {
+  .tarjeta:hover {
+    border-color: color-mix(in srgb, var(--c, var(--primario)) 40%, var(--borde));
+    box-shadow: var(--sombra-alta), 0 26px 48px -26px color-mix(in srgb, var(--c, var(--primario)) 60%, transparent);
+  }
+}
+
+/* Botón de crear: su luz fluye de coral a lila y late suavemente, como una corriente */
+.fab {
+  background: linear-gradient(120deg, var(--acento) 0%, var(--acento) 42%, var(--m-lila) 70%, var(--acento) 100%);
+  background-size: 300% 300%;
+  animation: fluir 9s ease-in-out infinite, latir 2.8s ease-out infinite;
+}
+@keyframes fluir {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes latir {
+  0% { box-shadow: 0 20px 40px -16px var(--acento), 0 0 0 0 color-mix(in srgb, var(--acento) 50%, transparent); }
+  75%, 100% { box-shadow: 0 20px 40px -16px var(--acento), 0 0 0 18px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .fab { animation: none; } }
+
+/* Saludo: una línea cálida antes de anotar */
+.saludo-alma { margin: 4px 4px 12px; font-size: 15px; color: var(--texto-2); letter-spacing: .01em; }
+.saludo-alma::before { content: "✦  "; color: var(--acento); }
