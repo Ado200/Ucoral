@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/pulido.css">
   <link rel="stylesheet" href="css/alma.css">
   <link rel="stylesheet" href="css/liquido.css">
+  <link rel="stylesheet" href="css/perfecto.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -480,6 +481,24 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     try { localStorage.setItem("ucoral.cristal", v); } catch (err) {}
     seccion.querySelectorAll("[data-nivel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   });
+})();
+</script>
+<script>
+/* Profundidad: el fondo y la cuadrícula se mueven un poco con el cursor (solo con ratón y sin reducir movimiento) */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(pointer: fine)").matches) return;
+  const raiz = document.documentElement;
+  let pendiente = 0, x = "0", y = "0";
+  addEventListener("pointermove", (e) => {
+    x = (e.clientX / innerWidth - 0.5).toFixed(3);
+    y = (e.clientY / innerHeight - 0.5).toFixed(3);
+    if (pendiente) return;
+    pendiente = requestAnimationFrame(() => {
+      raiz.style.setProperty("--px", x);
+      raiz.style.setProperty("--py", y);
+      pendiente = 0;
+    });
+  }, { passive: true });
 })();
 </script>
 </body>
