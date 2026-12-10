@@ -130,6 +130,7 @@
         </label>
         <label class="mini-campo">Es
           <select id="edClase"></select>
+          <select id="edRepetir" class="ed-pastilla" aria-label="Se repite"><option value="0">No se repite</option><option value="1">Cada día</option><option value="7">Cada semana</option><option value="14">Cada 2 semanas</option><option value="30">Cada mes</option></select>
         </label>
         <fieldset class="avance">
           <legend>En qué va</legend>
@@ -286,6 +287,27 @@
     <p id="cuError" class="cu-error" role="alert"></p>
   </dialog>
 
+  <!-- Horario desde una foto -->
+  <dialog id="dlgFoto" class="caja" aria-labelledby="dfTitulo">
+    <form method="dialog">
+      <div class="caja-cabeza">
+        <h2 id="dfTitulo">Horario desde una foto</h2>
+        <button class="icono" value="cerrar" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+      </div>
+      <p id="dfEstado" class="nota">Elige una foto de tu horario. Se lee en tu aparato: la foto no se sube a ningún lado.</p>
+      <div class="fila-botones">
+        <button id="dfElegir" class="boton suave" type="button">Elegir foto</button>
+        <button id="dfAgregar" class="boton suave" type="button">Agregar clase</button>
+      </div>
+      <div id="dfFilas" class="df-filas"></div>
+      <datalist id="dfMaterias"></datalist>
+      <input id="dfArchivo" type="file" accept="image/*" class="sr">
+      <div class="fila-botones">
+        <button id="dfGuardar" class="boton" type="button">Guardar horario</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Ajustes -->
   <dialog id="dlgAjustes" class="caja" aria-labelledby="daTitulo">
     <form method="dialog">
@@ -314,6 +336,15 @@
         <div class="fila-botones">
           <button id="btnExportar" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Descargar copia</button>
           <label class="boton suave"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Cargar copia<input id="archivoImportar" type="file" accept="application/json,.json" class="sr"></label>
+        </div>
+      </section>
+      <section class="ajuste">
+        <h3>Calendario</h3>
+        <p>Importa entregas y horario desde un archivo .ics (Canvas, Brightspace o Google Calendar). Solo agrega y actualiza fechas: nunca borra nada.</p>
+        <div class="fila-botones">
+          <button id="icsElegir" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Importar calendario (.ics)</button>
+          <input id="icsArchivo" type="file" accept=".ics,text/calendar" class="sr">
+          <button id="fotoElegir" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-horario"/></svg>Horario desde una foto</button>
         </div>
       </section>
       <section class="ajuste">
