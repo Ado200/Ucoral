@@ -112,3 +112,34 @@ export function planearExamen(temas, examen, ahora = Date.now()) {
   });
   return temas;
 }
+
+// ---------- Estudio: racha y minutos ----------
+// Clave de día local «AAAA-MM-DD», para contar días sin depender de la hora
+export const claveDia = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// Lunes a las 00:00 de la semana de «ms»
+export const inicioSemana = (ms = Date.now()) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+// Minutos de las sesiones desde «desde» (en ms)
+export const minutosDesde = (sesiones, desde) => sesiones.filter(s => s.f >= desde).reduce((t, s) => t + s.min, 0);
+// Días que tienen alguna sesión
+export const diasDeEstudio = sesiones => new Set(sesiones.map(s => claveDia(s.f)));
+// Racha: días seguidos con estudio. Hasta 2 días sin estudiar por semana (lunes a domingo) no la rompen.
+export function racha(dias, ahora = Date.now()) {
+  const d = new Date(ahora); d.setHours(12, 0, 0, 0);
+  if (!dias.has(claveDia(d.getTime()))) d.setDate(d.getDate() - 1);   // hoy todavía no cuenta como falta
+  let cuenta = 0; const descansos = {};
+  for (let k = 0; k < 730; k++) {
+    if (dias.has(claveDia(d.getTime()))) cuenta++;
+    else {
+      const semana = inicioSemana(d.getTime());
+      descansos[semana] = (descansos[semana] || 0) + 1;
+      if (descansos[semana] > 2) break;
+    }
+    d.setDate(d.getDate() - 1);
+  }
+  return cuenta;
+}
+
+// Suma una sesión de estudio a una tarea: minutos totales y las últimas 100 sesiones
+export function anotarSesion(obj, inicio, min) {
+  return { ...obj, minutos: (obj.minutos || 0) + min, sesiones: [...(obj.sesiones || []), { f: inicio, min }].slice(-100) };
+}

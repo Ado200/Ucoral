@@ -5,9 +5,9 @@ import { iniciarRecordatorios, revisar as revisarRecordatorios, permiso as permi
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
-  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos
+  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos, PLANTILLAS
 } from "./datos.js";
-import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen } from "./calculos.js";
+import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen, racha, minutosDesde, inicioSemana, diasDeEstudio, anotarSesion } from "./calculos.js";
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
@@ -293,11 +293,57 @@ function calificarRepaso(calidad) {
   mostrarRepaso();
 }
 $("edTarjeta").addEventListener("click", hacerTarjeta);
+$("edPlantilla").addEventListener("change", e => {
+  const p = PLANTILLAS[e.target.value];
+  e.target.value = "";
+  if (!p || !actual) return;
+  if ($("edTexto").value.trim()) return avisar("Tu apunte ya tiene texto; la plantilla solo se pone en un apunte vacío.");
+  $("edTexto").value = p.texto; actual.cuerpo = p.texto; cambio();
+});
 $("drVer").addEventListener("click", () => { $("drDorso").hidden = false; $("drVer").hidden = true; $("drCalidad").hidden = false; });
 $("drCalidad").addEventListener("click", e => { const b = e.target.closest("[data-calidad]"); if (b) calificarRepaso(Number(b.dataset.calidad)); });
 $("dlgRepaso").addEventListener("close", () => { colaRepaso = []; tarjetaRepaso = null; pintar(); });
 $("dlgRepaso").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgRepaso").close());
 
+// ---------- Cronómetro de estudio y racha ----------
+const CRONO_KEY = "ucoral.cronometro";
+const cronoActivo = () => { try { return JSON.parse(localStorage.getItem(CRONO_KEY)) || null; } catch { return null; } };
+const notasDeMateria = materiaId => estado.notas.filter(n => !n.borrada && n.materia === materiaId && n.tipo !== "diario").slice(0, 60);
+const opcionesNotas = materiaId => `<option value="">Solo la materia</option>` + notasDeMateria(materiaId).map(n => `<option value="${n.id}">${escapar(n.titulo.trim() || "Sin título")}</option>`).join("");
+function llenarNotasCrono() { const mat = $("cronoMateria"), sel = $("cronoNota"); if (mat && sel) sel.innerHTML = opcionesNotas(mat.value); }
+function iniciarCrono() {
+  const mat = $("cronoMateria");
+  if (!mat || !mat.value || cronoActivo()) return;
+  const nota = $("cronoNota") ? $("cronoNota").value : "";
+  localStorage.setItem(CRONO_KEY, JSON.stringify({ inicio: Date.now(), materia: mat.value, nota: nota || null }));
+  pintar();
+}
+async function pararCrono() {
+  const c = cronoActivo();
+  if (!c) return;
+  localStorage.removeItem(CRONO_KEY);
+  const min = Math.min(180, Math.round((Date.now() - c.inicio) / 60000));   // tope de 3 h por sesión
+  if (min < 1) return pintar();
+  const m = estado.materias.get(c.materia);
+  if (m) { m.sesiones = [...(m.sesiones || []), { f: c.inicio, min }].slice(-400); m.editada = Date.now(); await guardarMateria(m); }
+  const n = c.nota ? estado.notas.find(x => x.id === c.nota && !x.borrada) : null;
+  if (n) { Object.assign(n, anotarSesion(n, c.inicio, min)); n.editada = Date.now(); await guardarNota(n); }
+  avisar(`Anotados ${duracion(min)}${n ? ` en «${n.titulo.trim() || "Sin título"}»` : ""}.`);
+  pintar();
+}
+function lineaEstudio() {
+  const materias = [...estado.materias.values()].filter(m => !m.archivada);
+  if (!materias.length) return "";
+  const c = cronoActivo(), mc = c && estado.materias.get(c.materia), nc = c && c.nota ? estado.notas.find(x => x.id === c.nota && !x.borrada) : null;
+  const ahora = c
+    ? `<span class="hoy-etiqueta">Estudiando</span><b>${escapar(mc ? mc.nombre : "Materia")}</b><span>${nc ? `${escapar(nc.titulo.trim() || "Sin título")} · ` : ""}${duracion(Math.max(1, Math.round((Date.now() - c.inicio) / 60000)))} · <button type="button" class="boton-texto" data-crono-parar>Parar</button></span>`
+    : `<span class="hoy-etiqueta">Estudiar</span><span class="crono-fila"><select id="cronoMateria" aria-label="Materia a estudiar">${materias.map(x => `<option value="${x.id}">${escapar(x.nombre)}</option>`).join("")}</select><select id="cronoNota" aria-label="Tarea a estudiar">${opcionesNotas(materias[0].id)}</select><button type="button" class="boton suave" data-crono-empezar>Empezar</button></span>`;
+  const sesiones = materias.flatMap(x => x.sesiones || []);
+  const semana = minutosDesde(sesiones, inicioSemana());
+  const r = racha(diasDeEstudio(sesiones));
+  const extra = [semana ? `Esta semana: ${duracion(semana)}` : "", r ? `Racha: ${r} ${r === 1 ? "día" : "días"}` : ""].filter(Boolean).join(" · ");
+  return `<div class="hoy-estudio">${ahora}${extra ? `<span class="hoy-sig">${extra}</span>` : ""}</div>`;
+}
 function panelHoy() {
   const materias = [...estado.materias.values()];
   const { hoy, ahora, sigue, minutosAhora } = claseAhora(materias, Date.now(), letraActual());
@@ -332,6 +378,7 @@ function panelHoy() {
     </div>
     ${materias.some(m => !m.archivada && (m.clases || []).some(c => c.semana)) ? `<div class="hoy-semana"><button type="button" class="boton-texto" data-semana-cambiar>${letraActual() ? `Esta semana es la ${letraActual()} · cambiar` : "Elegir si esta semana es A o B"}</button></div>` : ""}
     ${repasos ? `<button type="button" class="boton ancho hoy-repasar" data-repasar>Repasar ${repasos} ${repasos === 1 ? "tarjeta" : "tarjetas"}</button>` : ""}
+    ${lineaEstudio()}
   </section>`;
 }
 
@@ -476,6 +523,7 @@ function pintarEntregaEditor() {
   $("edSaltar").hidden = !actual.repetir || !actual.fecha;
   $("edClase").innerHTML = Object.entries(CLASES_ENTREGA).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("edClase").value = actual.clase;
+  $("edPlantilla").value = ""; $("edPlantilla").hidden = actual.tipo !== "apunte" || !!(actual.cuerpo || "").trim();
   $("edAvance").innerHTML = Object.entries(AVANCES).map(([k, v]) => `<label class="${k}"><input type="radio" name="avance" value="${k}" ${actual.avance === k ? "checked" : ""}><span>${v}</span></label>`).join("");
 }
 
@@ -529,7 +577,7 @@ function pintarAvisosAjustes() {
 }
 
 function pintarFechaEditor() {
-  $("edFecha").textContent = actual ? "Creado " + fechaCorta(actual.creada) + " · editado " + fechaCorta(actual.editada) : "";
+  $("edFecha").textContent = actual ? "Creado " + fechaCorta(actual.creada) + " · editado " + fechaCorta(actual.editada) + (actual.minutos ? " · estudiado " + duracion(actual.minutos) : "") : "";
 }
 
 function pintarSelectMateria() {
@@ -888,6 +936,8 @@ function conectar() {
   });
   $("lista").addEventListener("click", e => { if (e.target.closest("[data-semana-cambiar]")) alternarSemana(); });
   $("lista").addEventListener("click", e => { if (e.target.closest("[data-repasar]")) abrirRepaso(); });
+$("lista").addEventListener("click", e => { if (e.target.closest("[data-crono-empezar]")) iniciarCrono(); if (e.target.closest("[data-crono-parar]")) pararCrono(); });
+$("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria") llenarNotasCrono(); });
   $("lista").addEventListener("change", e => {
     const c = e.target.closest("input[data-item]");
     if (!c) return;

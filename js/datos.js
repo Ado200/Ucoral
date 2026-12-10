@@ -77,6 +77,7 @@ export function limpiarMateria(m, colores = COLORES) {
     })),
     escala, meta: metaLimpia,
     archivada: !!m.archivada,
+    ...(Array.isArray(m.sesiones) && m.sesiones.length ? { sesiones: m.sesiones.slice(-400).map(s => ({ f: Number(s.f) || 0, min: Math.max(0, Math.round(Number(s.min) || 0)) })) } : {}),
     creada: m.creada || 0, editada: m.editada || m.creada || 0
   };
 }
@@ -261,3 +262,11 @@ export const DIAS_PAPELERA = 30;
 
 // Orden de la lista: fijadas arriba y luego lo más reciente
 export const ordenar = (a, b) => (b.fijada - a.fijada) || (b.editada - a.editada);
+
+// Plantillas de apunte: se ponen en un apunte vacío
+export const PLANTILLAS = {
+  cornell: { nombre: "Cornell", texto: "Preguntas clave:\n\n\nNotas:\n\n\nResumen:\n" },
+  resumen: { nombre: "Resumen", texto: "Idea principal:\n\nIdeas de apoyo:\n- \n- \n\nConclusión:\n" },
+  laboratorio: { nombre: "Laboratorio", texto: "Objetivo:\n\nMateriales:\n\nProcedimiento:\n1. \n\nResultados:\n\nConclusiones:\n" },
+  caso: { nombre: "Caso", texto: "Situación:\n\nProblema:\n\nAlternativas:\n- \n\nDecisión y justificación:\n" }
+};
