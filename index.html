@@ -134,6 +134,7 @@
         </label>
         <label class="mini-campo">Es
           <select id="edClase"></select>
+          <button id="edSaltar" class="ed-pastilla" type="button" hidden>Saltar esta vez</button>
           <select id="edRepetir" class="ed-pastilla" aria-label="Se repite"><option value="0">No se repite</option><option value="1">Cada día</option><option value="7">Cada semana</option><option value="14">Cada 2 semanas</option><option value="30">Cada mes</option></select>
         </label>
         <fieldset class="avance">
@@ -154,6 +155,7 @@
       <div class="ed-captura">
         <button id="edFoto" class="boton suave" type="button">Agregar foto</button>
         <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
+        <button id="edTarjeta" class="boton suave" type="button">Tarjeta de repaso</button>
         <button id="edCompartir" class="boton suave" type="button" aria-controls="edEnlace">Compartir</button>
         <button id="edPdf" class="boton suave" type="button">Exportar PDF</button>
         <input id="edArchivoFoto" type="file" accept="image/*" capture="environment" multiple hidden>
@@ -222,6 +224,22 @@
   </dialog>
 
   <!-- Tu cuenta: Google Drive y frase secreta -->
+  <!-- Repasar tarjetas de los apuntes -->
+  <dialog id="dlgRepaso" class="caja" aria-labelledby="drTitulo">
+    <h2 id="drTitulo">Repasar</h2>
+    <p id="drProgreso" class="nota"></p>
+    <p id="drFrente" class="dr-frente"></p>
+    <p id="drDorso" class="dr-dorso" hidden></p>
+    <button id="drVer" class="boton ancho" type="button">Mostrar respuesta</button>
+    <div id="drCalidad" class="dr-calidad" hidden>
+      <button class="boton suave" type="button" data-calidad="1">Otra vez</button>
+      <button class="boton suave" type="button" data-calidad="3">Difícil</button>
+      <button class="boton suave" type="button" data-calidad="4">Bien</button>
+      <button class="boton suave" type="button" data-calidad="5">Fácil</button>
+    </div>
+    <div class="caja-botones"><button class="boton suave" type="button" data-cerrar>Cerrar</button></div>
+  </dialog>
+
   <dialog id="dlgCuenta" class="caja cuenta" aria-labelledby="cuTitulo">
     <div class="caja-cabeza">
       <h2 id="cuTitulo">Tu cuenta</h2>
