@@ -20,6 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/rediseno.css">
+  <link rel="stylesheet" href="css/pulido.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -420,5 +421,17 @@
 
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden><span id="avisoTexto"></span><button id="avisoAccion" class="boton-texto" type="button" hidden></button></div>
   <script type="module" src="js/barra.js"></script>
+<script>
+/* Brillo que sigue el cursor sobre las tarjetas (solo con ratón; no toca la lógica de la app) */
+if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  document.addEventListener("pointermove", (e) => {
+    const t = e.target.closest?.(".tarjeta, .rapida, .entrega");
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    t.style.setProperty("--my", (e.clientY - r.top) + "px");
+  }, { passive: true });
+}
+</script>
 </body>
 </html>
