@@ -1,0 +1,95 @@
+/* Cristal líquido, a la manera de Apple (iOS 27). El vidrio va en los controles que flotan sobre el contenido;
+   el contenido (las tarjetas) se queda sólido para que se lea. Va después de alma.css. */
+
+/* Nivel de cristal: la persona lo elige en Ajustes, como el deslizador de iOS 27 */
+:root { --cristal-alfa: 46%; --cristal-blur: 22px; }
+:root[data-cristal="claro"] { --cristal-alfa: 24%; --cristal-blur: 14px; }
+:root[data-cristal="tintado"] { --cristal-alfa: 80%; --cristal-blur: 30px; }
+
+/* El vidrio solo se ve si hay color detrás: destellos suaves en el fondo */
+body::before {
+  background:
+    radial-gradient(38% 34% at 10% 12%, color-mix(in srgb, var(--m-turquesa) 34%, transparent), transparent 70%),
+    radial-gradient(34% 30% at 90% 18%, color-mix(in srgb, var(--m-coral) 28%, transparent), transparent 70%),
+    radial-gradient(36% 32% at 78% 92%, color-mix(in srgb, var(--m-lila) 26%, transparent), transparent 70%),
+    radial-gradient(30% 28% at 18% 90%, color-mix(in srgb, var(--m-sol) 22%, transparent), transparent 70%);
+}
+
+/* Controles flotantes: barra superior, barra inferior y captura rápida */
+.barra, .barra-inferior, .rapida {
+  background: color-mix(in srgb, var(--superficie) var(--cristal-alfa), transparent);
+  -webkit-backdrop-filter: blur(var(--cristal-blur)) saturate(180%);
+          backdrop-filter: blur(var(--cristal-blur)) saturate(180%);
+  border-color: rgb(255 255 255 / .42);
+  box-shadow: 0 18px 40px -26px rgb(15 40 45 / .4), inset 0 1px 0 rgb(255 255 255 / .7);
+}
+/* Borde de luz: más brillante arriba a la izquierda, como vidrio iluminado desde arriba */
+.barra::before, .barra-inferior::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgb(255 255 255 / .95), rgb(255 255 255 / .1) 40%, rgb(255 255 255 / .03) 60%, rgb(255 255 255 / .7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+
+/* Hojas y diálogos: un poco más opacos para que el texto se lea bien */
+dialog.caja, dialog.hoja {
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+          backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--sombra-alta), inset 0 1px 0 rgb(255 255 255 / .6);
+}
+
+/* Luz que sigue al cursor sobre el vidrio */
+@media (hover: hover) and (pointer: fine) {
+  .barra, .barra-inferior { isolation: isolate; }
+  .barra::after, .barra-inferior::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle 200px at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .3), transparent 70%);
+    transition: opacity .5s ease;
+  }
+  .barra:hover::after, .barra-inferior:hover::after { opacity: 1; }
+}
+
+/* Computadora: la barra lateral flota como un panel de cristal con esquinas concéntricas */
+@media (min-width: 900px) {
+  .filtros {
+    background: color-mix(in srgb, var(--superficie) var(--cristal-alfa), transparent);
+    -webkit-backdrop-filter: blur(var(--cristal-blur)) saturate(180%);
+            backdrop-filter: blur(var(--cristal-blur)) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .4);
+    border-radius: 28px;
+    box-shadow: 0 18px 40px -26px rgb(15 40 45 / .4), inset 0 1px 0 rgb(255 255 255 / .7);
+  }
+  .filtros .chip { border-radius: 20px; }
+}
+
+/* Botón de crear: el mismo brillo de borde, ahora con luz interior */
+@keyframes latir {
+  0% { box-shadow: 0 20px 40px -16px var(--acento), inset 0 1px 0 rgb(255 255 255 / .45), 0 0 0 0 color-mix(in srgb, var(--acento) 50%, transparent); }
+  75%, 100% { box-shadow: 0 20px 40px -16px var(--acento), inset 0 1px 0 rgb(255 255 255 / .45), 0 0 0 18px transparent; }
+}
+
+/* Ajustes: control de cristal (Claro, Equilibrado, Tintado) */
+.cristal-niveles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cristal-nota { margin: 6px 0 0; font-size: 14px; color: var(--texto-2); }
+
+/* Accesibilidad: si la persona reduce la transparencia, el vidrio se vuelve sólido */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-cristal] { --cristal-alfa: 96%; --cristal-blur: 0px; }
+  .barra, .barra-inferior, .rapida, .filtros, dialog.caja, dialog.hoja {
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+  }
+}
