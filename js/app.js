@@ -1270,15 +1270,26 @@ $("vozDescargar").addEventListener("click", async () => {
     b.disabled = false;
   }
 });
+let vozTiempo = null;
+function avisoVoz(texto, durMs = 4000) {
+  const e = $("edEstado");
+  e.textContent = texto;
+  clearTimeout(vozTiempo);
+  if (durMs) vozTiempo = setTimeout(() => { if (e.textContent === texto) e.textContent = ""; }, durMs);
+}
 $("edEscuchar").addEventListener("click", async () => {
   if (leyendo) { detener(); return; }
+  const texto = [actual.titulo, actual.cuerpo, ...(actual.items || []).map(i => i.texto)].filter(x => x && x.trim()).join(". ");
+  if (!texto.trim()) return avisoVoz("Esta nota no tiene texto para leer.", 4000);
   try {
-    if (!(await vozDescargada())) return avisar("Primero descarga la voz en Ajustes.");
-  } catch { return avisar("No pude cargar la voz. Revisa tu conexión."); }
+    avisoVoz("Preparando la voz…", 0);
+    if (!(await vozDescargada())) return avisoVoz("Primero descarga la voz en Ajustes (sección «Voz para leer en voz alta»).", 8000);
+  } catch { return avisoVoz("No pude cargar la voz. Revisa tu conexión e inténtalo de nuevo.", 8000); }
+  if (!$("editor").open) return avisoVoz("", 0);
   leyendo = true;
   $("edEscuchar").setAttribute("aria-pressed", "true");
-  const texto = [actual.titulo, actual.cuerpo, ...(actual.items || []).map(i => i.texto)].filter(x => x && x.trim()).join(". ");
-  try { await leer(texto); } catch { avisar("No pude leer la nota en voz alta."); }
+  avisoVoz("Leyendo… toca el botón otra vez para parar.", 0);
+  try { await leer(texto); avisoVoz("", 0); } catch { avisoVoz("No pude leer la nota en voz alta.", 8000); }
   leyendo = false;
   $("edEscuchar").setAttribute("aria-pressed", "false");
 });
