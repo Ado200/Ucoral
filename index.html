@@ -153,10 +153,13 @@
         <span id="edRecordarTexto" class="ed-recordar-texto"></span>
       </div>
       <textarea id="edTexto" class="ed-texto" aria-label="Texto"></textarea>
+      <div id="edEnlaces" class="ed-enlaces" hidden></div>
       <div class="ed-captura">
         <button id="edFoto" class="boton suave" type="button">Agregar foto</button>
         <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
         <button id="edTarjeta" class="boton suave" type="button">Tarjeta de repaso</button>
+        <button id="edEnlazar" class="boton suave" type="button">Enlazar nota</button>
+        <button id="edAnotarPdf" class="boton suave" type="button">Subrayar PDF</button>
         <button id="edCompartir" class="boton suave" type="button" aria-controls="edEnlace">Compartir</button>
         <button id="edPdf" class="boton suave" type="button">Exportar PDF</button>
         <input id="edArchivoFoto" type="file" accept="image/*" capture="environment" multiple hidden>
@@ -225,6 +228,31 @@
   </dialog>
 
   <!-- Tu cuenta: Google Drive y frase secreta -->
+  <!-- Anotar un PDF: se lee aquí y los subrayados se guardan en el apunte; el PDF no se sube a ningún lado -->
+  <dialog id="dlgPdf" class="caja pdf" aria-labelledby="pdfTitulo">
+    <h2 id="pdfTitulo">Subrayar PDF</h2>
+    <input id="pdfArchivo" type="file" accept="application/pdf" aria-label="Elegir PDF">
+    <div id="pdfNav" class="pdf-nav" hidden>
+      <button id="pdfAnt" class="boton suave" type="button">Anterior</button>
+      <span id="pdfPag" class="nota"></span>
+      <button id="pdfSig" class="boton suave" type="button">Siguiente</button>
+    </div>
+    <p id="pdfAviso" class="nota" aria-live="polite"></p>
+    <div id="pdfTexto" class="pdf-texto" hidden></div>
+    <button id="pdfSubrayar" class="boton ancho" type="button" hidden>Subrayar selección</button>
+    <h3 id="pdfSub" hidden>Subrayados de esta nota</h3>
+    <div id="pdfLista"></div>
+    <div class="caja-botones"><button class="boton suave" type="button" data-cerrar>Cerrar</button></div>
+  </dialog>
+
+  <!-- Elegir una nota para enlazarla desde el texto -->
+  <dialog id="dlgEnlazar" class="caja" aria-labelledby="enTitulo">
+    <h2 id="enTitulo">Enlazar una nota</h2>
+    <input id="enBuscar" type="search" placeholder="Buscar por título" aria-label="Buscar nota">
+    <div id="enLista" class="en-lista"></div>
+    <div class="caja-botones"><button class="boton suave" type="button" data-cerrar>Cerrar</button></div>
+  </dialog>
+
   <!-- Repasar tarjetas de los apuntes -->
   <dialog id="dlgRepaso" class="caja" aria-labelledby="drTitulo">
     <h2 id="drTitulo">Repasar</h2>
