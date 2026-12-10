@@ -1,0 +1,97 @@
+/* Perfeccionamiento: detalles de nivel Apple sobre el cristal líquido. Va al final de la cadena de hojas. */
+
+/* 0. Corrección: el enlace "Ir a tus apuntes" asomaba una franja turquesa bajo la ventana */
+.saltar:not(:focus) { top: -200px !important; }
+.saltar:focus { top: 12px !important; }
+
+/* 1. Fondo vivo con profundidad: los colores y la cuadrícula se mueven un poco con el cursor */
+html::before {
+  translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 14px);
+  transition: translate 1s var(--suave);
+}
+body::before {
+  translate: calc(var(--px, 0) * -36px) calc(var(--py, 0) * -36px);
+  transition: translate 1.2s var(--suave);
+  background:
+    radial-gradient(40% 36% at 8% 10%, color-mix(in srgb, var(--m-turquesa) 40%, transparent), transparent 70%),
+    radial-gradient(36% 32% at 92% 14%, color-mix(in srgb, var(--m-coral) 34%, transparent), transparent 70%),
+    radial-gradient(38% 34% at 80% 94%, color-mix(in srgb, var(--m-lila) 30%, transparent), transparent 70%),
+    radial-gradient(32% 30% at 14% 92%, color-mix(in srgb, var(--m-sol) 26%, transparent), transparent 70%);
+}
+
+/* 2. Cabecera: búsqueda como cápsula de cristal que se ilumina al escribir; botones de la misma altura */
+.barra .buscar {
+  background: color-mix(in srgb, var(--superficie) 52%, transparent);
+  border: 1px solid rgb(255 255 255 / .45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 6px 16px -12px rgb(15 40 45 / .25);
+  transition: background-color .4s ease, box-shadow .4s var(--suave);
+}
+.barra .buscar:focus-within {
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 0 0 3px color-mix(in srgb, var(--primario) 28%, transparent);
+}
+.barra .nube, .barra .icono {
+  height: 44px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 52%, transparent);
+  border: 1px solid rgb(255 255 255 / .45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 6px 16px -12px rgb(15 40 45 / .3);
+  transition: transform .45s var(--muelle), background-color .3s ease;
+}
+.barra .icono { width: 44px; }
+.barra .nube { padding: 0 16px; }
+.barra .nube:hover, .barra .icono:hover { background: color-mix(in srgb, var(--superficie) 80%, transparent); }
+.barra .nube:active, .barra .icono:active { transform: scale(.92); }
+
+/* 3. Captura rápida: el botón Guardar se tiñe con el color de la marca */
+.rapida .boton.suave {
+  background: color-mix(in srgb, var(--primario) 16%, transparent);
+  color: var(--primario);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primario) 24%, transparent);
+}
+.rapida > .ic { color: var(--m-sol); }
+.rapida input { font-size: 16px; }
+
+/* 4. Barra lateral: cada vista con su color, en iconos tipo Ajustes de iOS */
+.filtros .chip .ic {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tipo, var(--texto-2)) 16%, transparent);
+  color: var(--tipo, var(--texto-2));
+}
+.filtros .chip[aria-current="true"] .ic { background: rgb(255 255 255 / .16); color: inherit; }
+.filtros [data-vista="todo"] { --tipo: var(--primario); }
+.filtros [data-vista="entregas"] { --tipo: var(--acento); }
+.filtros [data-vista="horario"] { --tipo: var(--m-mar); }
+.filtros [data-vista="pendientes"] { --tipo: var(--m-alga); }
+.filtros [data-vista="idea"] { --tipo: var(--m-sol); }
+.filtros [data-vista="diario"] { --tipo: var(--m-lila); }
+.filtros [data-vista="papelera"] { --tipo: var(--m-roca); }
+@media (min-width: 900px) { .cuerpo { padding-top: 14px; } }
+
+/* 5. Tarjetas: cada tipo de nota tiene su color; sin huecos vacíos y con metadatos discretos */
+.tarjeta.idea { --c: var(--m-sol); }
+.tarjeta.apunte { --c: var(--m-mar); }
+.tarjeta.entrega { --c: var(--acento); }
+.tarjeta.pendientes { --c: var(--m-alga); }
+.tarjeta h2:empty, .tarjeta h3:empty { display: none; }
+.tarjeta-cabeza .ic { color: var(--c, var(--texto-2)); }
+.tarjeta-pie {
+  font-size: 12.5px;
+  color: var(--texto-2);
+  opacity: .85;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6. Saludo con jerarquía propia */
+.saludo-alma { font-size: 17px; font-weight: 600; color: var(--texto); letter-spacing: -.01em; margin: 6px 4px 14px; }
+.saludo-alma::before { color: var(--m-sol); }
+
+/* Accesibilidad: sin movimiento del fondo si la persona lo pide */
+@media (prefers-reduced-motion: reduce) {
+  html::before, body::before { translate: none !important; transition: none !important; }
+}
