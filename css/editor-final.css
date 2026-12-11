@@ -1,0 +1,84 @@
+/* Editor, versión final: «Listo» como botón de texto a la derecha, estado «Guardado» en cápsula,
+   propiedades completamente redondeadas, escritura más cómoda y radios uniformes.
+   Solo presentación. Va al final de la cadena de hojas. */
+
+:root {
+  --radio-tarjeta: 26px;   /* tarjetas, paneles y menús */
+  --radio-campo: 18px;     /* campos de texto y bloques */
+}
+
+/* 1. Barra superior: título a la izquierda, acciones a la derecha y «Listo» al final */
+.editor .ed-barra { gap: 6px; min-height: 60px; padding: 0 14px 0 20px; }
+.ed-tipo { gap: 8px; font-size: 16px; font-weight: 650; }
+.ed-estado {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--texto-2);
+  background: color-mix(in srgb, var(--texto) 5%, transparent);
+  white-space: nowrap;
+  transition: opacity .3s ease;
+}
+.ed-estado:empty { padding: 0; background: none; }
+.ed-estado:not(:empty)::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--m-alga);
+}
+.ed-listo {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--primario) 70%, transparent);
+  transition: transform .4s var(--muelle), filter .2s ease;
+}
+.ed-listo:hover { filter: brightness(1.06); }
+.ed-listo:active { transform: scale(.96); }
+
+/* Íconos de acción: estado activo con tinte, papelera con el rojo de la marca al pasar el cursor */
+.ed-barra .icono[aria-pressed="true"] { background: color-mix(in srgb, var(--primario) 16%, transparent); color: var(--primario); }
+#edBorrar:hover { color: var(--acento); background: color-mix(in srgb, var(--acento) 12%, transparent); }
+
+/* 2. Propiedades: cápsulas completas, misma altura y un anillo suave al enfocarlas */
+.ed-materia, .ed-pastilla {
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie-2) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--borde) 60%, transparent);
+  transition: box-shadow .3s ease, background-color .3s ease;
+}
+.ed-materia:focus-within, .ed-pastilla:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 22%, transparent); }
+.ed-etiquetas .etiqueta { border-radius: 999px; }
+
+/* 3. Escritura: título y cuerpo con radios uniformes y área cómoda para escribir */
+.ed-cuerpo { gap: 18px; padding-top: 24px; }
+.ed-titulo, .ed-titulo:focus { border-radius: var(--radio-campo); }
+.ed-texto { min-height: 46vh; border-radius: var(--radio-campo); caret-color: var(--primario); }
+
+/* 4. Radios uniformes en lo que rodea al editor */
+.menu-nuevo { border-radius: var(--radio-tarjeta); }
+.menu-nuevo button { border-radius: 18px; }
+.ed-foto { border-radius: 20px; }
+
+/* 5. Flecha de volver: solo en el móvil (en escritorio basta con «Listo») */
+.ed-volver { display: none; }
+@media (max-width: 899px) {
+  .ed-volver { display: inline-grid; place-items: center; }
+}
