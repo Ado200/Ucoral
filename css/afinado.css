@@ -1,0 +1,61 @@
+/* Afinado: ícono de carpeta con «+» para materias, punto de urgencia en el riel, márgenes iguales
+   entre la cabecera y el contenido, y pista de materias alineada a la izquierda. Solo presentación.
+   Va al final de la cadena de hojas. */
+
+/* 1. «+ Materia»: ícono de carpeta con «+» (máscara CSS; el marcado no cambia) */
+.filtros .chip[data-accion="nueva-materia"] .ic { display: none; }
+.filtros .chip[data-accion="nueva-materia"]::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 4px;
+  background: var(--primario);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.2h6.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z'/%3E%3Cpath d='M12 11v5M9.5 13.5h5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.2h6.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z'/%3E%3Cpath d='M12 11v5M9.5 13.5h5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (max-width: 899px) {
+  .filtros .chip[data-accion="nueva-materia"]::before { width: 18px; height: 18px; margin: 0; }
+}
+
+/* 2. Escritorio: pista de materias alineada a la izquierda, como el texto de su fila */
+@media (min-width: 900px) {
+  .filtros .pista-materia { text-align: left; }
+
+  /* 3. Riel cerrado: un punto de color en Entregas cuando hay entregas urgentes */
+  .filtros [data-vista="entregas"] { position: relative; }
+  .filtros .chip .cuenta.urgente {
+    display: block;
+    position: absolute;
+    top: 4px;
+    left: 36px;
+    width: 9px;
+    height: 9px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--superficie);
+  }
+  .filtros:hover .chip .cuenta.urgente,
+  .filtros:has(:focus-visible) .chip .cuenta.urgente {
+    display: inline-block;
+    position: static;
+    width: auto;
+    height: auto;
+    min-width: 26px;
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  /* 4. Márgenes: la cabecera y el contenido comparten la misma distancia a los bordes */
+  .barra { margin-left: 24px; margin-right: 24px; }
+  .cuerpo { padding-left: 24px; padding-right: 24px; }
+  .principal { max-width: none; margin-inline: 0; padding-right: 0; }
+}
