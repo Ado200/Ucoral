@@ -630,5 +630,31 @@ if (matchMedia("(max-width: 899px)").matches) {
   new MutationObserver(pista).observe(nav, { childList: true, subtree: true });
 })();
 </script>
+<script>
+/* Escritorio: la cabecera se alinea con el borde izquierdo del riel y con el borde derecho del contenido */
+(() => {
+  const barra = document.querySelector(".barra");
+  const riel = document.getElementById("filtros");
+  const lista = document.getElementById("lista");
+  const escritorio = matchMedia("(min-width: 900px)");
+  if (!barra || !riel || !lista) return;
+  const alinear = () => {
+    barra.style.width = "";
+    barra.style.marginLeft = "";
+    barra.style.marginRight = "";
+    if (!escritorio.matches) return;
+    const padre = barra.parentElement;
+    const inicio = padre.getBoundingClientRect().left + (parseFloat(getComputedStyle(padre).paddingLeft) || 0);
+    const izquierda = riel.getBoundingClientRect().left;
+    const derecha = lista.getBoundingClientRect().right;
+    barra.style.marginLeft = (izquierda - inicio) + "px";
+    barra.style.marginRight = "0px";
+    barra.style.width = (derecha - izquierda) + "px";
+  };
+  alinear();
+  addEventListener("resize", alinear);
+  escritorio.addEventListener("change", alinear);
+})();
+</script>
 </body>
 </html>
