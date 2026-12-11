@@ -109,7 +109,7 @@
 
   <!-- Barra inferior (móvil): los botones pulsan los filtros de #filtros -->
   <nav id="barraInferior" class="barra-inferior" aria-label="Principal">
-    <button type="button" class="bi-tab" data-ir="hoy"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span><span class="bi-texto">Hoy</span></button>
+    <button type="button" class="bi-tab" data-ir="hoy"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-todo"/></svg></span><span class="bi-texto">Todo</span></button>
     <button type="button" class="bi-tab" data-ir="entregas"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-entrega"/></svg></span><span class="bi-texto">Entregas</span><span id="biBadge" class="bi-badge" hidden></span></button>
     <span class="bi-hueco" aria-hidden="true"></span>
     <button type="button" class="bi-tab" data-ir="horario"><span class="bi-icono"><svg class="ic" aria-hidden="true"><use href="#i-horario"/></svg></span><span class="bi-texto">Horario</span></button>
@@ -545,6 +545,35 @@ if (matchMedia("(max-width: 899px)").matches) {
     if (!movil.matches || y < 120) { nav.classList.remove("oculto"); return; }
     if (Math.abs(d) > 6) nav.classList.toggle("oculto", d > 0);
   }, { passive: true });
+})();
+</script>
+<script>
+/* Vista previa de las notas: sin símbolos de markdown ni línea vacía al final (la nota guardada no cambia) */
+(() => {
+  const lista = document.getElementById("lista");
+  if (!lista) return;
+  const limpiar = () => {
+    lista.querySelectorAll(".extracto").forEach((p) => {
+      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      const nodos = [];
+      while (w.nextNode()) nodos.push(w.currentNode);
+      nodos.forEach((n) => {
+        const v = n.nodeValue
+          .replace(/^#{1,6}[ \t]+/gm, "")
+          .replace(/\*\*(.+?)\*\*/g, "$1")
+          .replace(/__(.+?)__/g, "$1")
+          .replace(/`([^`]+)`/g, "$1")
+          .replace(/^[ \t]*- \[[ xX]\][ \t]+/gm, "• ")
+          .replace(/^[ \t]*[-*][ \t]+/gm, "• ")
+          .replace(/^>[ \t]?/gm, "");
+        if (v !== n.nodeValue) n.nodeValue = v;
+      });
+      const ultimo = nodos[nodos.length - 1];
+      if (ultimo && /\s$/.test(ultimo.nodeValue)) ultimo.nodeValue = ultimo.nodeValue.replace(/\s+$/, "");
+    });
+  };
+  limpiar();
+  new MutationObserver(limpiar).observe(lista, { childList: true, subtree: true });
 })();
 </script>
 </body>
