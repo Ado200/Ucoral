@@ -1,0 +1,65 @@
+/* Acabado final, al estilo de Apple: pie de acciones en la barra lateral, cabecera con píldoras iguales,
+   íconos monocromos con color solo en la selección y el botón de crear en la cabecera (escritorio).
+   Solo presentación. Va al final de la cadena de hojas. */
+
+/* 1. Barra lateral (escritorio): crear materia y Papelera siempre visibles, al pie */
+@media (min-width: 900px) {
+  .filtros .chip[data-accion="nueva-materia"],
+  .filtros [data-vista="papelera"] {
+    position: sticky;
+    z-index: 3;
+    background: var(--superficie);
+    box-shadow: 0 -10px 14px -6px var(--superficie);
+  }
+  .filtros [data-vista="papelera"] { bottom: 10px; margin-top: 8px; }
+  .filtros .chip[data-accion="nueva-materia"] { bottom: 62px; }
+  .filtros .chip[data-accion="nueva-materia"]:hover,
+  .filtros [data-vista="papelera"]:hover { background: color-mix(in srgb, var(--texto) 6%, var(--superficie)); }
+
+  /* Íconos monocromos: el color aparece solo en la fila seleccionada */
+  .filtros .chip .ic {
+    width: 30px;
+    height: 30px;
+    padding: 4px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--texto-2);
+  }
+  .filtros .chip:hover .ic { color: var(--texto); }
+  .filtros .chip[aria-current="true"] .ic {
+    padding: 6px;
+    background: color-mix(in srgb, var(--tipo, var(--primario)) 88%, #000);
+    color: #fff;
+  }
+
+  /* Estado vacío de Materias: una pista en lugar de un hueco */
+  .filtros .sin-materias { margin: 2px 12px 10px; font-size: 13px; line-height: 1.4; color: var(--texto-2); }
+}
+@media (max-width: 899px) { .filtros .sin-materias { display: none; } }
+
+/* 2. Cabecera (escritorio): píldoras de la misma altura y el mismo material; el + de crear vive aquí */
+@media (min-width: 900px) {
+  .barra { overflow: visible; }
+  .barra .buscar { height: 44px; border-radius: 999px; }
+  .barra .nube,
+  .barra .icono,
+  .barra .fab {
+    height: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--superficie) 52%, transparent);
+    border: 1px solid rgb(255 255 255 / .45);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 6px 16px -12px rgb(15 40 45 / .3);
+  }
+  .barra .icono, .barra .fab { width: 44px; }
+  .barra .nube { padding: 0 16px; }
+  .barra .fab-zona { position: relative; left: auto; right: auto; bottom: auto; transform: none; z-index: auto; }
+  .barra .fab {
+    animation: none;
+    background: color-mix(in srgb, var(--acento) 16%, transparent);
+    color: var(--acento);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acento) 24%, transparent);
+  }
+  .barra .fab .ic { color: var(--acento); }
+  .barra .menu-nuevo { position: absolute; top: calc(100% + 10px); right: 0; z-index: 70; }
+}
