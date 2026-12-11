@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="css/arreglos.css">
   <link rel="stylesheet" href="css/limpio.css">
   <link rel="stylesheet" href="css/movil.css">
+  <link rel="stylesheet" href="css/apple.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -574,6 +575,16 @@ if (matchMedia("(max-width: 899px)").matches) {
   };
   limpiar();
   new MutationObserver(limpiar).observe(lista, { childList: true, subtree: true });
+})();
+</script>
+<script>
+/* Conteos en cero: se ocultan, como en las apps de Apple, para que solo se vea lo que cuenta */
+(() => {
+  const nav = document.getElementById("filtros");
+  if (!nav) return;
+  const limpiar = () => nav.querySelectorAll(".cuenta").forEach((c) => { c.hidden = c.textContent.trim() === "0"; });
+  limpiar();
+  new MutationObserver(limpiar).observe(nav, { childList: true, subtree: true, characterData: true });
 })();
 </script>
 </body>
