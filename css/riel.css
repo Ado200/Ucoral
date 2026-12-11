@@ -1,0 +1,68 @@
+/* Barra lateral como riel: solo íconos en reposo y se abre al pasar el cursor (o al navegar con teclado).
+   Corrige el texto de «+ Materia» y quita el brillo de las tarjetas al pasar el cursor. Solo presentación.
+   Va al final de la cadena de hojas. */
+
+/* 1. Tarjetas: sin brillo ni sombra de color al pasar el cursor */
+.tarjeta::after { content: none !important; }
+@media (hover: hover) {
+  .tarjeta:hover { border-color: var(--borde); box-shadow: var(--sombra-alta); }
+}
+
+/* 2. Escritorio: riel de íconos que se abre encima del contenido, sin empujarlo */
+@media (min-width: 900px) {
+  .cuerpo { grid-template-columns: 72px minmax(0, 1fr); }
+
+  .filtros {
+    box-sizing: border-box;
+    width: 72px;
+    padding: 12px 10px;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    z-index: 30;
+    transition: width .45s var(--muelle), background-color .35s ease, box-shadow .35s ease;
+    transition-delay: .2s;
+  }
+  .filtros::-webkit-scrollbar { display: none; }
+
+  /* En reposo: solo íconos (el texto sigue en el documento para lectores de pantalla) */
+  .filtros h2 { display: none; }
+  .filtros .chip { font-size: 0; gap: 0; padding: 0 11px; transition: padding .45s var(--muelle), font-size .3s ease; }
+  .filtros .chip .cuenta,
+  .filtros .chip .pista-materia { display: none; }
+  .filtros .chip .punto { margin: 0 9px; }
+
+  /* Pista de materias: se ajusta dentro de su fila y no se sale */
+  .filtros .chip[data-accion="nueva-materia"] { flex-wrap: wrap; }
+  .filtros .pista-materia {
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0 12px 0 42px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--texto-2);
+  }
+
+  /* Abierto: al pasar el cursor o al enfocar con teclado */
+  .filtros:hover,
+  .filtros:has(:focus-visible) {
+    width: 264px;
+    transition-delay: 0s;
+    background: color-mix(in srgb, var(--superficie) 88%, transparent);
+    box-shadow: 0 24px 48px -24px rgb(15 40 45 / .35), inset 0 1px 0 rgb(255 255 255 / .7);
+  }
+  .filtros:hover h2,
+  .filtros:has(:focus-visible) h2 { display: block; }
+  .filtros:hover .chip,
+  .filtros:has(:focus-visible) .chip { font-size: 15px; gap: 12px; padding: 0 10px 0 8px; }
+  .filtros:hover .chip .cuenta,
+  .filtros:has(:focus-visible) .chip .cuenta { display: inline-block; }
+  .filtros:hover .chip .pista-materia,
+  .filtros:has(:focus-visible) .chip .pista-materia { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filtros, .filtros .chip { transition: none !important; }
+}
