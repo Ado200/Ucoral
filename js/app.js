@@ -320,7 +320,7 @@ $("edPlantilla").addEventListener("change", e => {
   e.target.value = "";
   if (!p || !actual) return;
   if ($("edTexto").value.trim()) return avisar("Tu apunte ya tiene texto; la plantilla solo se pone en un apunte vacío.");
-  $("edTexto").value = p.texto; actual.cuerpo = p.texto; cambio();
+  $("edTexto").value = p.texto; actual.cuerpo = p.texto; window.ucoralRico?.cargar(actual); cambio();
 });
 $("drVer").addEventListener("click", () => { $("drDorso").hidden = false; $("drVer").hidden = true; $("drCalidad").hidden = false; });
 $("drCalidad").addEventListener("click", e => { const b = e.target.closest("[data-calidad]"); if (b) calificarRepaso(Number(b.dataset.calidad)); });
@@ -515,6 +515,7 @@ function abrirEditor(n, nueva = false) {
   $("edTexto").value = n.cuerpo;
   $("edTexto").placeholder = t.vacio;
   $("edTexto").hidden = !t.texto;
+  window.ucoralRico?.cargar(n);
   $("edItems").hidden = $("edAgregarItem").hidden = !t.lista;
   $("edFijar").setAttribute("aria-pressed", String(n.fijada));
   $("edFijar").setAttribute("aria-label", n.fijada ? "Quitar de fijadas" : "Fijar arriba");
@@ -1118,7 +1119,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     if (actual.tipo === "pendientes") { const primero = $("edItems").querySelector('input[type="text"]'); primero ? primero.focus() : agregarItem(); }
     else $("edTexto").focus();
   });
-  $("edTexto").addEventListener("input", e => { actual.cuerpo = e.target.value; cambio(); });
+  $("edTexto").addEventListener("input", e => { actual.cuerpo = e.target.value; if (window.ucoralRico) actual.formato = window.ucoralRico.html(e.target.value); cambio(); });
 
   // Entrega y recordatorio
   $("edFechaLimite").addEventListener("change", e => { actual.fecha = deCampo(e.target.value); pintarRecordarTexto(); cambio(); });
