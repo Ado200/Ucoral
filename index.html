@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/limpio.css">
   <link rel="stylesheet" href="css/movil.css">
   <link rel="stylesheet" href="css/apple.css">
+  <link rel="stylesheet" href="css/final.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -585,6 +586,41 @@ if (matchMedia("(max-width: 899px)").matches) {
   const limpiar = () => nav.querySelectorAll(".cuenta").forEach((c) => { c.hidden = c.textContent.trim() === "0"; });
   limpiar();
   new MutationObserver(limpiar).observe(nav, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+<script>
+/* Escritorio: el botón de crear vive en la cabecera; en el móvil, sobre la barra inferior */
+(() => {
+  const barra = document.querySelector(".barra");
+  const zona = document.querySelector(".fab-zona");
+  const ajustes = document.getElementById("btnAjustes");
+  const escritorio = matchMedia("(min-width: 900px)");
+  const ubicar = () => {
+    if (!barra || !zona || !ajustes) return;
+    if (escritorio.matches && !barra.contains(zona)) ajustes.parentElement.insertBefore(zona, ajustes);
+    if (!escritorio.matches && barra.contains(zona)) document.body.appendChild(zona);
+  };
+  ubicar();
+  escritorio.addEventListener("change", ubicar);
+})();
+
+/* Materias vacías: una pista que explica para qué sirven, en lugar de un hueco */
+(() => {
+  const nav = document.getElementById("filtros");
+  if (!nav) return;
+  const pista = () => {
+    const sinMaterias = !nav.querySelector(".punto");
+    const alta = nav.querySelector('[data-accion="nueva-materia"]');
+    const existente = nav.querySelector(".sin-materias");
+    if (sinMaterias && alta && !existente) {
+      const p = document.createElement("p");
+      p.className = "sin-materias";
+      p.textContent = "Agrupa tus apuntes por materia.";
+      alta.before(p);
+    } else if (!sinMaterias && existente) existente.remove();
+  };
+  pista();
+  new MutationObserver(pista).observe(nav, { childList: true, subtree: true });
 })();
 </script>
 </body>
