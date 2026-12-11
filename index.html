@@ -27,6 +27,8 @@
   <link rel="stylesheet" href="css/sistema.css">
   <link rel="stylesheet" href="css/leyes.css">
   <link rel="stylesheet" href="css/arreglos.css">
+  <link rel="stylesheet" href="css/limpio.css">
+  <link rel="stylesheet" href="css/movil.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -520,6 +522,29 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
   };
   new MutationObserver(actualizar).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-current"] });
   actualizar();
+})();
+</script>
+<script>
+/* En el móvil el buscador dice lo esencial, para que el texto no se corte */
+if (matchMedia("(max-width: 899px)").matches) {
+  const buscar = document.getElementById("buscar");
+  if (buscar) buscar.placeholder = "Buscar apuntes";
+}
+</script>
+<script>
+/* Móvil: la fila de filtros se oculta al bajar y vuelve al subir; el buscador usa un texto corto */
+(() => {
+  const nav = document.getElementById("filtros");
+  const movil = matchMedia("(max-width: 899px)");
+  if (!nav) return;
+  let previo = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY;
+    const d = y - previo;
+    previo = y;
+    if (!movil.matches || y < 120) { nav.classList.remove("oculto"); return; }
+    if (Math.abs(d) > 6) nav.classList.toggle("oculto", d > 0);
+  }, { passive: true });
 })();
 </script>
 </body>
