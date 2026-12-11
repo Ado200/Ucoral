@@ -1,0 +1,55 @@
+/* Ritmo y tipografía al estilo Apple: letra del sistema (SF en Apple, Segoe UI Variable en Windows),
+   títulos grandes, secciones en tono secundario y foco visible uniforme. Solo presentación.
+   Va al final de la cadena de hojas. */
+
+:root {
+  --fuente: "SF Pro Text", "Segoe UI Variable Text", "Segoe UI Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-titular: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Logotipo: conserva su letra de marca */
+.marca, .marca span { font-family: "Bricolage Grotesque", var(--fuente); }
+
+/* Títulos: como los títulos grandes de iOS y macOS */
+h1, h2, h3 { font-family: var(--fuente-titular); }
+.titulo-vista {
+  margin: 4px 4px 2px;
+  font-size: clamp(28px, 3.2vw, 34px);
+  font-weight: 700;
+  letter-spacing: -.022em;
+  line-height: 1.1;
+}
+.saludo-alma {
+  margin: 0 4px 18px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--texto-2);
+}
+
+/* Secciones de la barra lateral: frase normal y tono secundario, como en Apple */
+.filtros h2 {
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--texto-2);
+}
+
+/* Conteos en cero: se ocultan para que solo se vea lo que cuenta */
+.filtros .cuenta[hidden] { display: none !important; }
+
+/* Filas de navegación: texto de cuerpo y respuesta al toque */
+@media (min-width: 900px) {
+  .filtros .chip { font-size: 15px; font-weight: 500; }
+  .filtros .chip:active { transform: scale(.985); }
+}
+
+/* Tarjetas: títulos con peso de sistema, cuerpo legible y metadatos discretos */
+.tarjeta h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.tarjeta .extracto { font-size: 15px; line-height: 1.5; }
+.tarjeta-cabeza { font-size: 12.5px; font-weight: 600; }
+.tarjeta::before { width: 4px; opacity: .85; }
+
+/* Foco visible uniforme: anillo claro del color de la marca */
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--primario) 45%, transparent); outline-offset: 2px; }
