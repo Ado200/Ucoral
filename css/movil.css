@@ -1,0 +1,41 @@
+/* Barra inferior con el botón de crear en el centro, y filtros que se ocultan al bajar.
+   Va después de limpio.css, así que en el móvil tiene prioridad sobre ella. Solo presentación. */
+
+@media (max-width: 899px) {
+  /* Filtros: se esconden al bajar y vuelven al subir; se desplazan en horizontal */
+  .filtros {
+    max-height: 84px;
+    scroll-snap-type: x proximity;
+    transition: max-height .45s var(--suave), opacity .3s ease, padding .45s var(--suave);
+  }
+  .filtros .chip { scroll-snap-align: start; }
+  .filtros.oculto {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Barra inferior: cuatro pestañas y el botón de crear en el centro, sobre la barra */
+  .barra-inferior {
+    height: 70px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+    align-items: center;
+  }
+  .barra-inferior .bi-tab { min-height: 56px; min-width: 0; }
+  .barra-inferior .bi-tab:nth-child(3) { grid-column: 4; }
+  .barra-inferior .bi-tab:nth-child(4) { grid-column: 5; }
+  .fab-zona {
+    z-index: 50;
+    left: 50%;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 54px);
+    transform: translateX(-50%);
+    align-items: center;
+  }
+  .fab { width: 60px; height: 60px; }
+  .menu-nuevo { min-width: 248px; }
+}

@@ -1,0 +1,60 @@
+/* Limpieza del móvil: menos ruido, misma funcionalidad. Solo presentación.
+   Va al final de la cadena de hojas. */
+
+/* 1. Filtros en una sola fila que se desliza (antes se partían en tres filas) */
+@media (max-width: 899px) {
+  .filtros { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 10px 14px 4px; }
+  .filtros .chip {
+    flex: none;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--texto) 5%, transparent);
+    font-size: 14px;
+  }
+  .filtros .chip[aria-current="true"] { background: color-mix(in srgb, var(--primario) 16%, transparent); }
+  .filtros .chip .ic { width: 16px; height: 16px; }
+  .filtros .chip .cuenta { min-width: 20px; padding: 0 6px; font-size: 12px; }
+}
+
+/* 2. Notas en una sola columna: cada una se lee completa */
+@media (max-width: 559px) {
+  .rejilla { columns: 1; column-gap: 0; }
+  .rejilla .tarjeta { break-inside: avoid; margin-bottom: 12px; }
+}
+
+/* 3. Encabezado y buscador con más espacio útil */
+@media (max-width: 899px) {
+  .barra .icono, .barra .nube { height: 38px; width: 38px; padding: 0; }
+  .barra .buscar { height: 40px; }
+  .barra .buscar input { font-size: 15px; }
+}
+
+/* 4. Título y saludo en su justa medida */
+@media (max-width: 899px) {
+  .titulo-vista { font-size: 30px; margin: 4px 4px 0; }
+  .saludo-alma { font-size: 15px; font-weight: 500; line-height: 1.4; margin: 2px 4px 14px; }
+}
+
+/* 5. Captura rápida compacta */
+@media (max-width: 899px) {
+  .rapida { min-height: 50px; }
+  .rapida input { font-size: 15px; }
+}
+
+/* 6. Tarjetas con menos ruido: la etiqueta del tipo queda discreta */
+.tarjeta-cabeza { opacity: .8; }
+.tarjeta-cabeza .ic { width: 14px; height: 14px; }
+
+/* 7. Botón de crear a la derecha, sobre la barra; la lista deja espacio para llegar a la última nota */
+@media (max-width: 899px) {
+  .fab-zona { left: auto; right: 16px; transform: none; }
+  .fab { width: 56px; height: 56px; }
+  .principal { padding-bottom: 180px; }
+}
+
+/* 8. Fondo más sereno en el móvil: la cuadrícula de puntos se atenúa */
+@media (max-width: 899px) {
+  html::before { opacity: .4; }
+}
