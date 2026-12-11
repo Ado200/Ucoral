@@ -1,0 +1,46 @@
+/* Editor de apuntes al estilo de Apple: foco discreto en los campos, columna de lectura cómoda,
+   título con la letra de títulos de la app, barra de íconos uniforme y desplazamiento fino.
+   Solo presentación. Va al final de la cadena de hojas. */
+
+/* 1. Foco: sin recuadro cuadrado en los campos de texto; el cursor ya indica dónde escribes */
+.ed-titulo:focus-visible,
+.ed-texto:focus-visible,
+.ed-etiquetas input:focus-visible { outline: none; }
+.ed-titulo:focus { background: color-mix(in srgb, var(--texto) 4%, transparent); border-radius: 14px; }
+
+/* 2. Columna de lectura de unos 720 px, centrada, como en las notas de Apple */
+.ed-cuerpo { align-items: center; }
+.ed-cuerpo > * { width: 100%; max-width: 720px; box-sizing: border-box; }
+.ed-cuerpo > * { animation: ed-subir .5s var(--muelle) both; }
+.ed-cuerpo > *:nth-child(2) { animation-delay: .05s; }
+.ed-cuerpo > *:nth-child(3) { animation-delay: .1s; }
+.ed-cuerpo > *:nth-child(4) { animation-delay: .15s; }
+@keyframes ed-subir { from { opacity: 0; transform: translateY(10px); } }
+
+/* 3. Título con la misma letra que los títulos de la app */
+.ed-titulo {
+  font-family: var(--fuente-titular);
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -.022em;
+  line-height: 1.15;
+  padding: 8px 10px;
+}
+
+/* 4. Texto con interlineado de lectura */
+.ed-texto { font-size: 18px; line-height: 1.65; }
+
+/* 5. Propiedades (materia, recordatorio): misma altura, mismo radio y tono neutro */
+.ed-materia, .ed-pastilla { min-height: 44px; border-radius: 14px; }
+.ed-materia .ic, .ed-pastilla .ic { color: var(--texto-2); }
+
+/* 6. Barra de íconos uniforme: mismo tamaño, mismo trazo y un tono suave al pasar el cursor */
+.ed-barra .icono { width: 40px; height: 40px; border-radius: 999px; }
+.ed-barra .icono:hover { background: color-mix(in srgb, var(--texto) 7%, transparent); }
+.ed-barra svg.ic { fill: none; stroke: currentColor; }
+
+/* 7. Desplazamiento fino, sin flechas */
+.ed-cuerpo { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--texto) 22%, transparent) transparent; }
+.ed-cuerpo::-webkit-scrollbar { width: 8px; }
+.ed-cuerpo::-webkit-scrollbar-button { display: none; }
+.ed-cuerpo::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--texto) 22%, transparent); border-radius: 999px; }
