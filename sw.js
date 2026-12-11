@@ -1,8 +1,8 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet usa la última guardada.
-const CACHE = "ucoral-v31";
+const CACHE = "ucoral-v33";
 const ARCHIVOS = [
-  "./", "index.html", "css/ucoral.css", "css/diario.css", "css/captura.css", "css/compartir.css", "css/renovacion.css", "css/barra.css", "css/rediseno.css", "css/pulido.css", "css/alma.css", "css/liquido.css", "css/perfecto.css", "css/sistema.css", "css/leyes.css", "css/arreglos.css", "css/limpio.css", "css/movil.css", "css/apple.css", "css/final.css", "css/cierre.css", "css/menu-crear.css", "css/riel.css", "css/afinado.css", "css/editor.css", "js/app.js", "js/voz.js", "js/barra.js", "js/datos.js", "js/diario.js", "js/captura.js", "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js", "js/recordatorios.js", "js/config.js", "manifest.webmanifest",
+  "./", "index.html", "css/ucoral.css", "css/diario.css", "css/captura.css", "css/compartir.css", "css/renovacion.css", "css/barra.css", "css/rediseno.css", "css/pulido.css", "css/alma.css", "css/liquido.css", "css/perfecto.css", "css/sistema.css", "css/leyes.css", "css/arreglos.css", "css/limpio.css", "css/movil.css", "css/apple.css", "css/final.css", "css/cierre.css", "css/menu-crear.css", "css/riel.css", "css/afinado.css", "css/editor.css", "css/editor-final.css", "js/app.js", "js/voz.js", "js/barra.js", "js/datos.js", "js/diario.js", "js/captura.js", "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js", "js/recordatorios.js", "js/config.js", "manifest.webmanifest",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"
 ];
 

@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="css/riel.css">
   <link rel="stylesheet" href="css/afinado.css">
   <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/editor-final.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -127,12 +128,13 @@
   <!-- Editor de un apunte: se guarda solo mientras escribes -->
   <dialog id="editor" class="hoja editor" aria-labelledby="edTipo">
     <div class="ed-barra">
-      <button id="edCerrar" class="icono" type="button" aria-label="Listo, volver"><svg class="ic" aria-hidden="true"><use href="#i-atras"/></svg></button>
+      <button id="edVolver" class="icono ed-volver" type="button" aria-label="Volver"><svg class="ic" aria-hidden="true"><use href="#i-atras"/></svg></button>
       <span id="edTipo" class="ed-tipo"></span>
       <span id="edEstado" class="ed-estado" aria-live="polite"></span>
       <button id="edEscuchar" class="icono" type="button" aria-pressed="false" aria-label="Escuchar la nota"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg></button>
       <button id="edFijar" class="icono" type="button" aria-pressed="false" aria-label="Fijar arriba"><svg class="ic" aria-hidden="true"><use href="#i-fijar"/></svg></button>
       <button id="edBorrar" class="icono" type="button" aria-label="Mandar a la papelera"><svg class="ic" aria-hidden="true"><use href="#i-papelera"/></svg></button>
+      <button id="edCerrar" class="ed-listo" type="button">Listo</button>
     </div>
     <div class="ed-cuerpo">
       <input id="edTitulo" class="ed-titulo" placeholder="Título" aria-label="Título" maxlength="200">
@@ -655,6 +657,13 @@ if (matchMedia("(max-width: 899px)").matches) {
   alinear();
   addEventListener("resize", alinear);
   escritorio.addEventListener("change", alinear);
+})();
+</script>
+<script>
+/* Móvil: la flecha de volver cierra la nota igual que «Listo» */
+(() => {
+  const volver = document.getElementById("edVolver");
+  if (volver) volver.addEventListener("click", () => document.getElementById("edCerrar")?.click());
 })();
 </script>
 </body>
