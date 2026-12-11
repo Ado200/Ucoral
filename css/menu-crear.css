@@ -1,0 +1,13 @@
+/* Menú de crear: acciones de creación, no navegación. Encabezado «Crear» e íconos tintados
+   (no fichas sólidas) para que no compitan con la barra lateral. Solo presentación. */
+.menu-nuevo .menu-cabeza {
+  margin: 6px 12px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--texto-2);
+}
+.menu-nuevo button .ic {
+  background: color-mix(in srgb, var(--tipo, var(--primario)) 16%, transparent);
+  color: var(--tipo, var(--primario));
+}
