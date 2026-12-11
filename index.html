@@ -31,6 +31,8 @@
   <link rel="stylesheet" href="css/movil.css">
   <link rel="stylesheet" href="css/apple.css">
   <link rel="stylesheet" href="css/final.css">
+  <link rel="stylesheet" href="css/cierre.css">
+  <link rel="stylesheet" href="css/menu-crear.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
@@ -101,10 +103,11 @@
 
   <div class="fab-zona">
     <div id="menuNuevo" class="menu-nuevo" role="menu" aria-label="Crear" hidden>
-      <button type="button" role="menuitem" data-nuevo="entrega"><svg class="ic" aria-hidden="true"><use href="#i-entrega"/></svg>Entrega</button>
-      <button type="button" role="menuitem" data-nuevo="apunte"><svg class="ic" aria-hidden="true"><use href="#i-apunte"/></svg>Apunte</button>
-      <button type="button" role="menuitem" data-nuevo="pendientes"><svg class="ic" aria-hidden="true"><use href="#i-pendientes"/></svg>Pendientes</button>
-      <button type="button" role="menuitem" data-nuevo="idea"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg>Idea</button>
+      <p class="menu-cabeza" aria-hidden="true">Crear</p>
+      <button type="button" role="menuitem" data-nuevo="entrega"><svg class="ic" aria-hidden="true"><use href="#i-entrega"/></svg>Nueva entrega</button>
+      <button type="button" role="menuitem" data-nuevo="apunte"><svg class="ic" aria-hidden="true"><use href="#i-apunte"/></svg>Nuevo apunte</button>
+      <button type="button" role="menuitem" data-nuevo="pendientes"><svg class="ic" aria-hidden="true"><use href="#i-pendientes"/></svg>Nuevo pendiente</button>
+      <button type="button" role="menuitem" data-nuevo="idea"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg>Nueva idea</button>
     </div>
     <button id="fab" class="fab" type="button" aria-label="Crear" aria-haspopup="menu" aria-expanded="false" aria-controls="menuNuevo"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button>
   </div>
@@ -604,19 +607,21 @@ if (matchMedia("(max-width: 899px)").matches) {
   escritorio.addEventListener("change", ubicar);
 })();
 
-/* Materias vacías: una pista que explica para qué sirven, en lugar de un hueco */
+/* Materias vacías: la pista va dentro de «+ Materia», como segunda línea, en lugar de un hueco */
 (() => {
   const nav = document.getElementById("filtros");
   if (!nav) return;
   const pista = () => {
+    nav.querySelectorAll(".sin-materias").forEach((e) => e.remove());
     const sinMaterias = !nav.querySelector(".punto");
     const alta = nav.querySelector('[data-accion="nueva-materia"]');
-    const existente = nav.querySelector(".sin-materias");
-    if (sinMaterias && alta && !existente) {
-      const p = document.createElement("p");
-      p.className = "sin-materias";
-      p.textContent = "Agrupa tus apuntes por materia.";
-      alta.before(p);
+    if (!alta) return;
+    const existente = alta.querySelector(".pista-materia");
+    if (sinMaterias && !existente) {
+      const s = document.createElement("span");
+      s.className = "pista-materia";
+      s.textContent = "Agrupa tus apuntes por materia.";
+      alta.appendChild(s);
     } else if (!sinMaterias && existente) existente.remove();
   };
   pista();
