@@ -1,5 +1,5 @@
-/* Barra inferior con el botón de crear en el centro, y filtros que se ocultan al bajar.
-   Va después de limpio.css, así que en el móvil tiene prioridad sobre ella. Solo presentación. */
+/* Móvil: la barra inferior es la navegación principal (Todo, Entregas, Horario, Diario) y el + va en el centro.
+   La fila de filtros muestra solo lo que no está en la barra. Va después de limpio.css. Solo presentación. */
 
 @media (max-width: 899px) {
   /* Filtros: se esconden al bajar y vuelven al subir; se desplazan en horizontal */
@@ -18,16 +18,32 @@
     pointer-events: none;
   }
 
-  /* Barra inferior: cuatro pestañas y el botón de crear en el centro, sobre la barra */
+  /* Sin repetidos: Todo, Entregas, Horario y Diario viven en la barra inferior (la barra sigue pulsando estos filtros) */
+  .filtros [data-vista="todo"],
+  .filtros [data-vista="entregas"],
+  .filtros [data-vista="horario"],
+  .filtros [data-vista="diario"] { display: none; }
+
+  /* Papelera fija: fondo sólido, para que lo que pasa por debajo no se transparente */
+  .filtros [data-vista="papelera"] {
+    background: var(--superficie);
+    box-shadow: -12px 0 12px -8px var(--superficie);
+  }
+
+  /* Barra inferior: cuatro pestañas y, en el centro, el espacio del botón de crear (.bi-hueco) */
   .barra-inferior {
     height: 70px;
     display: grid;
     grid-template-columns: 1fr 1fr 76px 1fr 1fr;
     align-items: center;
+    background: color-mix(in srgb, var(--superficie) 93%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+            backdrop-filter: blur(20px) saturate(160%);
   }
   .barra-inferior .bi-tab { min-height: 56px; min-width: 0; }
-  .barra-inferior .bi-tab:nth-child(3) { grid-column: 4; }
-  .barra-inferior .bi-tab:nth-child(4) { grid-column: 5; }
+  .barra-inferior .bi-hueco { display: block; }
+
+  /* Botón de crear: centrado sobre la barra */
   .fab-zona {
     z-index: 50;
     left: 50%;
@@ -39,3 +55,6 @@
   .fab { width: 60px; height: 60px; }
   .menu-nuevo { min-width: 248px; }
 }
+
+/* Notas sin título: sin hueco vacío bajo la etiqueta (el botón de abrir sigue cubriendo la tarjeta) */
+.tarjeta h3:has(.sr) { margin: 0; height: 0; }
