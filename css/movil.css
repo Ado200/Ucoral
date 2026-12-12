@@ -29,6 +29,8 @@
     background: var(--superficie);
     box-shadow: -12px 0 12px -8px var(--superficie);
   }
+  /* …y lo que pasa por debajo tampoco se asoma a su derecha (el margen derecho de la fila, 14 px, se recorta) */
+  .filtros { clip-path: inset(-24px 14px -24px 0); }
 
   /* Barra inferior: cuatro pestañas y, en el centro, el espacio del botón de crear (.bi-hueco) */
   .barra-inferior {

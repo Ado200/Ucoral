@@ -58,9 +58,9 @@
   }
 }
 
-/* Tipografía: títulos con serif de sistema (sin descargas, funciona sin conexión) */
+/* Tipografía de títulos: la de apple.css (--fuente-titular) si existe; la serif de sistema queda de respaldo */
 h1, h2, h3, .hoy-fecha, .ed-titulo, .marca span {
-  font-family: var(--fuente-titulo);
+  font-family: var(--fuente-titular, var(--fuente-titulo));
   letter-spacing: -0.012em;
 }
 h1, h2, h3 { font-weight: 600; }

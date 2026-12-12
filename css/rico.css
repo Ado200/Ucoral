@@ -1,25 +1,82 @@
-/* Editor estilo Word para el cuerpo de las notas (js/rico.js) */
-#edTexto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
-.rico{min-height:40vh;outline:none;overflow-wrap:anywhere;line-height:1.6}
-.rico p{margin:0 0 .4em}
-.rico h1{font-size:1.7em;line-height:1.2;margin:.7em 0 .3em;font-weight:700}
-.rico h2{font-size:1.35em;line-height:1.25;margin:.6em 0 .25em;font-weight:650}
-.rico h3{font-size:1.15em;margin:.5em 0 .2em;font-weight:600}
-.rico blockquote{margin:.5em 0;padding:.1em 0 .1em 14px;border-left:3px solid #0f766e;opacity:.85}
-.rico ul,.rico ol{padding-left:1.6em;margin:.3em 0}
-.rico hr{border:0;height:1px;background:currentColor;opacity:.2;margin:1em 0}
-.rico-barra{position:sticky;top:6px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:6px 0 12px;padding:5px 8px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(15,40,40,.14),0 0 0 1px rgba(15,40,40,.07)}
-.rico-barra button,.rico-barra select,.rico-color{font:inherit;font-size:13.5px;color:#1c2b2a;background:none;border:0;border-radius:999px;padding:5px 9px;min-width:32px;height:32px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative}
-.rico-barra select{padding-right:4px}
-.rico-barra button:hover,.rico-barra select:hover,.rico-color:hover{background:rgba(15,118,110,.1)}
-.rico-barra button[aria-pressed="true"]{background:#0f766e;color:#fff}
-.rico-color input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.rico-sep{width:1px;height:18px;background:rgba(15,40,40,.15);margin:0 4px}
-.rico-buscar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:20px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(15,40,40,.07)}
-.rico-buscar input{flex:1 1 130px;min-width:0;font:inherit;font-size:13.5px;padding:7px 12px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px rgba(15,40,40,.12)}
-.rico-buscar button{font:inherit;font-size:13px;padding:7px 12px;border:0;border-radius:999px;background:#0f766e;color:#fff;cursor:pointer}
-.rico-buscar span{font-size:12.5px;opacity:.7}
-.rico-pie{margin:10px 6px 0;font-size:12px;opacity:.6;text-align:right}
-html[data-tema="oscuro"] .rico-barra,html[data-tema="oscuro"] .rico-buscar{background:rgba(30,40,39,.85)}
-html[data-tema="oscuro"] .rico-barra button,html[data-tema="oscuro"] .rico-barra select,html[data-tema="oscuro"] .rico-color{color:#e4f1ef}
-html[data-tema="oscuro"] .rico-buscar input{background:#1b2625;color:inherit}
+/* Editor estilo Word para el cuerpo de las notas (js/rico.js).
+   Usa los colores del tema, así se ve bien en claro y en oscuro. En el celular la barra es una sola fila que se desliza. */
+#edTexto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+
+.rico { position: relative; min-height: 40vh; outline: none; overflow-wrap: anywhere; line-height: 1.6; color: var(--texto); }
+/* Pista mientras la nota está vacía (la del campo de texto original, que queda oculto) */
+.rico.vacia::before { content: attr(data-pista); position: absolute; top: 0; left: 0; color: var(--texto-2); opacity: .75; pointer-events: none; }
+.rico p { margin: 0 0 .4em; }
+.rico h1 { font-size: 1.7em; line-height: 1.2; margin: .7em 0 .3em; font-weight: 700; }
+.rico h2 { font-size: 1.35em; line-height: 1.25; margin: .6em 0 .25em; font-weight: 650; }
+.rico h3 { font-size: 1.15em; margin: .5em 0 .2em; font-weight: 600; }
+.rico blockquote { margin: .5em 0; padding: .1em 0 .1em 14px; border-left: 3px solid var(--primario); color: var(--texto-2); }
+.rico ul, .rico ol { padding-left: 1.6em; margin: .3em 0; }
+.rico hr { border: 0; height: 1px; background: currentColor; opacity: .2; margin: 1em 0; }
+
+/* Barra de formato */
+.rico-barra {
+  position: sticky;
+  top: 6px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 12px;
+  padding: 5px 8px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--superficie) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px rgb(15 40 40 / .14), 0 0 0 1px var(--borde);
+}
+.rico-barra[hidden] { display: none; }
+.rico-barra button, .rico-barra select, .rico-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.rico-barra select { padding-right: 4px; }
+.rico-barra button:hover, .rico-barra select:hover, .rico-color:hover { background: color-mix(in srgb, var(--primario) 12%, transparent); }
+.rico-barra button:focus-visible, .rico-barra select:focus-visible, .rico-color:focus-within { outline: 2px solid var(--primario); outline-offset: 1px; }
+.rico-barra button[aria-pressed="true"], .rico-barra button[aria-expanded="true"] { background: var(--primario); color: var(--sobre-primario); }
+.rico-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rico-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--borde); }
+
+/* Celular: una sola fila que se desliza con el dedo, en vez de un óvalo de tres renglones */
+@media (max-width: 700px) {
+  .rico-barra {
+    flex: none;            /* dentro del editor (columna flexible) una fila que se desliza se encogería a 10 px */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-radius: 16px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  }
+  .rico-barra::-webkit-scrollbar { display: none; }
+  .rico-barra > * { flex: none; }
+  .rico-barra button, .rico-barra select, .rico-color { height: 38px; min-width: 38px; }
+}
+
+/* Buscar y reemplazar */
+.rico-buscar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; padding: 8px 10px; border-radius: 20px; background: color-mix(in srgb, var(--superficie) 80%, transparent); box-shadow: 0 0 0 1px var(--borde); }
+.rico-buscar[hidden] { display: none; }
+.rico-buscar input { flex: 1 1 130px; min-width: 0; padding: 7px 12px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 13.5px; box-shadow: inset 0 0 0 1px var(--borde); }
+.rico-buscar button { padding: 7px 12px; border: 0; border-radius: 999px; background: var(--primario); color: var(--sobre-primario); font: inherit; font-size: 13px; cursor: pointer; }
+.rico-buscar span { font-size: 12.5px; color: var(--texto-2); }
+
+.rico-pie { margin: 10px 6px 0; font-size: 12px; color: var(--texto-2); text-align: right; }
+.rico-pie[hidden] { display: none; }
