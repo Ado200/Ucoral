@@ -693,8 +693,12 @@ try {
     await nuevoApunte(p, { titulo: "Para borrar", texto: "Algo" });
     await p.click("#edBorrar");
     await p.waitForSelector("#aviso:not([hidden])");
-    const aviso = await p.$eval("#aviso", a => { const r = a.getBoundingClientRect(); return { posicion: getComputedStyle(a).position, aLaVista: r.top >= 0 && r.bottom <= innerHeight }; });
-    await ok(aviso.posicion === "fixed" && aviso.aLaVista, "El aviso con «Deshacer» flota a la vista " + JSON.stringify(aviso), p);
+    const aviso = await p.$eval("#aviso", a => {
+      const r = a.getBoundingClientRect(), f = [...document.querySelectorAll(".fab")].find(b => b.getClientRects().length)?.getBoundingClientRect();
+      const tapado = !!f && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top;
+      return { posicion: getComputedStyle(a).position, aLaVista: r.top >= 0 && r.bottom <= innerHeight, tapado };
+    });
+    await ok(aviso.posicion === "fixed" && aviso.aLaVista && !aviso.tapado, "El aviso con «Deshacer» flota a la vista, sin que lo tape el + " + JSON.stringify(aviso), p);
 
     // Subrayar PDF: el lector se carga, muestra el texto de la página y guarda lo subrayado en la nota
     const hoja = await navegador.newPage();

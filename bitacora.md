@@ -5,7 +5,8 @@
 - Sin conexión: la caché de `sw.js` no tenía el editor con formato, el lector de horario, la voz ni la página de notas compartidas, así que esas partes fallaban sin internet. Ahora todo lo que carga la app está guardado, y abrir una nota compartida ya no reemplaza la app guardada por la página de solo lectura.
 - Seguridad: el formato guardado de una nota (por ejemplo, una copia de seguridad cargada) podía traer código que se ejecutaba al abrirla. Ahora el editor limpia el HTML y solo deja el formato.
 - Subrayar PDF no funcionaba: el lector se pedía a una dirección que ya no existe. Ahora viene incluido en `js/vendor/pdfjs/` y funciona sin internet. Además, tocar «Subrayar selección» ya no borra lo que habías seleccionado.
-- El aviso de abajo («Se movió a la papelera · Deshacer») salía al final de la página en vez de flotar, y en modo claro tenía el texto casi invisible.
+- El aviso de abajo («Se movió a la papelera · Deshacer») salía al final de la página en vez de flotar, y en modo claro tenía el texto casi invisible. En el celular ahora va por encima del botón +.
+- En el celular, la fila de filtros se abría y cerraba sola al llegar al final de la lista.
 - El panel «Hoy» tenía texto ilegible en algunos colores; la fecha salía con otra letra; los chips de filtros se asomaban detrás de «Papelera» en el celular; las etiquetas salían cortadas en el riel cerrado de la computadora.
 - La barra del editor con formato solo se veía bien en modo oscuro y en el celular se aplastaba a 10 px; ahora sigue el tema y cabe en una fila que se desliza.
 - Las ventanas de PDF, enlazar y repasar no tenían margen interior.

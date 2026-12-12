@@ -56,6 +56,9 @@
   }
   .fab { width: 60px; height: 60px; }
   .menu-nuevo { min-width: 248px; }
+
+  /* El aviso de abajo va por encima del + (antes el botón lo tapaba) */
+  .aviso { bottom: calc(env(safe-area-inset-bottom, 0px) + 128px); }
 }
 
 /* Notas sin título: sin hueco vacío bajo la etiqueta (el botón de abrir sigue cubriendo la tarjeta) */
