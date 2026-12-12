@@ -12,7 +12,8 @@ const RESULTADOS = join(RAIZ, "pruebas", "resultados");
 const CAPTURAS = process.env.CAPTURAS || "";
 const BASE = "/Ucoral/";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json", ".md": "text/plain; charset=utf-8" };
+  ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json", ".md": "text/plain; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2" };
 
 let enLinea = true;
 const servidor = http.createServer(async (req, res) => {
@@ -100,7 +101,8 @@ async function abrir({ ancho = 390, alto = 844, oscuro = false, nube = false, ho
   const ctx = await navegador.newContext({
     viewport: { width: ancho, height: alto }, isMobile: ancho < 700, hasTouch: ancho < 700,
     deviceScaleFactor: CAPTURAS ? 2 : 1, colorScheme: oscuro ? "dark" : "light", locale: "es-MX", acceptDownloads: true,
-    serviceWorkers: nube ? "block" : "allow", timezoneId: "America/Cancun", permissions: avisos ? ["notifications"] : []
+    serviceWorkers: nube ? "block" : "allow", timezoneId: "America/Cancun", permissions: avisos ? ["notifications"] : [],
+    reducedMotion: "reduce"   // sin desplazamiento suave ni animaciones: los clics no esperan a que algo deje de moverse
   });
   if (hora) await ctx.clock.setFixedTime(hora);
   if (nube) await conectarGoogleFalso(ctx);
@@ -112,7 +114,32 @@ async function abrir({ ancho = 390, alto = 844, oscuro = false, nube = false, ho
   await pagina.waitForFunction(() => document.documentElement.dataset.listo === "1");
   return { ctx, pagina, errores };
 }
+const width4 = p => p.viewportSize().width - 4;
 const tarjetas = p => p.$$eval(".tarjeta", ts => ts.map(t => t.querySelector("h3").textContent.trim()));
+
+// Cambia de vista como lo haría una persona: en el celular, Todo, Entregas, Horario y Diario están en la barra de abajo;
+// en la computadora, en el riel de la izquierda (se abre al pasar el cursor; luego se aparta el cursor para que se cierre).
+async function irA(p, vista) {
+  const pestana = { todo: "hoy", entregas: "entregas", horario: "horario", diario: "diario" }[vista];
+  if (pestana && await p.isVisible(`#barraInferior [data-ir="${pestana}"]`)) return p.click(`#barraInferior [data-ir="${pestana}"]`);
+  await tocarFiltro(p, `[data-vista="${vista}"]`);
+}
+// Toca algo de la fila de filtros (celular) o del riel (computadora), como alguien que la tiene a la vista:
+// en el celular, arriba de la página (la fila se esconde al bajar) y con la fila desplazada para que se vea.
+async function tocarFiltro(p, selector) {
+  const { width } = p.viewportSize();
+  if (width < 900) {
+    const [, css, texto = ""] = selector.match(/^(.*?)(?::has-text\("(.*)"\))?$/);
+    await p.evaluate(([css, texto]) => {
+      window.scrollTo(0, 0);
+      const f = document.getElementById("filtros"), b = [...f.querySelectorAll(css)].find(x => x.textContent.includes(texto));
+      f.classList.remove("oculto");
+      if (b) f.scrollLeft = Math.max(0, b.offsetLeft - f.clientWidth / 2);   // la Papelera queda fija a la derecha: no hay que buscarla
+    }, [css, texto]);
+  }
+  await p.click(`#filtros ${selector}`);
+  if (width >= 900) { await p.mouse.move(width - 4, 140); await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100); }
+}
 
 // Escribe un apunte completo desde el botón +
 async function nuevoApunte(p, { tipo = "apunte", titulo = "", texto = "", items = [], materia = "", etiquetas = [] }) {
@@ -132,7 +159,8 @@ async function nuevoApunte(p, { tipo = "apunte", titulo = "", texto = "", items 
 const cerrarEditor = async p => { await p.click("#edCerrar"); await p.waitForSelector("#editor", { state: "hidden" }); };
 
 async function crearMateria(p, nombre, color) {
-  await p.click('#filtros [data-accion="nueva-materia"], #lista [data-accion="nueva-materia"]');
+  if (await p.isVisible('#lista [data-accion="nueva-materia"]')) await p.click('#lista [data-accion="nueva-materia"]');
+  else await tocarFiltro(p, '[data-accion="nueva-materia"]');
   await p.fill("#dmNombre", nombre);
   if (color) await p.check(`#dmColores input[value="${color}"]`, { force: true });
   await p.click('#formMateria button[type="submit"]');
@@ -146,7 +174,7 @@ const MARTES = new Date("2026-12-08T10:15:00-05:00");
 const diaCampo = (dias, h = "23:59") => { const d = new Date(MARTES.getTime() - 5 * 3600000); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10) + "T" + h; };
 
 async function materiaConHorario(p, nombre, color, clases, profesor = "") {
-  await p.click('#filtros [data-accion="nueva-materia"]');
+  await tocarFiltro(p, '[data-accion="nueva-materia"]');
   await p.fill("#dmNombre", nombre);
   await p.check(`#dmColores input[value="${color}"]`, { force: true });
   if (profesor) await p.fill("#dmProfesor", profesor);
@@ -178,7 +206,7 @@ async function semestre(p) {
   await materiaConHorario(p, "Física", "sol", [{ dia: 2, inicio: "12:00", fin: "13:30", salon: "Lab 2" }, { dia: 3, inicio: "07:00", fin: "09:00", salon: "Lab 2" }]);
   await materiaConHorario(p, "Programación", "coral", [{ dia: 1, inicio: "11:00", fin: "13:00", salon: "Cómputo 3" }, { dia: 3, inicio: "11:00", fin: "13:00", salon: "Cómputo 3" }, { dia: 5, inicio: "08:00", fin: "10:00", salon: "Cómputo 3" }]);
   await materiaConHorario(p, "Inglés", "alga", [{ dia: 2, inicio: "15:00", fin: "16:00", salon: "B-4" }, { dia: 4, inicio: "15:00", fin: "16:00", salon: "B-4" }]);
-  await p.click('#filtros [data-vista="todo"]');
+  await irA(p, "todo");
   await nuevaEntrega(p, { titulo: "Tarea 4: derivadas", fecha: diaCampo(1), materia: "Cálculo diferencial", texto: "Ejercicios 1 al 20 de la página 134. Subir a la plataforma en PDF." });
   await cerrarEditor(p);
   await nuevaEntrega(p, { titulo: "Reporte de laboratorio 3", fecha: diaCampo(-1, "18:00"), materia: "Física", clase: "practica" });
@@ -205,7 +233,7 @@ try {
     const chips = await p.$$eval("#filtros [data-materia]", bs => bs.map(b => b.textContent.trim()));
     await ok(chips.length === 2 && chips[0].startsWith("Cálculo") && chips[1].startsWith("Programación"), "Crea materias y las ordena por nombre " + JSON.stringify(chips), p);
     await ok(await p.$eval('#filtros [aria-current="true"]', b => b.textContent.trim().startsWith("Programación")), "Al crear una materia, la abre", p);
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
 
     // Apunte con materia y etiquetas
     await nuevoApunte(p, { titulo: "Límites laterales", texto: "Si el límite por la izquierda y por la derecha coinciden, el límite existe.\nRepasar ejemplos del cuaderno.", materia: "Cálculo diferencial", etiquetas: ["examen", "#Parcial 1"] });
@@ -269,19 +297,19 @@ try {
     await p.waitForTimeout(250);
 
     // Filtros
-    await p.click('#filtros [data-materia]:has-text("Cálculo")');
+    await tocarFiltro(p, '[data-materia]:has-text("Cálculo")');
     r = await tarjetas(p);
     await ok(r.length === 1 && r[0] === "Límites laterales", "Filtra por materia", p);
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     await p.click('.tarjeta .etiqueta:text("#examen")');
     r = await tarjetas(p);
     const filtro = await p.textContent("#filtroActivo");
     await ok(r.length === 1 && filtro.includes("#examen"), "Tocar una etiqueta filtra por ella", p);
     await p.click('#filtroActivo [data-quitar="etiqueta"]');
-    await p.click('#filtros [data-vista="pendientes"]');
+    await irA(p, "pendientes");
     r = await tarjetas(p);
     await ok(r.length === 1 && r[0] === "Entregas de la semana", "La vista «Pendientes» solo muestra listas", p);
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
 
     // Papelera con deshacer
     await p.click('.tarjeta-abrir:text("Entregas de la semana")');
@@ -293,7 +321,7 @@ try {
     await ok((await tarjetas(p)).includes("Entregas de la semana"), "«Deshacer» lo regresa", p);
     await p.click('.tarjeta-abrir:text("Entregas de la semana")');
     await p.click("#edBorrar");
-    await p.click('#filtros [data-vista="papelera"]');
+    await irA(p, "papelera");
     r = await tarjetas(p);
     await ok(r.length === 1 && r[0] === "Entregas de la semana", "La papelera muestra lo borrado", p);
     await p.click('[data-eliminar]');
@@ -302,7 +330,7 @@ try {
     await ok(/no se podrá recuperar/.test(conf), "Borrar para siempre pide confirmación", p);
     await p.click('#dlgConfirmar button[value="no"]');
     await p.click("[data-restaurar]");
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     await ok((await tarjetas(p)).includes("Entregas de la semana"), "Restaurar lo regresa a tus apuntes", p);
 
     // Se queda guardado al recargar
@@ -314,7 +342,7 @@ try {
     await ok(tarea === 2, "Los pendientes palomeados se quedan palomeados", p);
 
     // Borrar una materia no borra sus apuntes
-    await p.click('#filtros [data-materia]:has-text("Cálculo")');
+    await tocarFiltro(p, '[data-materia]:has-text("Cálculo")');
     await p.click('#lista .panel-materia [data-accion="editar-materia"]');
     await p.click("#dmBorrar");
     await p.waitForSelector("#dlgConfirmar[open]");
@@ -363,7 +391,7 @@ try {
     await crearMateria(p, "Cálculo diferencial", "mar");
     await crearMateria(p, "Programación", "coral");
     await crearMateria(p, "Inglés", "alga");
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     await nuevoApunte(p, { titulo: "Límites laterales", texto: "Si el límite por la izquierda y por la derecha coinciden, el límite existe.\nRepasar ejemplos del cuaderno.", materia: "Cálculo diferencial", etiquetas: ["examen"] });
     await p.click("#edFijar");
     await cerrarEditor(p);
@@ -379,7 +407,15 @@ try {
     await p.waitForTimeout(200);
     const lateral = await p.$eval("#filtros", f => getComputedStyle(f).flexDirection);
     await ok(lateral === "column", "En computadora, los filtros van a un costado (" + tema + ")", p);
-    await ok((await p.$$eval('#filtros [data-etiqueta]', es => es.filter(e => e.offsetParent).length)) === 2, "En computadora se ven las etiquetas a un costado (" + tema + ")", p);
+    const etiquetasVisibles = () => p.$$eval('#filtros [data-etiqueta]', es => es.filter(e => e.offsetParent).length);
+    await p.mouse.move(width4(p), 140);
+    await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100);
+    const cerrado = await etiquetasVisibles();
+    await p.hover('#filtros [data-vista="todo"]');
+    await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width > 200);
+    const abierto = await etiquetasVisibles();
+    await ok(cerrado === 0 && abierto === 2, "En computadora, las etiquetas se ven al abrir el riel y no se asoman cortadas con el riel cerrado (" + tema + ") " + JSON.stringify({ cerrado, abierto }), p);
+    await p.mouse.move(width4(p), 140);
     await captura(p, "compu-" + tema + "-1-lista");
     await p.click('.tarjeta-abrir:text("Clase 12: arreglos")');
     await captura(p, "compu-" + tema + "-2-editor");
@@ -394,7 +430,7 @@ try {
     const p = cel.pagina;
     await ok(await estadoNube(p) === "apagada" && (await p.textContent("#nubeTexto")) === "Sin cuenta", "Sin cuenta, la nube dice «Sin cuenta»", p);
     await crearMateria(p, "Cálculo diferencial", "mar");
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     await nuevoApunte(p, { titulo: "Límites laterales", texto: "Si los dos límites coinciden, el límite existe.", materia: "Cálculo diferencial", etiquetas: ["examen"] });
     await cerrarEditor(p);
     await nuevoApunte(p, { tipo: "pendientes", titulo: "Entregas", items: ["Tarea 3", "Leer capítulo 4"] });
@@ -468,10 +504,10 @@ try {
     // Borrar para siempre en la compu: no revive en el celular
     await q.click('.tarjeta-abrir:text("Entregas")');
     await q.click("#edBorrar");
-    await q.click('#filtros [data-vista="papelera"]');
+    await irA(q, "papelera");
     await q.click("[data-eliminar]");
     await q.click("#dcSi");
-    await q.click('#filtros [data-vista="todo"]');
+    await irA(q, "todo");
     await guardarAhora(q);
     await guardarAhora(p);
     r = await tarjetas(p);
@@ -547,7 +583,7 @@ try {
     await cerrarEditor(p);
 
     // Próximas
-    await p.click('#filtros [data-vista="entregas"]');
+    await irA(p, "entregas");
     const grupos = await p.$$eval("#lista > h2.seccion-titulo", hs => hs.map(h => h.firstChild.textContent.trim()));
     await ok(grupos.join() === "Vencidas,Mañana,Esta semana,Más adelante", "Entregas agrupadas por urgencia " + JSON.stringify(grupos), p);
     const vencida = await p.textContent('.tarjeta:has-text("Reporte") .limite');
@@ -560,7 +596,7 @@ try {
     await ok(!g2.includes("Vencidas") && await p.$eval("details.grupo-entregadas", d => d.textContent.includes("Reporte")), "«Ya la entregué» la pasa a «Entregadas»", p);
 
     // Horario en el celular: por día, empezando hoy
-    await p.click('#filtros [data-vista="horario"]');
+    await irA(p, "horario");
     const primerDia = await p.textContent(".horario-dia .seccion-titulo");
     const ahora = await p.textContent(".clase.ahora b");
     await ok(/Hoy · Martes/.test(primerDia) && ahora.startsWith("Cálculo"), "El horario empieza por hoy y marca la clase de ahora", p);
@@ -584,14 +620,14 @@ try {
     await ok(/Promedio 8\.4/.test(await p.textContent(".panel-materia")), "La materia muestra su promedio", p);
 
     // Archivar
-    await p.click('#filtros [data-materia]:has-text("Física")');
+    await tocarFiltro(p, '[data-materia]:has-text("Física")');
     await p.click('.panel-materia [data-accion="editar-materia"]');
     await p.check("#dmArchivada");
     await p.click('#formMateria button[type="submit"]');
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     const chips = await p.$$eval("#filtros [data-materia]", bs => bs.map(b => b.textContent));
     await ok(!chips.some(c => c.includes("Física")) && await p.$('#filtros [data-accion="ver-archivadas"]') && !(await tarjetas(p)).includes("Reporte de laboratorio 3"), "Archivar quita la materia y sus apuntes de la vista, sin borrarlos", p);
-    await p.click('#filtros [data-accion="ver-archivadas"]');
+    await tocarFiltro(p, '[data-accion="ver-archivadas"]');
     await ok(await p.$('#filtros [data-materia]:has-text("Física")') !== null, "…y aparece en «Archivadas»", p);
 
     // Recordatorio que suena
@@ -616,7 +652,7 @@ try {
     // Todo sigue al recargar
     await p.reload();
     await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
-    await p.click('#filtros [data-vista="entregas"]');
+    await irA(p, "entregas");
     await ok((await tarjetas(p)).length === 3 && await p.textContent('.tarjeta:has-text("Avance") .pildora.proceso') === "En proceso", "Entregas, avance y materias siguen al volver a abrir", p);
     await ok(!errores.length, "Sin errores en la Fase 3" + (errores.length ? ": " + errores.join(" | ") : ""), p);
     await ctx.close();
@@ -630,23 +666,83 @@ try {
     await nuevoApunte(p, { titulo: "Regla de la cadena", texto: "(f∘g)'(x) = f'(g(x)) · g'(x)", materia: "Cálculo diferencial", etiquetas: ["examen"] });
     await cerrarEditor(p);
     await captura(p, "compu-" + tema + "-f3-1-hoy");
-    await p.click('#filtros [data-vista="horario"]');
+    await irA(p, "horario");
     const cols = await p.$$eval(".horario-rejilla .col-dia h3", hs => hs.map(h => h.firstChild.textContent.trim()));
     await ok(cols.join() === "Lun,Mar,Mié,Jue,Vie", "En computadora, el horario es una cuadrícula de lunes a viernes (" + tema + ")", p);
     const caja = await p.$eval('.col-dia.es-hoy .clase:has-text("Cálculo")', b => ({ top: parseFloat(b.style.top), alto: b.getBoundingClientRect().height }));
     await ok(Math.round(caja.top) === Math.round(2 * 60 * 1.1) && caja.alto > 120, "Cada clase ocupa su hora en la cuadrícula " + JSON.stringify(caja), p);
     await ok(await p.$(".col-dia.es-hoy .ahora-linea") !== null, "Una línea marca la hora actual", p);
     await captura(p, "compu-" + tema + "-f3-2-horario");
-    await p.click('#filtros [data-vista="entregas"]');
+    await irA(p, "entregas");
     await captura(p, "compu-" + tema + "-f3-3-entregas");
     await p.click('.tarjeta:has-text("Tarea 4") .tarjeta-abrir');
     await captura(p, "compu-" + tema + "-f3-4-editor");
     await cerrarEditor(p);
-    await p.click('#filtros [data-materia]:has-text("Cálculo")');
+    await tocarFiltro(p, '[data-materia]:has-text("Cálculo")');
     await p.click('.panel-materia [data-accion="editar-materia"]');
     await captura(p, "compu-" + tema + "-f3-5-materia");
     await p.keyboard.press("Escape");
     await ok(!errores.length, "Sin errores en computadora (" + tema + ")" + (errores.length ? ": " + errores.join(" | ") : ""), p);
+    await ctx.close();
+  }
+
+  // ===== 7. Revisión: aviso a la vista, PDF, formato seguro y sin conexión =====
+  {
+    const { ctx, pagina: p, errores } = await abrir();
+    // El aviso con «Deshacer» flota sobre la pantalla (antes quedaba al final de la página, fuera de la vista)
+    await nuevoApunte(p, { titulo: "Para borrar", texto: "Algo" });
+    await p.click("#edBorrar");
+    await p.waitForSelector("#aviso:not([hidden])");
+    const aviso = await p.$eval("#aviso", a => { const r = a.getBoundingClientRect(); return { posicion: getComputedStyle(a).position, aLaVista: r.top >= 0 && r.bottom <= innerHeight }; });
+    await ok(aviso.posicion === "fixed" && aviso.aLaVista, "El aviso con «Deshacer» flota a la vista " + JSON.stringify(aviso), p);
+
+    // Subrayar PDF: el lector se carga, muestra el texto de la página y guarda lo subrayado en la nota
+    const hoja = await navegador.newPage();
+    await hoja.setContent("<p style='font: 22px sans-serif'>La derivada mide el cambio instantáneo de una función.</p>");
+    const pdf = await hoja.pdf({ format: "A6" });
+    await hoja.close();
+    await nuevoApunte(p, { titulo: "Lectura de cálculo", texto: "Notas de la lectura" });
+    await p.click("#edAnotarPdf");
+    await p.waitForSelector("#dlgPdf[open]");
+    await p.setInputFiles("#pdfArchivo", { name: "lectura.pdf", mimeType: "application/pdf", buffer: pdf });
+    await p.waitForSelector("#pdfTexto:not([hidden])", { timeout: 20000 });
+    await ok(/derivada mide el cambio instantáneo/.test(await p.textContent("#pdfTexto")), "«Subrayar PDF» abre el PDF y muestra su texto", p);
+    await p.evaluate(frase => {
+      const t = document.getElementById("pdfTexto").firstChild, i = t.nodeValue.indexOf(frase), r = document.createRange();
+      r.setStart(t, i); r.setEnd(t, i + frase.length);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    }, "cambio instantáneo");
+    await p.click("#pdfSubrayar");
+    await ok((await p.textContent("#pdfLista")).includes("cambio instantáneo"), "Lo subrayado del PDF se guarda en la nota", p);
+    await p.click("#dlgPdf [data-cerrar]");
+    await cerrarEditor(p);
+
+    // Formato seguro: una copia con HTML raro no ejecuta nada al abrir la nota, pero conserva la negrita
+    const ahora = Date.now();
+    const copiaRara = { app: "ucoral", version: 1, materias: [], notas: [{ id: "nota-rara", tipo: "apunte", titulo: "Copia rara", cuerpo: "Hola mundo", creada: ahora, editada: ahora,
+      formato: '<p onclick="window.__xss = 3">Hola <b>mundo</b><img src="x" onerror="window.__xss = 1"></p><script>window.__xss = 2<\/script>' }] };
+    await p.click("#btnAjustes");
+    await p.setInputFiles("#archivoImportar", { name: "copia.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(copiaRara)) });
+    await p.click('.tarjeta-abrir:text("Copia rara")');
+    await p.waitForTimeout(300);
+    const rico = await p.evaluate(() => ({ codigo: window.__xss || null, sobra: document.querySelectorAll(".rico img, .rico script, .rico [onclick]").length, negrita: !!document.querySelector(".rico b") }));
+    await ok(!rico.codigo && !rico.sobra && rico.negrita, "El formato guardado se limpia: queda la negrita, sin imágenes ni código " + JSON.stringify(rico), p);
+    await cerrarEditor(p);
+
+    // Ver una nota compartida (ver.html) no reemplaza a Ucoral en el modo sin conexión
+    await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {});
+    if (!(await p.evaluate(() => !!navigator.serviceWorker.controller))) { await p.reload(); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }); }
+    await p.goto(APP + "ver.html#nota.llave");
+    await p.waitForTimeout(300);
+    enLinea = false;
+    await ctx.setOffline(true);
+    await p.goto(APP + "?nuevo=nada");
+    await p.waitForFunction(() => document.documentElement.dataset.listo === "1", null, { timeout: 10000 }).catch(() => {});
+    await ok(await p.title() === "Ucoral · tus apuntes de la uni" && (await tarjetas(p)).includes("Lectura de cálculo"), "Sin internet abre Ucoral aunque lo último que viste fue una nota compartida", p);
+    await ctx.setOffline(false);
+    enLinea = true;
+
+    await ok(!errores.length, "Sin errores en la revisión" + (errores.length ? ": " + errores.join(" | ") : ""), p);
     await ctx.close();
   }
 
@@ -655,7 +751,7 @@ try {
     const { ctx, pagina: p } = await abrir({ oscuro: true });
     await crearMateria(p, "Cálculo diferencial", "mar");
     await crearMateria(p, "Programación", "coral");
-    await p.click('#filtros [data-vista="todo"]');
+    await irA(p, "todo");
     await nuevoApunte(p, { titulo: "Límites laterales", texto: "Si el límite por la izquierda y por la derecha coinciden, el límite existe.", materia: "Cálculo diferencial", etiquetas: ["examen"] });
     await p.click("#edFijar");
     await cerrarEditor(p);
@@ -676,7 +772,7 @@ try {
   }
 } catch (e) {
   fallos++;
-  console.log("✗ La prueba se detuvo: " + (e && e.message ? e.message.split("\n")[0] : e));
+  console.log("✗ La prueba se detuvo: " + (e && e.message ? e.message.split("\n").slice(0, process.env.DETALLE ? 30 : 1).join("\n") : e));
 } finally {
   await navegador.close();
   servidor.close();
