@@ -5,6 +5,28 @@
   if (!ta) return;
 
   const BLOQUE = /^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/;
+  // El formato guardado puede venir de una copia cargada o de otro aparato: solo se deja pasar lo que crea esta barra
+  // (sin scripts, imágenes, enlaces ni atributos raros). Se revisa en un documento aparte, que no carga ni ejecuta nada.
+  const PERMITIDAS = new Set(["P", "DIV", "BR", "H1", "H2", "H3", "BLOCKQUOTE", "UL", "OL", "LI", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "SUB", "SUP", "SPAN", "FONT", "HR"]);
+  const QUITAR = /^(SCRIPT|STYLE|IFRAME|FRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|TITLE|META|LINK|BASE|FORM|INPUT|TEXTAREA|SELECT|BUTTON|IMG|VIDEO|AUDIO|PICTURE|SOURCE|CANVAS)$/;
+  const ESTILOS = ["color", "background-color", "font-family", "font-size", "font-weight", "font-style", "text-decoration", "text-decoration-line", "text-align", "margin", "margin-left", "padding", "padding-left", "border"];
+  const limpiarHtml = html => {
+    const doc = new DOMParser().parseFromString(`<!doctype html><body>${html}`, "text/html");
+    const limpiar = nodo => {
+      for (const n of [...nodo.childNodes]) {
+        if (n.nodeType === 3) continue;
+        const nombre = n.nodeType === 1 ? n.nodeName.toUpperCase() : "";
+        if (!nombre || QUITAR.test(nombre)) { n.remove(); continue; }
+        limpiar(n);
+        if (!PERMITIDAS.has(nombre)) { n.replaceWith(...n.childNodes); continue; }
+        const estilos = ESTILOS.map(p => [p, n.style.getPropertyValue(p)]).filter(([, v]) => v && !/url\(|expression|javascript:/i.test(v));
+        for (const a of [...n.attributes]) if (!(nombre === "FONT" && ["face", "color", "size"].includes(a.name))) n.removeAttribute(a.name);
+        estilos.forEach(([p, v]) => n.style.setProperty(p, v));
+      }
+    };
+    limpiar(doc.body);
+    return doc.body.innerHTML;
+  };
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const textoDe = el => {
     let out = "";
@@ -27,6 +49,8 @@
 
   const barra = document.createElement("div");
   barra.className = "rico-barra";
+  barra.setAttribute("role", "toolbar");
+  barra.setAttribute("aria-label", "Formato del texto");
   barra.innerHTML = `
     <select data-s="estilo" aria-label="Estilo"><option value="p">Normal</option><option value="h1">Título 1</option><option value="h2">Título 2</option><option value="h3">Título 3</option><option value="blockquote">Cita</option></select>
     <select data-s="fuente" aria-label="Fuente"><option value="system-ui, sans-serif">Sans</option><option value="Georgia, serif">Serif</option><option value="ui-monospace, monospace">Mono</option></select>
@@ -56,6 +80,11 @@
     <button type="button" data-c="limpiar" title="Borrar formato">Tx</button>
     <button type="button" data-c="buscar" title="Buscar y reemplazar">Buscar</button>`;
 
+  // Lectores de pantalla: cada botón dice lo que hace («Negrita»), no la letra que muestra («N»)
+  barra.querySelectorAll("button[title]").forEach(b => b.setAttribute("aria-label", b.title));
+  barra.querySelectorAll('[data-c="bold"],[data-c="italic"],[data-c="underline"],[data-c="strikeThrough"]').forEach(b => b.setAttribute("aria-pressed", "false"));
+  barra.querySelector('[data-c="buscar"]').setAttribute("aria-expanded", "false");
+
   const buscar = document.createElement("div");
   buscar.className = "rico-buscar";
   buscar.hidden = true;
@@ -68,6 +97,7 @@
   let guardado = null, ultimo = ta.value;
 
   const contar = t => {
+    rico.classList.toggle("vacia", !t);   // muestra la pista («Escribe tu apunte…») mientras no hay nada
     const p = t.trim() ? t.trim().split(/\s+/).length : 0;
     pie.textContent = `${p} palabra${p === 1 ? "" : "s"} · ${t.length} caracteres`;
   };
@@ -104,7 +134,7 @@
     if (c === "fecha") return exec("insertText", new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
     if (c === "linea") return exec("insertHorizontalRule");
     if (c === "limpiar") return exec("removeFormat", null, () => document.execCommand("formatBlock", false, "p"));
-    if (c === "buscar") { buscar.hidden = !buscar.hidden; if (!buscar.hidden) buscar.querySelector("input").focus(); return; }
+    if (c === "buscar") { buscar.hidden = !buscar.hidden; b.setAttribute("aria-expanded", String(!buscar.hidden)); if (!buscar.hidden) buscar.querySelector("input").focus(); return; }
     exec(c);
   });
   barra.addEventListener("change", e => {
@@ -134,7 +164,8 @@
 
   document.addEventListener("selectionchange", () => {
     const s = getSelection();
-    if (s.rangeCount && rico.contains(s.anchorNode)) guardado = s.getRangeAt(0).cloneRange();
+    if (!s.rangeCount || !rico.contains(s.anchorNode)) return;   // solo importa lo que pasa dentro del editor
+    guardado = s.getRangeAt(0).cloneRange();
     barra.querySelectorAll('[data-c="bold"],[data-c="italic"],[data-c="underline"],[data-c="strikeThrough"]')
       .forEach(b => b.setAttribute("aria-pressed", String(document.queryCommandState(b.dataset.c))));
   });
@@ -151,9 +182,13 @@
       rico.hidden = barra.hidden = pie.hidden = oculto;
       if (oculto) buscar.hidden = true;
       ultimo = t;
+      rico.dataset.pista = ta.placeholder || "";
+      rico.setAttribute("aria-placeholder", ta.placeholder || "");
+      guardado = null;   // la selección de la nota anterior ya no sirve
+      const limpio = n.formato ? limpiarHtml(n.formato) : "";
       const d = document.createElement("div");
-      d.innerHTML = n.formato || "";
-      if (n.formato && textoDe(d) === t) rico.innerHTML = n.formato; else render(t);
+      d.innerHTML = limpio;
+      if (limpio && textoDe(d) === t) rico.innerHTML = limpio; else render(t);
       contar(t);
     },
     html(v) {
