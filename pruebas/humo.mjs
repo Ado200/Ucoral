@@ -640,13 +640,13 @@ try {
     await ok(/hoy, 10:30/.test(await p.textContent('.tarjeta:has-text("calculadora") .recordar-pie')), "La tarjeta muestra cuándo suena", p);
     await ctx.clock.setFixedTime(new Date(MARTES.getTime() + 20 * 60000));
     await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await p.waitForSelector("#aviso:not([hidden])");
+    await p.waitForFunction(() => /Recordatorio/.test(document.getElementById("avisoTexto").textContent) && !document.getElementById("aviso").hidden, null, { timeout: 5000 }).catch(() => {});
     await ok(/Recordatorio: Llevar calculadora/.test(await p.textContent("#avisoTexto")), "A su hora, el recordatorio aparece: " + await p.textContent("#avisoTexto"), p);
     await p.click("#avisoAccion");
     await ok(await p.inputValue("#edTexto") === "Llevar calculadora", "«Abrir» abre el apunte del recordatorio", p);
     await cerrarEditor(p);
     await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await p.waitForTimeout(150);
+    await p.waitForTimeout(800);
     await ok(await p.$eval("#aviso", a => a.hidden || !/calculadora/.test(a.textContent)), "No vuelve a sonar dos veces", p);
 
     // Todo sigue al recargar

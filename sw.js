@@ -1,7 +1,7 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet, o si la red tarda, usa la última guardada.
 // Al publicar cambios en los archivos de la app, sube el número de CACHE para que los teléfonos borren la copia vieja.
-const CACHE = "ucoral-v34";
+const CACHE = "ucoral-v35";
 const ARCHIVOS = [
   "./", "index.html", "ver.html", "manifest.webmanifest",
   // Estilos, en el mismo orden que en index.html
@@ -12,7 +12,7 @@ const ARCHIVOS = [
   // Código
   "js/app.js", "js/rico.js", "js/barra.js", "js/datos.js", "js/calculos.js", "js/horario-foto.js", "js/diario.js", "js/captura.js",
   "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js",
-  "js/recordatorios.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
+  "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
   // Fuente e íconos
   "fuentes/bricolage-latin.woff2", "fuentes/bricolage-latin-ext.woff2",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"
@@ -73,3 +73,59 @@ self.addEventListener("notificationclick", e => {
     return self.clients.openWindow(url);
   }));
 });
+
+// ---------- Avisos con Ucoral cerrada (push) ----------
+// Tu servidor solo manda un «despierta» a la hora de un aviso, sin texto. Aquí se busca en este aparato qué toca:
+// recordatorios.js deja en «ucoral-avisos» lo programado ya con su título y texto (mismo nombre y versión que js/avisos-db.js).
+const ADELANTO = 60000;   // el servidor revisa cada minuto: lo que toca en el próximo minuto también se avisa
+
+function baseAvisos() {
+  return new Promise((resolver, fallar) => {
+    const r = indexedDB.open("ucoral-avisos", 1);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains("avisados")) db.createObjectStore("avisados");
+      if (!db.objectStoreNames.contains("programados")) db.createObjectStore("programados", { keyPath: "id" });
+    };
+    r.onsuccess = () => resolver(r.result);
+    r.onerror = () => fallar(r.error);
+  });
+}
+const pedido = (req) => new Promise((resolver, fallar) => { req.onsuccess = () => resolver(req.result); req.onerror = () => fallar(req.error); });
+
+async function avisosQueTocan(ahora) {
+  const db = await baseAvisos();
+  try {
+    const t = db.transaction(["programados", "avisados"], "readwrite");
+    const programados = await pedido(t.objectStore("programados").getAll());
+    const avisados = t.objectStore("avisados");
+    const tocan = [];
+    for (const p of programados) {
+      if (p.t > ahora + ADELANTO || ahora - p.t > 864e5) continue;
+      if ((await pedido(avisados.get(p.id))) === p.t) continue;
+      avisados.put(p.t, p.id);
+      tocan.push(p);
+    }
+    await new Promise((ok, mal) => { t.oncomplete = ok; t.onerror = t.onabort = () => mal(t.error); });
+    return tocan;
+  } finally { db.close(); }
+}
+
+self.addEventListener("push", e => e.waitUntil((async () => {
+  const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const visible = ventanas.find(v => v.visibilityState === "visible");
+  // Con Ucoral a la vista, la app avisa sola (y así no suena dos veces)
+  if (visible) { visible.postMessage({ revisarAvisos: true }); return; }
+  let tocan = [];
+  try { tocan = await avisosQueTocan(Date.now()); } catch (err) { console.warn("Avisos:", err); }
+  for (const p of tocan.slice(0, 3)) {
+    await self.registration.showNotification(p.titulo, {
+      body: p.cuerpo, tag: "ucoral-" + p.id, data: { id: p.id }, timestamp: p.t, lang: "es-MX",
+      icon: "iconos/icono-192.png", badge: "iconos/icono-192.png", requireInteraction: true, renotify: true, vibrate: [200, 100, 200]
+    });
+  }
+  // Cada push debe mostrar algo: si no había nada nuevo (ya se avisó) y no queda ningún aviso a la vista, uno general
+  if (!tocan.length && !(await self.registration.getNotifications()).length) {
+    await self.registration.showNotification("Ucoral", { body: "Abre Ucoral para ver tus recordatorios.", tag: "ucoral-revisar", icon: "iconos/icono-192.png", badge: "iconos/icono-192.png" });
+  }
+})()));

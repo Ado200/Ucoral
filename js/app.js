@@ -1,7 +1,8 @@
 // Ucoral · la app: lista, filtros, búsqueda, editor, materias, papelera, ajustes y copia de seguridad.
 import { Almacen } from "./almacen.js";
 import { iniciarCuenta, cambio as cambioNube, cargarBajas, guardarBajas } from "./cuenta.js";
-import { iniciarRecordatorios, revisar as revisarRecordatorios, permiso as permisoAvisos, pedirPermiso as pedirPermisoAvisos, textoAviso } from "./recordatorios.js";
+import { iniciarRecordatorios, revisar as revisarRecordatorios, reprogramar as reprogramarRecordatorios, permiso as permisoAvisos, pedirPermiso as pedirPermisoAvisos, textoAviso, opcionesAviso } from "./recordatorios.js";
+import { pushPosible, pushConfigurado, pushActivo, activarPush, desactivarPush, horasCambiaron } from "./push.js";
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
@@ -13,9 +14,9 @@ import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
-import { iniciarAvisosNativos, avisarCambio } from "./nativo.js";
+import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.2.0";
+export const VERSION = "8.3.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -31,6 +32,8 @@ const estado = {
 };
 
 // ---------- Guardado ----------
+// Los recordatorios se vuelven a programar con cada cambio: en el teléfono (app de Android) y en la web
+const avisarCambio = () => { avisarCambioNativo(); reprogramarRecordatorios(); };
 const guardarNota = n => Almacen.guardar("notas", n).then(cambioNube).then(avisarCambio).catch(errorDeGuardado);
 const guardarMateria = m => Almacen.guardar("materias", m).then(cambioNube).catch(errorDeGuardado);
 
@@ -572,13 +575,18 @@ function pintarRecordarTexto() {
   if (n.antes !== null && n.antes !== undefined && !n.fecha) html = "Pon la fecha límite y te aviso.";
   else if (n.tipo === "entrega" && n.avance === "entregada" && (n.antes !== null || n.recordar)) html = "Ya la entregaste: no te aviso.";
   else if (t && t < Date.now()) html = "Esa hora ya pasó.";
-  else if (t && n.antes !== null) html = ("Te aviso " + fechaLimite(t) + ".").replace("..", ".");
-  if (t && t > Date.now() && permisoAvisos() === "default") html += ` <button type="button" class="boton-texto chico" data-activar-avisos>Activar avisos</button>`;
+  else if (t) html = ("Te aviso " + fechaLimite(t) + ".").replace("..", ".");
+  if (esNativa()) { /* en la app de Android los avisos los programa el teléfono */ }
+  else if (t && t > Date.now() && permisoAvisos() === "default") html += ` <button type="button" class="boton-texto chico" data-activar-avisos>Activar avisos</button>`;
   else if (t && t > Date.now() && permisoAvisos() === "denied") html += " Tu navegador tiene bloqueados los avisos: te lo diré aquí dentro.";
   caja.innerHTML = html;
 }
 
 async function activarAvisos() {
+  if (esNativa()) {
+    avisar(await pedirAvisosExactos() ? "Listo: los avisos llegarán a la hora exacta." : "Sin ese permiso, el teléfono puede retrasar algunos avisos unos minutos.");
+    return pintarAvisosAjustes();
+  }
   const r = await pedirPermisoAvisos();
   if (r === "granted") avisar("Listo: te aviso de tus recordatorios.");
   else if (r === "denied") avisar("Bloqueaste los avisos. Puedes activarlos en los permisos del sitio, en tu navegador.");
@@ -588,6 +596,17 @@ async function activarAvisos() {
 }
 
 function pintarAvisosAjustes() {
+  if (esNativa()) {
+    const exacto = avisosExactos();
+    $("ajAvisosTexto").textContent = exacto ? "Los avisos los programa tu teléfono: llegan a su hora aunque Ucoral esté cerrada."
+      : "Para que los avisos lleguen a la hora exacta, permite «Alarmas y recordatorios» para Ucoral.";
+    $("btnAvisos").hidden = exacto;
+    $("btnAvisos").lastChild.textContent = "Permitir alarmas y recordatorios";
+    $("btnProbarAviso").hidden = true;
+    $("ajPush").hidden = true;
+    $("ajAvisosNota").textContent = "Si un aviso no llega, revisa en los ajustes del teléfono que Ucoral tenga permiso de notificaciones y que el ahorro de batería no la detenga.";
+    return;
+  }
   const p = permisoAvisos();
   const textos = {
     granted: "Los avisos están activados en este aparato.",
@@ -598,6 +617,32 @@ function pintarAvisosAjustes() {
   $("ajAvisosTexto").textContent = textos[p];
   $("btnAvisos").hidden = p !== "default";
   $("btnProbarAviso").hidden = p !== "granted";
+  // Con la app cerrada: avisos push (si hay servidor) o la app de Android
+  const iphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+  $("ajPush").hidden = !pushPosible() || p === "denied";
+  $("ajPushActivo").checked = pushActivo();
+  $("ajAvisosNota").textContent = pushPosible()
+    ? "Ucoral te avisa a la hora exacta mientras está abierta. Con la casilla de arriba, también con la app cerrada."
+    : iphone && pushConfigurado()
+      ? "Ucoral te avisa a la hora exacta mientras está abierta. Para que te avise con la app cerrada, primero agrégala a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí."
+      : "Ucoral te avisa a la hora exacta mientras está abierta, aunque sea en otra pestaña. Si la cerraste, te muestro lo que te perdiste en cuanto la abras. Para que te avise con la app cerrada, usa la app de Android o configura tu servidor (instrucciones en el README).";
+}
+
+async function cambiarPush(activar) {
+  const casilla = $("ajPushActivo");
+  casilla.disabled = true;
+  try {
+    if (activar) { await activarPush(); avisar("Listo: te aviso aunque Ucoral esté cerrada."); }
+    else { await desactivarPush(); avisar("Ya no te aviso con Ucoral cerrada. Con la app abierta, sí."); }
+  } catch (e) {
+    const motivo = e && e.message;
+    avisar(motivo === "denied" ? "Bloqueaste los avisos. Actívalos en los permisos del sitio, en tu navegador."
+      : motivo === "servidor" ? "No pude hablar con tu servidor. Revisa la dirección en js/config.js y que el Worker esté publicado."
+      : "No pude activar los avisos con la app cerrada en este navegador.");
+    if (activar) await desactivarPush().catch(() => {});
+  }
+  casilla.disabled = false;
+  pintarAvisosAjustes();
 }
 
 function pintarFechaEditor() {
@@ -977,7 +1022,7 @@ function confirmar(titulo, texto, boton) {
 }
 
 let avisoTiempo = null;
-function avisar(texto, accion, alTocar) {
+function avisar(texto, accion, alTocar, duracion) {
   const caja = $("aviso"), b = $("avisoAccion");
   $("avisoTexto").textContent = texto;
   b.hidden = !accion;
@@ -985,7 +1030,7 @@ function avisar(texto, accion, alTocar) {
   b.onclick = alTocar ? () => { caja.hidden = true; alTocar(); } : null;
   caja.hidden = false;
   clearTimeout(avisoTiempo);
-  avisoTiempo = setTimeout(() => { caja.hidden = true; }, accion ? 6000 : 3500);
+  avisoTiempo = setTimeout(() => { caja.hidden = true; }, duracion || (accion ? 6000 : 3500));
 }
 
 // ---------- Ajustes, tema y copia de seguridad ----------
@@ -1267,9 +1312,10 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
   $("dlgAjustes").addEventListener("change", e => { if (e.target.name === "tema") aplicarTema(e.target.value); });
   $("btnExportar").addEventListener("click", exportar);
   $("btnAvisos").addEventListener("click", activarAvisos);
+  $("ajPushActivo").addEventListener("change", e => cambiarPush(e.target.checked));
   $("btnProbarAviso").addEventListener("click", async () => {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
-    const op = { body: "Así te llegarán tus recordatorios.", icon: "iconos/icono-192.png", tag: "ucoral-prueba" };
+    const op = { ...opcionesAviso("prueba", Date.now(), "Así te llegarán tus recordatorios."), requireInteraction: false };
     try { if (reg) await reg.showNotification("Ucoral", op); else new Notification("Ucoral", op); }
     catch (e) { avisar("No pude mostrar el aviso en este navegador."); }
   });
@@ -1388,9 +1434,10 @@ async function iniciar() {
   iniciarRecordatorios({ notas: () => estado.notas.filter(n => !esArchivada(n)), materias: () => estado.materias }, tocan => {
     const n = tocan[0];
     const { titulo } = textoAviso(n, estado.materias);
-    avisar(tocan.length === 1 ? "Recordatorio: " + titulo : `Tienes ${tocan.length} recordatorios. El primero: ${titulo}`, "Abrir", () => abrirPorId(n.id));
+    // Un recordatorio se queda a la vista más tiempo que los demás avisos
+    avisar(tocan.length === 1 ? "Recordatorio: " + titulo : `Tienes ${tocan.length} recordatorios. El primero: ${titulo}`, "Abrir", () => abrirPorId(n.id), 20000);
     pintar();
-  });
+  }, horasCambiaron);
   // El panel de «Hoy» y lo que se vence se actualizan solos
   setInterval(() => { if (!document.querySelector("dialog[open]") && document.visibilityState === "visible" && !$("lista").contains(document.activeElement)) pintar(); }, 60000);
   anchoCompu.addEventListener("change", () => { if (estado.vista === "horario") pintarLista(); });

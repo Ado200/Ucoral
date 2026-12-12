@@ -26,7 +26,7 @@ jobs:
       - name: Instalar Playwright
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps --only-shell chromium
+          npx playwright install --with-deps chromium
       - name: Revisar que el código no tenga errores de escritura
         run: for f in js/*.js sw.js servidor/*.js scripts/*.mjs pruebas/*.mjs; do node --check "$f"; done
       - name: Pruebas de juntar versiones, cifrar, entregas y horario
@@ -37,6 +37,8 @@ jobs:
         run: node pruebas/servidor.mjs
       - name: Prueba en el navegador
         run: node pruebas/humo.mjs
+      - name: Recordatorios a su hora y con la app cerrada
+        run: node pruebas/avisos.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

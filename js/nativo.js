@@ -5,7 +5,7 @@ import { textoAviso } from "./recordatorios.js";
 
 const plugin = () => window.Capacitor?.Plugins?.LocalNotifications;
 export const esNativa = () => !!window.Capacitor?.isNativePlatform?.();
-let getters = null, temporizador = null;
+let getters = null, temporizador = null, exacto = "granted";
 
 // Número estable para cada apunte (el sistema pide números de 32 bits)
 const idDe = texto => { let h = 7; for (const c of texto) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h & 0x7fffffff) || 1; };
@@ -24,7 +24,10 @@ export async function iniciarAvisosNativos(g) {
   try {
     const { display } = await LN.checkPermissions();
     if (display !== "granted") await LN.requestPermissions();
-    await LN.createChannel?.({ id: "recordatorios", name: "Recordatorios", description: "Entregas y recordatorios de Ucoral", importance: 4, visibility: 1 });
+    await LN.createChannel?.({ id: "recordatorios", name: "Recordatorios", description: "Entregas y recordatorios de Ucoral", importance: 4, visibility: 1, vibration: true });
+    // Android 12 o más nuevo: sin «Alarmas y recordatorios», el teléfono puede retrasar los avisos varios minutos
+    await revisarExacto();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarExacto().then(avisarCambio); });
     // Al tocar un aviso se abre la app en ese apunte (mismo camino que las notificaciones web)
     LN.addListener("localNotificationActionPerformed", e => {
       const id = e.notification?.extra?.id;
@@ -34,6 +37,20 @@ export async function iniciarAvisosNativos(g) {
     console.warn("Avisos del sistema:", e);
   }
   avisarCambio();
+}
+
+async function revisarExacto() {
+  try { exacto = (await plugin()?.checkExactNotificationSetting?.())?.exact_alarm || "granted"; } catch (e) { exacto = "granted"; }
+  return exacto;
+}
+
+// Para Ajustes: ¿los avisos llegan a la hora exacta? (en Android viejo y en la web, siempre «granted»)
+export const avisosExactos = () => exacto === "granted";
+// Abre la pantalla del teléfono para permitir «Alarmas y recordatorios»
+export async function pedirAvisosExactos() {
+  try { exacto = (await plugin()?.changeExactNotificationSetting?.())?.exact_alarm || exacto; } catch (e) { /* sin esa pantalla */ }
+  avisarCambio();
+  return exacto === "granted";
 }
 
 // Deja programado exactamente lo que toca: lo que ya no aplica se cancela y lo demás se reprograma

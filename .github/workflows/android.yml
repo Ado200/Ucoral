@@ -1,0 +1,94 @@
+name: App de Android
+
+# Arma Ucoral para Android (APK) con Capacitor. En la app los recordatorios los programa el teléfono,
+# así que suenan aunque Ucoral esté cerrada y sin servidor.
+# Cada vez que algo llega a main, el APK nuevo queda en Releases → «Ucoral para Android», listo para descargar desde el teléfono.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/android.yml"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "js/nativo.js"
+      - "scripts/**"
+
+permissions:
+  contents: write   # para publicar el APK en Releases
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar Capacitor
+        run: npm ci --no-audit --no-fund
+
+      # La llave para firmar va en el secreto ANDROID_FIRMA (ver README). Con ella, cada APK se instala encima del anterior.
+      - name: Llave para firmar
+        env:
+          ANDROID_FIRMA: ${{ secrets.ANDROID_FIRMA }}
+        run: |
+          if [ -n "$ANDROID_FIRMA" ]; then
+            echo "$ANDROID_FIRMA" | base64 -d > "$RUNNER_TEMP/ucoral.p12"
+            echo "UCORAL_FIRMA=$RUNNER_TEMP/ucoral.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin el secreto ANDROID_FIRMA cada APK sale con otra firma y, para actualizar, habría que desinstalar la app (y se borran sus apuntes). Ver README."
+          fi
+
+      - name: Crear el proyecto de Android
+        run: |
+          npm run preparar
+          npx cap add android
+          node scripts/ajustar-android.mjs
+
+      - name: Ícono de Ucoral
+        continue-on-error: true   # si falla, el APK sale con el ícono de Capacitor
+        run: |
+          mkdir -p assets
+          cp iconos/mascara-512.png assets/icon-only.png
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor "#f4ede1" --iconBackgroundColorDark "#041419" --splashBackgroundColor "#f4ede1" --splashBackgroundColorDark "#041419"
+
+      - name: Copiar la app al proyecto
+        run: npx cap sync android
+
+      - name: Armar el APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Nombre del archivo
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ucoral.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ucoral-android
+          path: Ucoral.apk
+
+      - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android Ucoral.apk --prerelease --target "$GITHUB_SHA" --title "Ucoral para Android" --notes "Ucoral para Android, armada sola desde main (${GITHUB_SHA::7}).
+
+          Para instalarla: abre esta página en tu teléfono, descarga Ucoral.apk y ábrelo. Android te pedirá permitir instalar apps de tu navegador.
+          La primera vez que abras Ucoral, permite las notificaciones y «Alarmas y recordatorios» para que los avisos lleguen a la hora exacta.
+          Tus apuntes de la versión web no pasan solos a la app: en la web usa Ajustes → Descargar copia y en la app, Cargar copia."
