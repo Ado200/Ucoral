@@ -49,28 +49,35 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 1. **Fase 1 · Base:** ✅
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
-4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes y «Hace un año». Falta el bloqueo con PIN.
-5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota y dictado por voz. Faltan las notas de voz, el escaneo con recorte automático y el texto desde foto (OCR).
+4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN.
+5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz y leer el horario desde una foto. Faltan las notas de voz y el escaneo con recorte automático.
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Faltan la huella o Face ID, el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
+### Lectura y estudio
+
+- **Editor con formato** (negritas, títulos, listas, colores, buscar y reemplazar). El texto simple se sigue guardando aparte, así que buscar, dictar y compartir funcionan igual.
+- **Subrayar PDF:** abres un PDF dentro de una nota, seleccionas una frase y queda guardada en la nota; con «Hacer tarjeta» la conviertes en tarjeta de repaso. Funciona sin internet (el lector de PDF viene incluido en `js/vendor/pdfjs/`).
+- **Leer en voz alta** con una voz que corre en tu aparato.
+
 ## Bitácora y capturas
 
-Cada versión y cada cambio de Ucoral se anotan en [docs/bitacora.md](docs/bitacora.md), desde el primer commit. Las capturas de `docs/capturas/` se generan con `npm install --no-save playwright && npx playwright install chromium && node pruebas/capturas.mjs`.
+Cada cambio importante de Ucoral se anota en [bitacora.md](bitacora.md). Para sacar capturas en celular y computadora, en claro y oscuro: `CAPTURAS=carpeta node pruebas/humo.mjs`.
 
 ## Versión para Android (Fase 7)
 
 La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambia: los recordatorios los programa el teléfono, así que suenan aunque Ucoral esté cerrada.
 
 1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos al proyecto de Android que está en `android/`.
-3. Abre la carpeta `android/` con Android Studio. Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
-4. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
-5. Sube el archivo `.aab` a Google Play Console. Antes de cada actualización sube `versionCode` en `android/app/build.gradle`.
+2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android` (la carpeta `android/` no está en el repositorio).
+3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
+4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
+5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
+6. Sube el archivo `.aab` a Google Play Console. Antes de cada actualización sube `versionCode` en `android/app/build.gradle`.
 
 Para probar los avisos: crea una entrega con fecha dentro de dos minutos, cierra Ucoral y espera. Si no suena, revisa que Ucoral tenga permiso de notificaciones en los ajustes del teléfono.
 
-Los textos de la ficha y los formularios de privacidad, con los pasos que hace el dueño de la cuenta, están en la carpeta `tienda/`.
+La política de privacidad para la ficha de Google Play está en [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Compartir por enlace (una sola vez)
 
@@ -96,26 +103,41 @@ Para que funcione «Entrar con Google» hace falta un **Client ID** de Google. *
 6. **Clients (Clientes) → Crear cliente:** tipo **Aplicación web**, nombre «Ucoral web». En **Orígenes de JavaScript autorizados** agrega `https://ado200.github.io` (y `http://localhost:8080` si pruebas en tu compu). No hace falta «URI de redireccionamiento».
 7. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`) y ponlo en `js/config.js`.
 
-
+## Cómo está hecha
 
 No necesita instalar nada para funcionar: es HTML, CSS y JavaScript (módulos), servidos tal cual por GitHub Pages.
 
 ```
 index.html               la página
-css/ucoral.css           estilos (arena, turquesa y coral; claro y oscuro)
+ver.html                 la página de solo lectura para las notas compartidas
+css/                     estilos (arena, turquesa y coral; claro y oscuro). Se cargan en el orden
+                         de index.html y cada archivo corrige al anterior: no uses @import
+css/fuentes.css          la letra Bricolage Grotesque, incluida en fuentes/ (funciona sin internet)
 js/app.js                pantalla: lista, filtros, editor, materias, papelera, ajustes
+js/rico.js               el editor con formato (limpia el HTML antes de mostrarlo)
+js/diario.js             el diario
+js/captura.js            fotos, dictado y compartir desde otras apps
+js/compartir.js          enlaces de solo lectura (cifrados) y PDF
+js/horario-foto.js       leer el horario desde una foto
+js/recordatorios.js      recordatorios
 js/datos.js              tipos de apunte, búsqueda, etiquetas y fechas (sin pantalla)
 js/almacen.js            guardado en el navegador (IndexedDB)
 js/cuenta.js             tu cuenta: entrar, frase secreta y sincronizar
 js/nube.js               Google: permiso y Drive (carpeta oculta de la app)
 js/cifrado.js            cifrar y descifrar con tu frase (AES-GCM)
 js/fusion.js             juntar lo de este aparato con lo de la nube
-js/config.js             el Client ID de Google (público)
+js/config.js             el Client ID de Google (público) y la dirección del servidor de enlaces
+js/vendor/               código de otros incluido tal cual (lector de PDF y voz)
+servidor/                el Worker de Cloudflare para compartir por enlace
+scripts/preparar-www.mjs copia la app a www/ para Android
 sw.js                    modo sin conexión
 manifest.webmanifest     para instalarla como app
 iconos/                  ícono: una «U» hecha de coral
 pruebas/humo.mjs         prueba en un navegador de verdad (con un Google y un Drive de mentira)
 pruebas/fusion.mjs       prueba de juntar versiones y cifrar
+pruebas/datos.mjs        prueba de entregas, fechas y horario
+pruebas/archivos.mjs     revisa que todo lo que carga la app esté en la caché de sw.js
+pruebas/servidor.mjs     prueba del Worker de compartir
 ```
 
 **Agregar un tipo de apunte nuevo:** súmalo en `TIPOS` (`js/datos.js`) y la app lo toma en cuenta.
@@ -125,10 +147,10 @@ pruebas/fusion.mjs       prueba de juntar versiones y cifrar
 ```
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
-node pruebas/fusion.mjs
-node pruebas/humo.mjs
+npm run test:rapidas     # las que no necesitan navegador (segundos)
+npm test                 # todas, con la del navegador
 ```
 
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
-**Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v1` → `ucoral-v2`) para que los teléfonos borren la copia vieja.
+**Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v34` → `ucoral-v35`) para que los teléfonos borren la copia vieja. Si agregas un archivo nuevo, súmalo a la lista `ARCHIVOS` de `sw.js`: `pruebas/archivos.mjs` avisa si se te olvida.

@@ -9,7 +9,7 @@
   "share_target": { "action": "./", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f6f1e7",
+  "background_color": "#f4ede1",
   "theme_color": "#0a7a74",
   "categories": ["education", "productivity"],
   "icons": [

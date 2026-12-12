@@ -271,8 +271,9 @@ p { text-wrap: pretty; }
 }
 .bi-badge { background: var(--acento); box-shadow: 0 0 0 2px var(--superficie), 0 0 12px -1px var(--acento); }
 
-/* Tarjetas: superficie cálida, profundidad en capas y brillo de borde */
-.tarjeta, .rapida, .entrega, .aviso {
+/* Tarjetas: superficie cálida, profundidad en capas y brillo de borde.
+   (El aviso de abajo no entra aquí: es una cápsula oscura que flota fija sobre la pantalla, ver ucoral.css) */
+.tarjeta, .rapida, .entrega {
   position: relative;
   background: linear-gradient(180deg, var(--superficie), color-mix(in srgb, var(--superficie) 93%, var(--superficie-2)));
   border: 1px solid var(--borde);
@@ -312,6 +313,11 @@ p { text-wrap: pretty; }
     linear-gradient(150deg, var(--primario), color-mix(in srgb, var(--primario) 55%, #5ac8fa));
   box-shadow: 0 30px 60px -28px var(--primario), inset 0 1px 0 rgb(255 255 255 / .35);
 }
+/* Todo lo de adentro se lee sobre el color de la tarjeta: ícono, etiqueta y renglones secundarios */
+.hoy-tarjeta > .ic { color: inherit; opacity: .9; }
+.hoy-tarjeta .hoy-etiqueta { align-self: flex-start; background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; }
+.hoy-tarjeta .hoy-texto > span:not(.hoy-etiqueta), .hoy-tarjeta .hoy-sig { color: inherit; opacity: .88; }
+.hoy-tarjeta .hoy-texto b .vencida { padding: 0 6px; border-radius: 6px; }
 
 /* Hojas y diálogos con entrada suave */
 dialog.caja, dialog.hoja {
@@ -375,11 +381,8 @@ dialog::backdrop {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primario) 25%, transparent);
 }
 
-/* Colores de materia: formas orgánicas con anillo */
-.color {
-  border-radius: 46% 54% 58% 42% / 52% 40% 60% 48%;
-  box-shadow: 0 0 0 3px var(--superficie), 0 0 0 4px var(--borde);
-}
+/* Colores de materia: la muestra de color tiene forma orgánica (la cápsula con el nombre ya trae su borde) */
+.color .punto { border-radius: 46% 54% 58% 42% / 52% 40% 60% 48%; }
 
 /* Búsqueda y campos con anillo de foco */
 .buscar {
@@ -520,7 +523,14 @@ dialog::backdrop {
 
 /* Cronómetro, racha y plantillas */
 .hoy-estudio { display: grid; gap: 4px; margin-top: 10px; }
+.hoy-estudio .hoy-etiqueta { justify-self: start; }
 .crono-fila { display: flex; gap: 8px; align-items: center; min-width: 0; }
+/* Celular: las dos listas comparten renglón y «Empezar» va debajo, a lo ancho (así no se cortan los nombres) */
+@media (max-width: 520px) {
+  .crono-fila { flex-wrap: wrap; }
+  .crono-fila select { flex: 1 1 140px; }
+  .crono-fila .boton { flex: 1 1 100%; }
+}
 .crono-fila select { flex: 1; min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 15px; }
 #edPlantilla[hidden] { display: none; }
 

@@ -15,7 +15,7 @@ import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio } from "./nativo.js";
 
-export const VERSION = "8.1.0";
+export const VERSION = "8.2.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -310,7 +310,7 @@ $("pdfLista").addEventListener("click", e => {
   if (q) { actual.subrayados = (actual.subrayados || []).filter(x => x.id !== q.dataset.subQuitar); cambio(); pintarSubrayados(); }
 });
 $("dlgPdf").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgPdf").close());
-$("dlgPdf").addEventListener("close", () => { pdfDoc = null; });
+$("dlgPdf").addEventListener("close", () => { if (pdfDoc) pdfDoc.destroy().catch(() => {}); pdfDoc = null; seleccionPdf = ""; });   // libera la memoria del PDF
 $("enBuscar").addEventListener("input", pintarEnlazarLista);
 $("enLista").addEventListener("click", e => { const b = e.target.closest("[data-enlazar]"); const n = b && estado.notas.find(x => x.id === b.dataset.enlazar); if (n) insertarEnlace(n); });
 $("dlgEnlazar").querySelector("[data-cerrar]").addEventListener("click", () => $("dlgEnlazar").close());
@@ -685,22 +685,18 @@ function abrirEnlazar() {
 }
 // ---------- Anotar PDFs: el PDF se lee aquí y no se sube a ningún lado; solo se guardan los subrayados ----------
 let pdfDoc = null, pdfPagina = 1, pdfLib = null;
-function cargarPdfJs() {
-  if (pdfLib) return Promise.resolve(pdfLib);
-  return new Promise((ok, fail) => {
-    const s = document.createElement("script");
-    s.src = new URL("./vendor/pdf.min.js", import.meta.url).href;
-    s.onload = () => {
-      pdfLib = window.pdfjsLib;
-      pdfLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.js", import.meta.url).href;
-      ok(pdfLib);
-    };
-    s.onerror = () => fail(new Error("No se pudo cargar el lector de PDF"));
-    document.head.append(s);
-  });
+// pdf.js vive en js/vendor/pdfjs/ y se descarga solo la primera vez que abres un PDF
+async function cargarPdfJs() {
+  if (!pdfLib) {
+    const lib = await import(new URL("./vendor/pdfjs/pdf.min.mjs", import.meta.url).href);
+    lib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
+    pdfLib = lib;
+  }
+  return pdfLib;
 }
 const textoNorm = s => String(s || "").replace(/\s+/g, " ").trim();
 async function mostrarPagina(n) {
+  seleccionPdf = "";
   pdfPagina = Math.min(Math.max(1, n), pdfDoc.numPages);
   const page = await pdfDoc.getPage(pdfPagina);
   const tc = await page.getTextContent();
@@ -716,18 +712,32 @@ async function mostrarPagina(n) {
 async function abrirPdf(archivo) {
   $("pdfAviso").textContent = "Abriendo el PDF…";
   const lib = await cargarPdfJs();
-  pdfDoc = await lib.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) }).promise;
+  // isEvalSupported: false → el PDF nunca puede hacer que se ejecute código (solo leemos su texto)
+  pdfDoc = await lib.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()), isEvalSupported: false }).promise;
   $("pdfNav").hidden = false;
   await mostrarPagina(1);
 }
+// Al tocar «Subrayar selección», el navegador puede borrar la selección antes de que llegue el toque
+// (pasa en la compu y en el celular): por eso se recuerda la última frase elegida dentro de la página.
+let seleccionPdf = "";
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection(), area = $("pdfTexto");
+  if (!sel || !sel.anchorNode || !area.contains(sel.anchorNode)) return;
+  seleccionPdf = textoNorm(sel.toString());   // vacía si tocaste el texto sin elegir nada
+});
+$("pdfSubrayar").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") e.preventDefault(); });   // el clic no quita la selección
+
 // Guarda la frase seleccionada con la oración completa donde aparece (para la tarjeta)
 function subrayarSeleccion() {
-  const sel = window.getSelection(), frase = textoNorm(sel ? sel.toString() : ""), area = $("pdfTexto");
-  if (!frase || !sel.anchorNode || !area.contains(sel.anchorNode)) return avisar("Selecciona una frase de la página.");
+  const sel = window.getSelection(), area = $("pdfTexto");
+  const enPagina = sel && sel.anchorNode && area.contains(sel.anchorNode) ? textoNorm(sel.toString()) : "";
+  const frase = enPagina || seleccionPdf;
+  if (!frase) return avisar("Selecciona una frase de la página.");
   const texto = area.textContent, ini = texto.indexOf(frase);
   const r = ini >= 0 ? oracionAlrededor(texto, ini, ini + frase.length) : null;
   actual.subrayados = [...(actual.subrayados || []), { id: nuevoId(), texto: frase, oracion: r ? r.oracion : frase, pagina: pdfPagina, creada: Date.now(), tarjeta: false }].slice(-200);
-  sel.removeAllRanges();
+  seleccionPdf = "";
+  if (sel) sel.removeAllRanges();
   cambio();
   pintarSubrayados();
 }

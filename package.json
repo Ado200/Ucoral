@@ -2,9 +2,10 @@
   "name": "ucoral",
   "version": "1.0.0",
   "description": "Ucoral: apuntes de la uni (app Android con Capacitor)",
-  "main": "sw.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run test:rapidas && node pruebas/humo.mjs",
+    "test:rapidas": "node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs && node pruebas/archivos.mjs && node pruebas/servidor.mjs",
     "preparar": "node scripts/preparar-www.mjs",
     "sincronizar": "npm run preparar && npx cap sync android",
     "abrir": "npx cap open android"
@@ -20,7 +21,7 @@
     "url": "https://github.com/Ado200/Ucoral/issues"
   },
   "homepage": "https://github.com/Ado200/Ucoral#readme",
-  "private": "true",
+  "private": true,
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",

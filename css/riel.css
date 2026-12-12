@@ -30,6 +30,8 @@
   .filtros .chip .cuenta,
   .filtros .chip .pista-materia { display: none; }
   .filtros .chip .punto { margin: 0 9px; }
+  /* Las etiquetas no tienen ícono: con el riel cerrado no se muestran (antes se veían cortadas y bajo la Papelera) */
+  .filtros:not(:hover):not(:has(:focus-visible)) .solo-compu { display: none !important; }
 
   /* Pista de materias: se ajusta dentro de su fila y no se sale */
   .filtros .chip[data-accion="nueva-materia"] { flex-wrap: wrap; }

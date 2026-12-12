@@ -28,9 +28,13 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
       - name: Revisar que el código no tenga errores de escritura
-        run: for f in js/*.js sw.js; do node --check "$f"; done
+        run: for f in js/*.js sw.js servidor/*.js scripts/*.mjs pruebas/*.mjs; do node --check "$f"; done
       - name: Pruebas de juntar versiones, cifrar, entregas y horario
         run: node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs
+      - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
+        run: node pruebas/archivos.mjs
+      - name: Prueba del servidor de enlaces para compartir
+        run: node pruebas/servidor.mjs
       - name: Prueba en el navegador
         run: node pruebas/humo.mjs
       - name: Guardar capturas si algo falló

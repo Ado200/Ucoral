@@ -1,24 +1,22 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ucoral · tus apuntes de la uni</title>
   <meta name="description" content="Apuntes, pendientes e ideas de la uni en un solo lugar. Funciona sin conexión y se instala como app.">
-  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#041419">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4ede1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#041419" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="iconos/ucoral.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="iconos/apple-180.png">
+  <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/ucoral.css">
   <link rel="stylesheet" href="css/diario.css">
+  <link rel="stylesheet" href="css/renovacion.css">
   <link rel="stylesheet" href="css/captura.css">
   <link rel="stylesheet" href="css/compartir.css">
   <link rel="stylesheet" href="css/barra.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/rediseno.css">
   <link rel="stylesheet" href="css/pulido.css">
   <link rel="stylesheet" href="css/alma.css">
@@ -549,13 +547,16 @@ if (matchMedia("(max-width: 899px)").matches) {
   const nav = document.getElementById("filtros");
   const movil = matchMedia("(max-width: 899px)");
   if (!nav) return;
-  let previo = scrollY;
+  let previo = scrollY, quieto = 0;
   addEventListener("scroll", () => {
     const y = scrollY;
     const d = y - previo;
     previo = y;
     if (!movil.matches || y < 120) { nav.classList.remove("oculto"); return; }
-    if (Math.abs(d) > 6) nav.classList.toggle("oculto", d > 0);
+    // Al abrirse o cerrarse, la fila cambia el alto de la página y el navegador mueve el scroll solo.
+    // Ese movimiento no cuenta: sin esta pausa, cerca del final la fila se abría y cerraba sola.
+    if (performance.now() < quieto || Math.abs(d) <= 6) return;
+    if (nav.classList.contains("oculto") !== d > 0) { nav.classList.toggle("oculto", d > 0); quieto = performance.now() + 500; }
   }, { passive: true });
 })();
 </script>

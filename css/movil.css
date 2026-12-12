@@ -29,6 +29,8 @@
     background: var(--superficie);
     box-shadow: -12px 0 12px -8px var(--superficie);
   }
+  /* …y lo que pasa por debajo tampoco se asoma a su derecha (el margen derecho de la fila, 14 px, se recorta) */
+  .filtros { clip-path: inset(-24px 14px -24px 0); }
 
   /* Barra inferior: cuatro pestañas y, en el centro, el espacio del botón de crear (.bi-hueco) */
   .barra-inferior {
@@ -54,6 +56,9 @@
   }
   .fab { width: 60px; height: 60px; }
   .menu-nuevo { min-width: 248px; }
+
+  /* El aviso de abajo va por encima del + (antes el botón lo tapaba) */
+  .aviso { bottom: calc(env(safe-area-inset-bottom, 0px) + 128px); }
 }
 
 /* Notas sin título: sin hueco vacío bajo la etiqueta (el botón de abrir sigue cubriendo la tarjeta) */
