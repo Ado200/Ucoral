@@ -1,5 +1,14 @@
 # Bitácora de Ucoral
 
+## 2026-12-12 · Notas de voz con cada renglón enlazado al audio (versión 8.4.0)
+- **Grabar mientras escribes:** «Grabar voz» en el editor, o «Nota de voz» en el botón +, que abre un apunte ya grabando. Una píldora abajo dice cuánto llevas y el punto rojo late con tu voz, para saber que el micrófono sí oye.
+- **Cada renglón enlazado a su momento:** el renglón que escribes mientras grabas guarda el segundo en que lo empezaste. Después, el ▶ a su lado lo reproduce desde 2 s antes y, mientras suena, se ilumina el renglón de ese momento. Si corriges un renglón, sigue enlazado. La lista «N renglones enlazados» de cada grabación sirve también con teclado y lector de pantalla.
+- **El audio se queda en tu aparato** (`js/audio-db.js`, aparte de los apuntes para que guardar siga siendo instantáneo). A la nube solo sube la lista y los momentos. Va dentro de «Descargar copia» y regresa con «Cargar copia». Se borra con «Quitar» o al borrar el apunte para siempre (también si lo borraste en otro aparato).
+- Se guarda lo grabado cada 20 s y al cambiar de app, por si el teléfono cierra Ucoral. Velocidad de 0,75× a 2× y «Descargar» en WebM (Chrome, Android) o M4A (iPhone).
+- La app de Android pide el micrófono (`RECORD_AUDIO`) la primera vez que grabas (`scripts/ajustar-android.mjs`).
+- **Arreglado:** en un apunte largo, el texto se salía de su caja en el celular y la cuenta de palabras y los botones quedaban encima del texto (`css/rico.css`).
+- Pruebas: `pruebas/grabadora.mjs` (28 comprobaciones con un micrófono de mentira) y 11 más en `pruebas/datos.mjs`.
+
 ## 2026-12-12 · Recordatorios que sí avisan (versión 8.3.0)
 - **A la hora exacta:** con Ucoral abierta, el aviso suena en el minuto exacto (antes revisaba cada 20 segundos y, en el celular, al cambiar de app el navegador lo congelaba). Ahora también revisa al volver a la app, al recuperar la conexión y aunque el editor siga abierto.
 - **No se pierde:** el aviso del sistema se queda a la vista hasta que lo cierras (en computadora) y el aviso dentro de la app dura 20 s.

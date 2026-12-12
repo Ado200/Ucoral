@@ -2,10 +2,14 @@
    Usa los colores del tema, así se ve bien en claro y en oscuro. En el celular la barra es una sola fila que se desliza. */
 #edTexto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 
-.rico { position: relative; min-height: 40vh; outline: none; overflow-wrap: anywhere; line-height: 1.6; color: var(--texto); }
+/* flex: 1 0 auto — crece con el texto: con «flex: 1» (de .ed-texto) un apunte largo se salía de su caja en el celular
+   y la cuenta de palabras y los botones quedaban encima del texto */
+.rico { position: relative; flex: 1 0 auto; min-height: 40vh; outline: none; overflow-wrap: anywhere; line-height: 1.6; color: var(--texto); }
 /* Pista mientras la nota está vacía (la del campo de texto original, que queda oculto) */
 .rico.vacia::before { content: attr(data-pista); position: absolute; top: 0; left: 0; color: var(--texto-2); opacity: .75; pointer-events: none; }
 .rico p { margin: 0 0 .4em; }
+/* Con notas de voz: lugar a la izquierda para el punto de cada renglón enlazado (js/grabadora.js) */
+.rico.con-audio { padding-left: 32px; }
 .rico h1 { font-size: 1.7em; line-height: 1.2; margin: .7em 0 .3em; font-weight: 700; }
 .rico h2 { font-size: 1.35em; line-height: 1.25; margin: .6em 0 .25em; font-weight: 650; }
 .rico h3 { font-size: 1.15em; margin: .5em 0 .2em; font-weight: 600; }
