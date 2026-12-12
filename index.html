@@ -50,6 +50,7 @@
       <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></symbol>
       <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
       <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
       <symbol id="i-apunte" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
       <symbol id="i-pendientes" viewBox="0 0 24 24"><path d="M3.5 6.5l2 2 3.5-3.5M3.5 13.5l2 2 3.5-3.5M13 7h8M13 14h8M13 20h8"/></symbol>
       <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.4.8 2.4h6c0-1 .3-1.8.9-2.4A6 6 0 0 0 12 3z"/></symbol>
@@ -112,6 +113,7 @@
       <button type="button" role="menuitem" data-nuevo="apunte"><svg class="ic" aria-hidden="true"><use href="#i-apunte"/></svg>Nuevo apunte</button>
       <button type="button" role="menuitem" data-nuevo="pendientes"><svg class="ic" aria-hidden="true"><use href="#i-pendientes"/></svg>Nuevo pendiente</button>
       <button type="button" role="menuitem" data-nuevo="idea"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg>Nueva idea</button>
+      <button type="button" role="menuitem" data-nuevo="voz"><svg class="ic" aria-hidden="true"><use href="#i-micro"/></svg>Nota de voz</button>
     </div>
     <button id="fab" class="fab" type="button" aria-label="Crear" aria-haspopup="menu" aria-expanded="false" aria-controls="menuNuevo"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button>
   </div>
@@ -173,10 +175,21 @@
         <span id="edRecordarTexto" class="ed-recordar-texto"></span>
       </div>
       <textarea id="edTexto" class="ed-texto" aria-label="Texto"></textarea>
+      <div id="edGrabando" class="ed-grabando" hidden>
+        <span class="ed-grabando-punto" aria-hidden="true"></span>
+        <span class="ed-grabando-texto"><b id="edGrabandoTiempo">0:00</b> Grabando. Lo que escribas queda enlazado a este momento.</span>
+        <button id="edGrabandoParar" class="boton" type="button">Detener</button>
+      </div>
+      <div id="edSonando" class="ed-grabando ed-sonando" hidden>
+        <button id="edSonandoPlay" class="ed-audio-play" type="button" aria-pressed="true" aria-label="Pausar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path class="ic-play" d="M8 5.5v13l11-6.5z"/><path class="ic-pausa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        <span class="ed-grabando-texto"><b id="edSonandoTiempo">0:00</b> <span id="edSonandoNombre"></span></span>
+        <button id="edSonandoCerrar" class="ed-audio-boton" type="button" aria-label="Cerrar el reproductor">Cerrar</button>
+      </div>
       <div id="edEnlaces" class="ed-enlaces" hidden></div>
       <div class="ed-captura">
         <button id="edFoto" class="boton suave" type="button">Agregar foto</button>
         <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
+        <button id="edGrabar" class="boton suave" type="button" aria-pressed="false">Grabar voz</button>
         <button id="edTarjeta" class="boton suave" type="button">Tarjeta de repaso</button>
         <button id="edEnlazar" class="boton suave" type="button">Enlazar nota</button>
         <button id="edAnotarPdf" class="boton suave" type="button">Subrayar PDF</button>
@@ -185,6 +198,7 @@
         <input id="edArchivoFoto" type="file" accept="image/*" capture="environment" multiple hidden>
       </div>
       <div id="edFotos" class="ed-fotos" hidden></div>
+      <section id="edAudios" class="ed-audios" aria-label="Grabaciones de voz" hidden></section>
       <div id="edEnlace" class="ed-enlace" hidden></div>
       <ul id="edItems" class="ed-items" aria-label="Pendientes"></ul>
       <button id="edAgregarItem" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg>Agregar pendiente</button>

@@ -1,7 +1,7 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet, o si la red tarda, usa la última guardada.
 // Al publicar cambios en los archivos de la app, sube el número de CACHE para que los teléfonos borren la copia vieja.
-const CACHE = "ucoral-v35";
+const CACHE = "ucoral-v36";
 const ARCHIVOS = [
   "./", "index.html", "ver.html", "manifest.webmanifest",
   // Estilos, en el mismo orden que en index.html
@@ -12,7 +12,7 @@ const ARCHIVOS = [
   // Código
   "js/app.js", "js/rico.js", "js/barra.js", "js/datos.js", "js/calculos.js", "js/horario-foto.js", "js/diario.js", "js/captura.js",
   "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js",
-  "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
+  "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/grabadora.js", "js/audio-db.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
   // Fuente e íconos
   "fuentes/bricolage-latin.woff2", "fuentes/bricolage-latin-ext.woff2",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"

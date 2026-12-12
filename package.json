@@ -4,7 +4,7 @@
   "description": "Ucoral: apuntes de la uni (app Android con Capacitor)",
   "type": "module",
   "scripts": {
-    "test": "npm run test:rapidas && node pruebas/humo.mjs && node pruebas/avisos.mjs",
+    "test": "npm run test:rapidas && node pruebas/humo.mjs && node pruebas/avisos.mjs && node pruebas/grabadora.mjs",
     "test:rapidas": "node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs && node pruebas/archivos.mjs && node pruebas/servidor.mjs",
     "preparar": "node scripts/preparar-www.mjs",
     "sincronizar": "npm run preparar && npx cap sync android",

@@ -29,9 +29,10 @@ Solo si tocas **«Compartir»** en una nota:
 - Lo que se guarda en el servidor de Cloudflare es el texto cifrado, sin llave. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace.
 - Quien tiene el enlace puede leer la nota, pero no cambiarla. Puedes **actualizar** la copia o **quitar el enlace**: al quitarlo, el texto cifrado se borra del servidor.
 
-## Dictado y fotos
+## Dictado, fotos y notas de voz
 
-- El **dictado** usa el servicio de reconocimiento de voz de tu navegador o de tu teléfono. En Android, ese servicio lo procesa Google. Ucoral no guarda audio.
+- El **dictado** usa el servicio de reconocimiento de voz de tu navegador o de tu teléfono. En Android, ese servicio lo procesa Google. El dictado no guarda audio.
+- Las **notas de voz** se graban y se guardan solo en tu aparato. El audio no sale de él: aunque tengas cuenta, a tu Drive solo viaja la lista de grabaciones (cuánto duran y qué renglones están enlazados), cifrada como el resto. El audio sí va dentro de «Descargar copia». Se borra al tocar «Quitar» o al borrar para siempre el apunte.
 - Las **fotos** se quedan dentro de la nota, comprimidas en tu aparato. Si tienes cuenta, viajan con ella, cifradas.
 
 ## Lo que no hacemos
@@ -49,7 +50,7 @@ Solo si tocas **«Compartir»** en una nota:
 
 ## Copias de seguridad
 
-«Descargar copia» (en Ajustes) crea un archivo **sin cifrar** en tu aparato. Ese archivo es tuyo: cuídalo.
+«Descargar copia» (en Ajustes) crea un archivo **sin cifrar** en tu aparato, con tus notas de voz incluidas. Ese archivo es tuyo: cuídalo.
 
 ## Cómo borrar tus datos
 

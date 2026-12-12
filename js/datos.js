@@ -194,14 +194,29 @@ export function normalizar(n) {
   r.antes = numero(r.antes);
   if (!CLASES_ENTREGA[r.clase]) r.clase = "tarea";
   if (!AVANCES[r.avance]) r.avance = "pendiente";
+  if ("audios" in r) r.audios = limpiarAudios(r.audios);
   return r;
+}
+
+// Notas de voz del apunte: el audio vive aparte (js/audio-db.js); aquí solo su lista y los renglones enlazados
+export function limpiarAudios(xs) {
+  return (Array.isArray(xs) ? xs : []).filter(a => a && a.id).map(a => ({
+    id: String(a.id).slice(0, 80),
+    creada: Number(a.creada) || 0,
+    dur: Math.max(0, Number(a.dur) || 0),
+    tipo: String(a.tipo || "audio/webm").slice(0, 60),
+    marcas: (Array.isArray(a.marcas) ? a.marcas : [])
+      .filter(m => m && m.t !== null && m.t !== "" && isFinite(Number(m.t)) && String(m.texto || "").trim())
+      .map(m => ({ t: Math.max(0, Number(m.t)), texto: String(m.texto).trim().slice(0, 200) }))
+      .sort((x, y) => x.t - y.t)
+  }));
 }
 
 export function limpiarEtiqueta(t) {
   return String(t || "").trim().replace(/^#+/, "").replace(/\s+/g, "-").replace(/[,]/g, "").toLowerCase().slice(0, 30);
 }
 
-export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha && !(n.fotos || []).length;
+export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha && !(n.fotos || []).length && !(n.audios || []).length;
 
 export function textoDe(n, materias) {
   const m = materias.get(n.materia);

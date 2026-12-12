@@ -13,10 +13,11 @@ import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
+import { iniciarGrabadora, pintarAudios, grabarEn, formatoTiempo, grabacionesParaCopia, restaurarGrabaciones, limpiarGrabacionesSueltas } from "./grabadora.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.3.0";
+export const VERSION = "8.4.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -45,6 +46,7 @@ async function borrarDeVerdad(almacen, ids) {
   ids.forEach(id => { estado.bajas[id] = ahora; });
   await Almacen.borrarVarias(almacen, ids).catch(errorDeGuardado);
   await guardarBajas(estado.bajas).catch(errorDeGuardado);
+  if (almacen === "notas") limpiarGrabacionesSueltas(estado.notas);   // sus notas de voz también se van
   cambioNube();
 }
 function errorDeGuardado(e) {
@@ -166,7 +168,7 @@ function tarjeta(n) {
     : `<h3><button type="button" class="tarjeta-abrir" data-abrir="${n.id}">${titulo ? resaltar(titulo, q) : `<span class="sr">Abrir idea</span>`}</button></h3>`;
   const pie = papelera
     ? `<div class="tarjeta-pie">En la papelera desde ${fechaCorta(n.borrada)}</div><div class="tarjeta-acciones"><button type="button" class="boton suave" data-restaurar="${n.id}">${icono("i-restaurar")}Restaurar</button><button type="button" class="boton peligro-suave" data-eliminar="${n.id}">Borrar para siempre</button></div>`
-    : `<div class="tarjeta-pie">${pieRecordar(n)}<span>${fechaCorta(n.editada)}</span></div>`;
+    : `<div class="tarjeta-pie">${pieRecordar(n)}${pieAudio(n)}<span>${fechaCorta(n.editada)}</span></div>`;
   return `<article class="tarjeta ${n.tipo}${n.tipo === "entrega" ? " " + grupoEntrega(n) : ""}" data-id="${n.id}" style="${m ? `--c:var(--m-${m.color})` : ""}">${cabeza}${abrir}${cuerpo}${etiquetas}${pie}</article>`;
 }
 
@@ -183,6 +185,13 @@ function lineaEntrega(n, papelera) {
     ? `<button type="button" class="boton-texto chico" data-entregar="${n.id}">Marcar sin entregar</button>`
     : `<button type="button" class="boton suave chico" data-entregar="${n.id}">Ya la entregué</button>`;
   return `<div class="entrega-linea">${cuando}<div class="entrega-acciones">${pildora}${boton}</div></div>`;
+}
+
+function pieAudio(n) {
+  const audios = n.audios || [];
+  if (!audios.length) return "";
+  const total = audios.reduce((s, a) => s + (a.dur || 0), 0);
+  return `<span class="audio-pie">${icono("i-micro")}<span class="sr">Nota de voz: </span>${formatoTiempo(total)}</span>`;
 }
 
 function pieRecordar(n) {
@@ -498,6 +507,16 @@ function crear(tipo, extra = {}) {
   return n;
 }
 
+// Nota de voz: un apunte que empieza a grabar en cuanto se abre; lo que escribas queda enlazado al audio
+async function nuevaNotaDeVoz() {
+  const titulo = "Nota de voz · " + new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  const n = crear("apunte", { titulo });
+  abrirEditor(n, true);
+  $("edTexto").focus();
+  // Si no se pudo grabar (sin permiso o sin micrófono), queda un apunte normal: vacío no se guarda
+  if (!(await grabarEn(n)) && actual === n && n.titulo === titulo && !n.cuerpo.trim()) { n.titulo = ""; $("edTitulo").value = ""; }
+}
+
 function alternarMenu(abrir) {
   const menu = $("menuNuevo"), fab = $("fab");
   abrir = abrir ?? menu.hidden;
@@ -531,6 +550,7 @@ function abrirEditor(n, nueva = false) {
   pintarItemsEditor();
   pintarFechaEditor();
   pintarFotos(n);
+  pintarAudios(n);
   pintarCompartir(n);
   $("editor").showModal();
   const foco = nueva ? (n.tipo === "pendientes" ? $("edTitulo") : (n.tipo === "idea" ? $("edTexto") : $("edTitulo"))) : null;
@@ -1040,9 +1060,14 @@ function aplicarTema(t) {
   try { localStorage.setItem("ucoral.tema", t); } catch (e) { /* sin espacio */ }
 }
 
-function exportar() {
+async function exportar() {
   const copia = { app: "ucoral", version: 1, fecha: new Date().toISOString(), materias: [...estado.materias.values()], notas: estado.notas };
-  const blob = new Blob([JSON.stringify(copia, null, 2)], { type: "application/json" });
+  // Las notas de voz van dentro de la misma copia, una por una (así no se junta todo en memoria)
+  const grabaciones = await grabacionesParaCopia(estado.notas);
+  const partes = [JSON.stringify(copia, null, 2).replace(/\n}$/, "")];
+  if (grabaciones.length) partes.push(',\n  "grabaciones": {\n    ', ...grabaciones.flatMap((g, i) => i ? [",\n    ", g] : [g]), "\n  }");
+  partes.push("\n}\n");
+  const blob = new Blob(partes, { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "ucoral-copia-" + new Date().toISOString().slice(0, 10) + ".json";
@@ -1050,7 +1075,7 @@ function exportar() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  avisar("Copia descargada.");
+  avisar(grabaciones.length ? `Copia descargada, con ${grabaciones.length === 1 ? "1 nota de voz" : grabaciones.length + " notas de voz"}.` : "Copia descargada.");
 }
 
 async function importar(archivo) {
@@ -1072,6 +1097,7 @@ async function importar(archivo) {
     else if (n.editada > ya.editada) { Object.assign(ya, n); aGuardar.push(ya); actualizadas++; }
   }
   if (aGuardar.length) { await Almacen.guardarVarias("notas", aGuardar); cambioNube(); }
+  await restaurarGrabaciones(datos.grabaciones, estado.notas).catch(e => { console.error(e); avisar("No pude guardar las notas de voz de la copia: revisa el espacio libre."); });
   pintar();
   avisar(nuevas || actualizadas ? `Listo: ${nuevas} nuevos y ${actualizadas} actualizados.` : "Ya tenías todo lo de esa copia.");
 }
@@ -1157,6 +1183,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     const b = e.target.closest("[data-nuevo]");
     if (!b) return;
     alternarMenu(false);
+    if (b.dataset.nuevo === "voz") return nuevaNotaDeVoz();
     abrirEditor(crear(b.dataset.nuevo), true);
   });
   document.addEventListener("click", e => {
@@ -1378,7 +1405,7 @@ const puente = {
       cambio = true;
       estado.notas = notas;
       if (guardar.length) await Almacen.guardarVarias("notas", guardar);
-      if (quitar.length) await Almacen.borrarVarias("notas", quitar);
+      if (quitar.length) { await Almacen.borrarVarias("notas", quitar); limpiarGrabacionesSueltas(estado.notas); }
     }
     const materias = new Map(), guardarM = [];
     for (const m of unido.materias) {
@@ -1404,7 +1431,7 @@ const puente = {
   async borrarTodo() {
     estado.notas = []; estado.materias = new Map(); estado.bajas = {};
     estado.materia = null; estado.etiqueta = null; estado.vista = "todo";
-    await Promise.all([Almacen.vaciar("notas"), Almacen.vaciar("materias"), Almacen.borrar("meta", "bajas")]);
+    await Promise.all([Almacen.vaciar("notas"), Almacen.vaciar("materias"), Almacen.borrar("meta", "bajas"), limpiarGrabacionesSueltas([])]);
     pintar();
   },
 
@@ -1417,6 +1444,7 @@ async function iniciar() {
   $("version").textContent = "versión " + VERSION;
   conectar();
   iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar });
+  iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });
   try { await cargar(); } catch (e) { console.error(e); avisar("No pude abrir tus apuntes guardados en este navegador."); }

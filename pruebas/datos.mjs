@@ -2,8 +2,9 @@
 // Uso: TZ=America/Cancun node pruebas/datos.mjs
 import {
   grupoEntrega, cuandoRecordar, faltan, fechaLimite, promedio, limpiarMateria, normalizar, nuevaNota,
-  claseAhora, clasesDeLaSemana, estaVacia, inicioDia
+  claseAhora, clasesDeLaSemana, estaVacia, inicioDia, limpiarAudios
 } from "../js/datos.js";
+import { formatoTiempo, enlazarRenglones, mismoRenglon, tipoGrabacion, extensionDe } from "../js/grabadora.js";
 
 let fallos = 0, total = 0;
 const ok = (c, m) => { total++; if (c) console.log("✓ " + m); else { fallos++; console.log("✗ " + m); } };
@@ -51,6 +52,22 @@ ok(clasesDeLaSemana([m, fis, arch]).length === 2, "El horario no incluye materia
 
 ok(!estaVacia(normalizar(nuevaNota("entrega", { fecha: en(1) }))), "Una entrega con solo fecha no se borra por vacía");
 ok(inicioDia(AHORA, 1) === new Date(2026, 11, 9).getTime(), "Inicio del día siguiente");
+
+// Notas de voz: el audio vive aparte; el apunte guarda la lista y los renglones enlazados
+ok(!estaVacia(normalizar(nuevaNota("apunte", { audios: [{ id: "a1", dur: 4 }] }))), "Una nota de voz sin texto no se borra por vacía");
+const limpios = limpiarAudios([{ id: "a1", creada: "5", dur: "12.5", marcas: [{ t: 9, texto: " Segundo " }, { t: "x", texto: "malo" }, { t: 2, texto: "Primero" }, { t: 3, texto: "  " }] }, null, { dur: 3 }]);
+ok(limpios.length === 1 && limpios[0].dur === 12.5 && limpios[0].creada === 5 && limpios[0].tipo === "audio/webm", "Las grabaciones de una copia vieja o rara se limpian (sin id no entran)");
+ok(limpios[0].marcas.map(m => m.texto).join("|") === "Primero|Segundo", "Los renglones enlazados quedan en orden y sin los vacíos o sin segundo");
+ok(!("audios" in normalizar(nuevaNota("apunte"))), "Un apunte sin grabaciones no cambia de forma");
+ok(formatoTiempo(0) === "0:00" && formatoTiempo(65.9) === "1:05" && formatoTiempo(3725) === "1:02:05", "La duración se escribe 0:00, 1:05 o 1:02:05");
+ok(tipoGrabacion(t => t === "audio/mp4") === "audio/mp4" && tipoGrabacion(() => true) === "audio/webm;codecs=opus" && tipoGrabacion(() => false) === "", "Graba en el formato que sí sabe el navegador (Opus o, en Safari, MP4)");
+ok(extensionDe("audio/webm;codecs=opus") === "webm" && extensionDe("audio/mp4") === "m4a" && extensionDe("audio/ogg;codecs=opus") === "ogg", "Al descargar, el archivo lleva la extensión correcta");
+const voz = [{ id: "a1", marcas: [{ t: 1, texto: "Derivadas: regla de la cadena" }, { t: 30, texto: "Integrales por partes con ejemplos" }, { t: 70, texto: "Tarea para el lunes" }] }];
+const enl = enlazarRenglones(["Integrales por partes con ejemplos", "", "Algo nuevo", "Derivadas: regla de la cadena (repasar)", "tarea para el LUNES"], voz);
+ok(enl[0] && enl[0].t === 30 && enl[1] === null && enl[2] === null, "Cada renglón encuentra su momento aunque cambie de lugar; los nuevos no");
+ok(enl[3] && enl[3].t === 1 && enl[4] && enl[4].t === 70, "Corregir un renglón, o cambiar mayúsculas y acentos, no rompe el enlace");
+ok(enlazarRenglones(["Tarea para el lunes", "Tarea para el lunes"], voz).filter(Boolean).length === 1, "Un momento se usa una sola vez aunque el renglón se repita");
+ok(!mismoRenglon("Hola", "Adiós") && !mismoRenglon("", "x") && mismoRenglon("La célula y sus partes", "la celula y sus partes"), "Renglones distintos no se confunden");
 
 console.log(fallos ? `\n${fallos} de ${total} fallaron.` : `\nTodo en orden (${total} comprobaciones).`);
 process.exit(fallos ? 1 : 0);

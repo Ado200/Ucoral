@@ -39,6 +39,8 @@ jobs:
         run: node pruebas/humo.mjs
       - name: Recordatorios a su hora y con la app cerrada
         run: node pruebas/avisos.mjs
+      - name: Notas de voz con cada renglón enlazado al audio (micrófono de mentira)
+        run: node pruebas/grabadora.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4
