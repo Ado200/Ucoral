@@ -44,7 +44,8 @@ Solo si tocas **«Compartir»** en una nota:
 
 - **GitHub Pages:** desde ahí se descarga la app. Como en cualquier página web, GitHub puede registrar datos técnicos de la visita (por ejemplo, la dirección IP) según su política de privacidad.
 - **Google** (inicio de sesión y Drive), solo si entras con tu cuenta. Aplican las políticas de Google.
-- **Cloudflare**, solo si compartes una nota por enlace (ver arriba).
+- **Cloudflare**, solo si compartes una nota por enlace o activas «Avisarme aunque Ucoral esté cerrada» (ver «Recordatorios»).
+- **El servicio de push de tu navegador** (Google, Mozilla, Apple o Microsoft), solo si activas esos avisos: entrega el «despierta» a tu aparato. No lleva ningún texto.
 
 ## Copias de seguridad
 
@@ -59,6 +60,8 @@ Solo si tocas **«Compartir»** en una nota:
 ## Recordatorios
 
 Los recordatorios los muestra tu propio navegador, sin pasar por ningún servidor. En la app de Android los programa y los muestra el propio teléfono, también sin servidor. Si das permiso de notificaciones, ese permiso se queda en tu navegador y lo puedes quitar cuando quieras. Qué recordatorios ya sonaron se anota solo en tu aparato.
+
+**Avisarme aunque Ucoral esté cerrada (opcional, en la web).** Está apagado hasta que lo activas en Ajustes. Al activarlo, el servidor de Cloudflare de Ucoral guarda la dirección de push de tu navegador y la **hora** de tus próximos avisos (solo números). Nunca recibe el título, el texto ni la materia: a esa hora manda un aviso vacío y tu aparato arma el recordatorio con lo que tiene guardado. Al desactivarlo, el servidor borra tu aparato y sus horas.
 
 ## Cambios a este aviso
 

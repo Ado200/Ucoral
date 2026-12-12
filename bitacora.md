@@ -1,5 +1,13 @@
 # Bitácora de Ucoral
 
+## 2026-12-12 · Recordatorios que sí avisan (versión 8.3.0)
+- **A la hora exacta:** con Ucoral abierta, el aviso suena en el minuto exacto (antes revisaba cada 20 segundos y, en el celular, al cambiar de app el navegador lo congelaba). Ahora también revisa al volver a la app, al recuperar la conexión y aunque el editor siga abierto.
+- **No se pierde:** el aviso del sistema se queda a la vista hasta que lo cierras (en computadora) y el aviso dentro de la app dura 20 s.
+- **Con Ucoral cerrada, en la web:** nueva casilla «Avisarme aunque Ucoral esté cerrada» en Ajustes. Tu servidor de Cloudflare solo recibe la hora de cada aviso; a esa hora manda un push vacío y `sw.js` arma el aviso con lo guardado en el aparato (`js/push.js`, `js/avisos-db.js`). Necesita agregar un disparador cron al Worker (README).
+- **App de Android:** GitHub la arma sola (`.github/workflows/android.yml`) y la deja en Releases → «Ucoral para Android». Pide «Alarmas y recordatorios» para avisar a la hora exacta (`scripts/ajustar-android.mjs`). Con el secreto `ANDROID_FIRMA`, cada APK se instala encima del anterior.
+- El editor dice cuándo va a avisar también en los recordatorios de fecha fija («Te aviso hoy, 10:17 a. m.»).
+- Pruebas: `pruebas/avisos.mjs` (18 comprobaciones en Chromium completo, del aviso a su hora al push con la app cerrada) y 15 más en `pruebas/servidor.mjs` (firma VAPID, agenda sin textos, aparatos dados de baja).
+
 ## 2026-12-12 · Revisión completa (versión 8.2.0)
 **Arreglado**
 - Sin conexión: la caché de `sw.js` no tenía el editor con formato, el lector de horario, la voz ni la página de notas compartidas, así que esas partes fallaban sin internet. Ahora todo lo que carga la app está guardado, y abrir una nota compartida ya no reemplaza la app guardada por la página de solo lectura.

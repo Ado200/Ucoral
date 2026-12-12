@@ -37,7 +37,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 
 - **Entregas:** nuevo tipo en el botón +. Llevan fecha y hora límite, qué son (tarea, examen, proyecto, exposición o práctica) y en qué van (pendiente, en proceso o entregada). En la tarjeta, «Ya la entregué» la marca con un toque.
 - **Vista «Entregas»:** las agrupa en Vencidas, Hoy, Mañana, Esta semana, Más adelante, Sin fecha y Entregadas. Lo vencido se marca en rojo y con palabras («venció hace 2 días»). El filtro muestra cuántas tienes esta semana.
-- **Recordatorios** en cualquier apunte: «1 día antes», «1 hora antes» y otras opciones para entregas, «Mañana a las 8:00» o la fecha y hora que elijas. Una entrega nueva trae «1 día antes». En la web llegan como notificación mientras Ucoral está abierta (aunque sea en otra pestaña). Lo que sonó con la app cerrada se muestra al abrirla. En la versión de tienda (Fase 7) llegarán siempre.
+- **Recordatorios** en cualquier apunte: «1 día antes», «1 hora antes» y otras opciones para entregas, «Mañana a las 8:00» o la fecha y hora que elijas. Una entrega nueva trae «1 día antes». Suenan a la hora exacta: con Ucoral abierta (aunque sea en otra pestaña) siempre; con Ucoral cerrada, en la app de Android o, en la web, si activas «Avisarme aunque Ucoral esté cerrada» en Ajustes (necesita [tu servidor de Cloudflare](#tu-servidor-de-cloudflare-una-sola-vez), que solo recibe la hora de cada aviso, nunca el texto). Lo que sonó sin que te avisara se muestra al abrir Ucoral.
 - **Horario de clases:** en cada materia agregas sus clases (día, hora y salón) y al profesor o profesora. La vista «Horario» es una cuadrícula de la semana en computadora y una lista por día (empezando por hoy) en el celular, con la clase de ahora marcada.
 - **«Hoy»** arriba de tu lista: qué clase tienes ahora o cuál sigue, y cuántas entregas tienes vencidas, para hoy, para mañana y esta semana.
 - **Calificaciones por materia** con promedio ponderado (o simple, si no pones cuánto vale cada una).
@@ -66,10 +66,16 @@ Cada cambio importante de Ucoral se anota en [bitacora.md](bitacora.md). Para sa
 
 ## Versión para Android (Fase 7)
 
-La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambia: los recordatorios los programa el teléfono, así que suenan aunque Ucoral esté cerrada.
+La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambia: los recordatorios los programa el teléfono, así que suenan aunque Ucoral esté cerrada, sin servidor.
+
+**Instalarla en tu teléfono (sin Google Play):** GitHub la arma sola cada vez que algo llega a `main`. En el teléfono abre [Releases → Ucoral para Android](https://github.com/Ado200/Ucoral/releases/tag/android), descarga `Ucoral.apk` y ábrelo (Android te pedirá permitir instalar apps desde tu navegador). La primera vez, permite las notificaciones y **Alarmas y recordatorios**. Tus apuntes de la web no pasan solos a la app: en la web usa **Ajustes → Descargar copia** y en la app **Cargar copia**.
+
+**Para que cada APK nuevo se instale encima del anterior** (sin desinstalar ni perder tus apuntes) hace falta una llave de firma fija, guardada como secreto de GitHub, una sola vez: en el repositorio ve a **Settings → Secrets and variables → Actions → New repository secret**, ponle de nombre `ANDROID_FIRMA` y pega el texto de la llave (un archivo `.p12` en base64, con contraseña `ucoral` y alias `ucoral`). Para crear una en tu compu: `keytool -genkeypair -keystore ucoral.p12 -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 10000 -storepass ucoral -dname "CN=Ucoral"` y luego `base64 -w0 ucoral.p12`. **Guarda el archivo en un lugar seguro y no lo subas al repositorio**: es público. Sin el secreto, la app se arma igual, pero cada versión sale con otra firma.
+
+**Armarla en tu compu (para Google Play):**
 
 1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android` (la carpeta `android/` no está en el repositorio).
+2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega el permiso de avisos a la hora exacta).
 3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
 4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
 5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
@@ -79,17 +85,19 @@ Para probar los avisos: crea una entrega con fecha dentro de dos minutos, cierra
 
 La política de privacidad para la ficha de Google Play está en [PRIVACIDAD.md](PRIVACIDAD.md).
 
-## Compartir por enlace (una sola vez)
+## Tu servidor de Cloudflare (una sola vez)
 
-Para compartir notas hace falta un servidor pequeño y gratis en Cloudflare. Solo guarda texto cifrado: la llave va en el enlace, después del `#`, y no llega a ese servidor. Los menús de Cloudflare cambian de vez en cuando; los nombres de abajo son los de hoy.
+Un servidor pequeño y gratis en Cloudflare sirve para dos cosas: **compartir notas por enlace** y **avisarte con Ucoral cerrada** en la web. Para compartir solo guarda texto cifrado (la llave va en el enlace, después del `#`, y no llega al servidor). Para los avisos solo guarda la dirección de push de tu navegador y la **hora** de cada aviso; el texto se queda en tu aparato. Los menús de Cloudflare cambian de vez en cuando; los nombres de abajo son los de hoy.
 
 1. Crea una cuenta gratis en https://dash.cloudflare.com.
 2. Ve a **Storage & Databases → KV**, toca **Create** y ponle `ucoral-notas`.
 3. Ve a **Workers & Pages → Create → Worker**, ponle `ucoral-compartir`, borra el código de ejemplo, pega el contenido de `servidor/compartir-worker.js` y toca **Deploy**.
 4. En ese Worker, ve a **Settings → Bindings → Add → KV namespace**, pon `NOTAS` como variable y elige `ucoral-notas`. Luego toca **Deploy** otra vez.
-5. Copia la dirección del Worker (algo como `https://ucoral-compartir.TU-USUARIO.workers.dev`) y ponla en `js/config.js`, en `SERVIDOR_COMPARTIR`.
+5. Para los avisos con Ucoral cerrada: en ese Worker, ve a **Settings → Triggers → Cron Triggers**, agrega uno y pon `* * * * *` (cada minuto). Cloudflare tarda hasta 15 minutos en activarlo.
+6. Copia la dirección del Worker (algo como `https://ucoral-compartir.TU-USUARIO.workers.dev`) y ponla en `js/config.js`, en `SERVIDOR_COMPARTIR`.
+7. En Ucoral, abre **Ajustes → Recordatorios** y marca **Avisarme aunque Ucoral esté cerrada** en cada aparato donde quieras los avisos. En iPhone primero agrega Ucoral a tu pantalla de inicio y ábrela desde ahí.
 
-Mientras no lo hagas, Ucoral te avisa al intentar compartir. Quitar un enlace lo borra del servidor al instante.
+Mientras no lo hagas, Ucoral te avisa al intentar compartir y los avisos llegan solo con la app abierta. Quitar un enlace lo borra del servidor al instante. Si ya tenías el Worker, pega el código nuevo y haz los pasos 5 y 7.
 
 ## Conectar con Google (una sola vez)
 
@@ -119,7 +127,9 @@ js/diario.js             el diario
 js/captura.js            fotos, dictado y compartir desde otras apps
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
 js/horario-foto.js       leer el horario desde una foto
-js/recordatorios.js      recordatorios
+js/recordatorios.js      recordatorios: suenan a su hora con la app abierta
+js/push.js               avisos con la app cerrada (solo manda horas a tu servidor)
+js/avisos-db.js          lo que ya avisó y lo programado, compartido con sw.js
 js/datos.js              tipos de apunte, búsqueda, etiquetas y fechas (sin pantalla)
 js/almacen.js            guardado en el navegador (IndexedDB)
 js/cuenta.js             tu cuenta: entrar, frase secreta y sincronizar
@@ -128,8 +138,9 @@ js/cifrado.js            cifrar y descifrar con tu frase (AES-GCM)
 js/fusion.js             juntar lo de este aparato con lo de la nube
 js/config.js             el Client ID de Google (público) y la dirección del servidor de enlaces
 js/vendor/               código de otros incluido tal cual (lector de PDF y voz)
-servidor/                el Worker de Cloudflare para compartir por enlace
+servidor/                el Worker de Cloudflare: compartir por enlace y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
+scripts/ajustar-android.mjs permisos, versión y firma del proyecto de Android
 sw.js                    modo sin conexión
 manifest.webmanifest     para instalarla como app
 iconos/                  ícono: una «U» hecha de coral
@@ -137,7 +148,8 @@ pruebas/humo.mjs         prueba en un navegador de verdad (con un Google y un Dr
 pruebas/fusion.mjs       prueba de juntar versiones y cifrar
 pruebas/datos.mjs        prueba de entregas, fechas y horario
 pruebas/archivos.mjs     revisa que todo lo que carga la app esté en la caché de sw.js
-pruebas/servidor.mjs     prueba del Worker de compartir
+pruebas/servidor.mjs     prueba del Worker (compartir y avisos push)
+pruebas/avisos.mjs       recordatorios en el navegador: a su hora y con la app cerrada (Chromium completo)
 ```
 
 **Agregar un tipo de apunte nuevo:** súmalo en `TIPOS` (`js/datos.js`) y la app lo toma en cuenta.

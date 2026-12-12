@@ -405,7 +405,8 @@
           <button id="btnAvisos" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-campana"/></svg>Activar avisos</button>
           <button id="btnProbarAviso" class="boton suave" type="button" hidden>Probar un aviso</button>
         </div>
-        <p class="nota">En esta versión web, los avisos llegan mientras Ucoral está abierta, aunque sea en otra pestaña. Si la cerraste, te muestro lo que te perdiste en cuanto la abras. En la versión de tienda (Fase 7) llegarán siempre.</p>
+        <label id="ajPush" class="casilla" hidden><input id="ajPushActivo" type="checkbox"><span><b>Avisarme aunque Ucoral esté cerrada</b><br>A tu servidor solo le llega la hora de cada aviso, nunca el texto.</span></label>
+        <p id="ajAvisosNota" class="nota">Ucoral te avisa a la hora exacta mientras está abierta, aunque sea en otra pestaña. Si la cerraste, te muestro lo que te perdiste en cuanto la abras.</p>
       </section>
       <section class="ajuste">
         <h3>Copia de seguridad</h3>
