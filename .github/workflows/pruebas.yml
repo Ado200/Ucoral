@@ -53,6 +53,8 @@ jobs:
         run: node pruebas/mano.mjs
       - name: «Progreso» con sus gráficas (también con el teclado y como tabla) y los colores de la app
         run: node pruebas/progreso.mjs
+      - name: Abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
+        run: node pruebas/huella.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

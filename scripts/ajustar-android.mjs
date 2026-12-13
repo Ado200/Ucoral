@@ -11,7 +11,8 @@ const GRADLE = "android/app/build.gradle";
 
 let m = await readFile(MANIFIESTO, "utf8");
 // RECORD_AUDIO y MODIFY_AUDIO_SETTINGS: las notas de voz (la app pide permiso la primera vez que grabas)
-for (const permiso of ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"]) {
+// USE_BIOMETRIC: abrir el Diario con tu huella (no pide nada: Android lo da al instalar)
+for (const permiso of ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.USE_BIOMETRIC"]) {
   if (!m.includes(`"${permiso}"`)) m = m.replace("</manifest>", `    <uses-permission android:name="${permiso}" />\n</manifest>`);
 }
 await writeFile(MANIFIESTO, m);
