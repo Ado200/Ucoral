@@ -14,10 +14,11 @@ import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarGrabadora, pintarAudios, grabarEn, formatoTiempo, grabacionesParaCopia, restaurarGrabaciones, limpiarGrabacionesSueltas } from "./grabadora.js";
+import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendientes } from "./escaner.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.4.0";
+export const VERSION = "8.5.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -515,6 +516,39 @@ async function nuevaNotaDeVoz() {
   $("edTexto").focus();
   // Si no se pudo grabar (sin permiso o sin micrófono), queda un apunte normal: vacío no se guarda
   if (!(await grabarEn(n)) && actual === n && n.titulo === titulo && !n.cuerpo.trim()) { n.titulo = ""; $("edTitulo").value = ""; }
+}
+
+// Escanear desde el menú: un apunte nuevo que empieza por la foto de la hoja o del pizarrón
+let escaneoNuevo = null;
+function nuevaNotaEscaneada() {
+  const n = crear("apunte");
+  escaneoNuevo = n;
+  abrirEditor(n, true);
+  elegirFotoParaEscanear();   // en el mismo toque: si se espera algo antes, el navegador no abre el selector de fotos
+}
+// Lo que llega del escáner se guarda en su nota (la que está abierta en el editor, debajo del escáner)
+function guardarEscaneo(n) {
+  if (escaneoNuevo === n && !n.titulo.trim()) {
+    n.titulo = "Escaneo · " + new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    if (actual === n) $("edTitulo").value = n.titulo;
+  }
+  if (actual === n) cambio(); else { n.editada = Date.now(); guardarNota(n); }
+}
+function agregarFotoEscaneada(n, foto, indice) {
+  n.fotos = [...(n.fotos || [])];
+  if (indice !== null && indice < n.fotos.length) n.fotos[indice] = foto; else n.fotos.push(foto);
+  if (actual === n) pintarFotos(n);
+  guardarEscaneo(n);
+}
+function agregarTextoEscaneado(n, texto) {
+  if (!(TIPOS[n.tipo] || TIPOS.apunte).texto) {
+    // En una lista, cada renglón es un pendiente
+    n.items = [...(n.items || []).filter(i => i.texto.trim()), ...renglonesAPendientes(texto).map(t => ({ id: nuevoId(), texto: t, hecho: false }))];
+    if (actual === n) pintarItemsEditor();
+  } else if (actual === n && window.ucoralRico) {
+    window.ucoralRico.agregar(n.cuerpo.trim() ? "\n" + texto : texto);   // con un renglón vacío antes si ya había texto
+  } else n.cuerpo = (n.cuerpo.trim() ? n.cuerpo.trimEnd() + "\n\n" : "") + texto;
+  guardarEscaneo(n);
 }
 
 function alternarMenu(abrir) {
@@ -1184,6 +1218,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     if (!b) return;
     alternarMenu(false);
     if (b.dataset.nuevo === "voz") return nuevaNotaDeVoz();
+    if (b.dataset.nuevo === "escanear") return nuevaNotaEscaneada();
     abrirEditor(crear(b.dataset.nuevo), true);
   });
   document.addEventListener("click", e => {
@@ -1443,7 +1478,8 @@ const puente = {
 async function iniciar() {
   $("version").textContent = "versión " + VERSION;
   conectar();
-  iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar });
+  iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar, escanear: (n, i) => abrirEscaner(n, n.fotos[i], i) });
+  iniciarEscaner({ actualizar: () => actual, avisar, agregarFoto: agregarFotoEscaneada, agregarTexto: agregarTextoEscaneado, esLista: n => !(TIPOS[n.tipo] || TIPOS.apunte).texto, nativa: esNativa() });
   iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });

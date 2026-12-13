@@ -1,25 +1,6 @@
 // Horario desde una foto. Todo corre en tu aparato: la foto no sale de él.
-// Solo se descargan, la primera vez, el lector de texto y el paquete de español.
-const LECTOR = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-const IDIOMA = "https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa/4.0.0_best_int";
-
-let lector = null;
-
-function cargarScript(src) {
-  return new Promise((ok, mal) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = ok;
-    s.onerror = () => mal(new Error("No se pudo cargar el lector"));
-    document.head.appendChild(s);
-  });
-}
-
-async function obtenerLector() {
-  if (!window.Tesseract) await cargarScript(LECTOR);
-  if (!lector) lector = await window.Tesseract.createWorker("spa", 1, { langPath: IDIOMA });
-  return lector;
-}
+// El lector de texto (js/ocr.js) se descarga la primera vez.
+import { reconocer } from "./ocr.js";
 
 // Reduce la foto para leerla rápido en celulares (las posiciones relativas no cambian)
 export async function reducirFoto(archivo, ancho = 1600) {
@@ -42,9 +23,7 @@ export function palabrasDeResultado(data) {
 }
 
 export async function leerPalabras(imagen) {
-  const w = await obtenerLector();
-  const { data } = await w.recognize(imagen, {}, { blocks: true });
-  return palabrasDeResultado(data);
+  return palabrasDeResultado(await reconocer(imagen));
 }
 
 // ---------- Análisis del horario (puro: no toca la página) ----------

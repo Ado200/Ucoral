@@ -139,6 +139,7 @@
 .menu-nuevo [data-nuevo="pendientes"] { --tipo: var(--m-alga); }
 .menu-nuevo [data-nuevo="idea"] { --tipo: var(--m-sol); }
 .menu-nuevo [data-nuevo="voz"] { --tipo: var(--m-lila); }
+.menu-nuevo [data-nuevo="escanear"] { --tipo: var(--m-turquesa); }
 
 /* 6. Hojas en móvil: asidero para arrastrar, como en iOS */
 @media (max-width: 899px) {

@@ -50,7 +50,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN.
-5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio y leer el horario desde una foto. Falta el escaneo con recorte automático.
+5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio, leer el horario desde una foto y escanear hojas y pizarrones (recorte automático y su texto).
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Faltan la huella o Face ID, el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
@@ -60,6 +60,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Subrayar PDF:** abres un PDF dentro de una nota, seleccionas una frase y queda guardada en la nota; con «Hacer tarjeta» la conviertes en tarjeta de repaso. Funciona sin internet (el lector de PDF viene incluido en `js/vendor/pdfjs/`).
 - **Leer en voz alta** con una voz que corre en tu aparato.
 - **Notas de voz:** «Grabar voz» en el editor, o «Nota de voz» en el botón +. Mientras grabas la clase, cada renglón que escribes queda enlazado a ese momento del audio (sale un punto rojo a su lado). Después tocas el ▶ junto a un renglón y escuchas lo que se decía cuando lo escribiste, desde 2 segundos antes; mientras suena, se ilumina el renglón de ese momento. Velocidad de 0,75× a 2×, «Descargar» el audio (WebM u M4A) y «Quitar». El audio se queda en tu aparato: no sube a la nube (solo la lista y los renglones enlazados), pero sí va dentro de «Descargar copia».
+- **Escanear:** «Escanear» en el botón + o en el editor, o el botón de escáner sobre una foto que ya está en la nota. Ucoral encuentra sola la orilla de la hoja o del pizarrón (si no, mueves las esquinas; la lupa ayuda a atinarle), la endereza con su forma real y le quita las sombras. Eliges «Mejorada», «Blanco y negro» u «Original»; un pizarrón verde o negro sale en blanco con letra oscura. Con «Sacar texto» lee lo escrito, lo revisas y corriges, y lo agregas a la nota con o sin la foto; en una lista de pendientes, cada renglón se vuelve un pendiente. Todo pasa en tu aparato. La primera vez descarga el lector de texto (unos 6 MB) y después funciona sin internet.
 
 ## Bitácora y capturas
 
@@ -130,6 +131,9 @@ js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su moment
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
 js/horario-foto.js       leer el horario desde una foto
+js/escaner.js            escanear: encontrar la orilla, enderezar, limpiar la foto y sacar el texto
+js/ocr.js                el lector de texto (Tesseract), compartido por el escáner y el horario
+js/lector-worker.js      arranca el lector desde la app, para que sw.js lo guarde y sirva sin internet
 js/recordatorios.js      recordatorios: suenan a su hora con la app abierta
 js/push.js               avisos con la app cerrada (solo manda horas a tu servidor)
 js/avisos-db.js          lo que ya avisó y lo programado, compartido con sw.js
@@ -154,6 +158,8 @@ pruebas/archivos.mjs     revisa que todo lo que carga la app esté en la caché 
 pruebas/servidor.mjs     prueba del Worker (compartir y avisos push)
 pruebas/avisos.mjs       recordatorios en el navegador: a su hora y con la app cerrada (Chromium completo)
 pruebas/grabadora.mjs    notas de voz con un micrófono de mentira: grabar, enlazar, escuchar, copia y borrar
+pruebas/escaner-calculos.mjs las cuentas del escáner: orillas, enderezar, filtros y limpiar el texto
+pruebas/escaner.mjs      escanear en un navegador: recortar, filtros, sacar texto y sin internet
 ```
 
 **Agregar un tipo de apunte nuevo:** súmalo en `TIPOS` (`js/datos.js`) y la app lo toma en cuenta.
@@ -161,12 +167,13 @@ pruebas/grabadora.mjs    notas de voz con un micrófono de mentira: grabar, enla
 **Pruebas:**
 
 ```
-npm install --no-save --no-package-lock playwright
+npm install --no-save --no-package-lock playwright tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0
 npx playwright install chromium
 npm run test:rapidas     # las que no necesitan navegador (segundos)
 npm test                 # todas, con la del navegador
 ```
 
+Los tres paquetes de tesseract son para `pruebas/escaner.mjs`, que hace de jsDelivr en tu compu para probar el lector sin internet (necesita `openssl`).
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
 **Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v34` → `ucoral-v35`) para que los teléfonos borren la copia vieja. Si agregas un archivo nuevo, súmalo a la lista `ARCHIVOS` de `sw.js`: `pruebas/archivos.mjs` avisa si se te olvida.

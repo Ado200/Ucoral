@@ -1,7 +1,7 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet, o si la red tarda, usa la última guardada.
 // Al publicar cambios en los archivos de la app, sube el número de CACHE para que los teléfonos borren la copia vieja.
-const CACHE = "ucoral-v36";
+const CACHE = "ucoral-v37";
 const ARCHIVOS = [
   "./", "index.html", "ver.html", "manifest.webmanifest",
   // Estilos, en el mismo orden que en index.html
@@ -12,12 +12,28 @@ const ARCHIVOS = [
   // Código
   "js/app.js", "js/rico.js", "js/barra.js", "js/datos.js", "js/calculos.js", "js/horario-foto.js", "js/diario.js", "js/captura.js",
   "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js",
-  "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/grabadora.js", "js/audio-db.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
+  "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/grabadora.js", "js/audio-db.js", "js/ocr.js", "js/lector-worker.js", "js/escaner.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
   // Fuente e íconos
   "fuentes/bricolage-latin.woff2", "fuentes/bricolage-latin-ext.woff2",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"
 ];
 // El lector de PDF (js/vendor/pdfjs/) pesa casi 2 MB: no se guarda de entrada, solo la primera vez que lo usas.
+
+// El lector de texto de fotos (Tesseract, unos 5 MB) viene de jsdelivr la primera vez que escaneas o lees un horario.
+// Se guarda en su propia caja, que no empieza con «ucoral-»: así no se borra al publicar una versión nueva de la app
+// y después funciona sin internet. Sus direcciones llevan la versión, así que lo guardado nunca cambia.
+const LECTOR = "lector-de-texto-v1";
+const DEL_LECTOR = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js(-core)?@|@tesseract\.js-data\/)/;
+
+async function delLector(r) {
+  const caja = await caches.open(LECTOR);
+  const guardado = await caja.match(r.url);
+  if (guardado) return guardado;
+  // Siempre con CORS (aunque lo pida importScripts): así se sabe si llegó bien y no se guarda un error
+  const resp = await fetch(r.url, { mode: "cors", credentials: "omit" });
+  if (resp.ok) await caja.put(r.url, resp.clone());
+  return resp;
+}
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -38,6 +54,7 @@ async function guardada(clave, pagina) {
 
 self.addEventListener("fetch", e => {
   const r = e.request, url = new URL(r.url);
+  if (r.method === "GET" && DEL_LECTOR.test(r.url)) return e.respondWith(delLector(r));
   if (r.method !== "GET" || url.origin !== location.origin) return;
   const pagina = r.mode === "navigate";
   const clave = pagina ? url.origin + url.pathname : r;

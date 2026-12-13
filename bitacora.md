@@ -1,5 +1,14 @@
 # Bitácora de Ucoral
 
+## 2026-12-12 · Escanear hojas y pizarrones y sacar su texto (versión 8.5.0)
+- **Escanear:** «Escanear» en el botón + (crea un apunte con el escaneo y le pone título, por ejemplo «Escaneo · 12 dic»), en el editor, o el botón nuevo sobre cada foto de la nota para escanearla después y reemplazarla. En la app de Android abre directo la cámara.
+- **Encuentra la orilla sola** de la hoja, el cuaderno o el pizarrón, aunque la foto esté chueca, de lado o con la hoja saliéndose, y afina el borde para que no queden tiras de la mesa. Si no la distingue, lo dice y acomodas las esquinas tú: con el dedo (sale una lupa), con las flechas del teclado o con «Toda la foto». «Girar» la voltea de 90 en 90°.
+- **Enderezada con su forma real:** calcula la proporción de verdad de la hoja (con el lente del teléfono si la foto lo trae) para que no salga estirada ni aplastada.
+- **Filtros:** «Mejorada» quita las sombras y deja el papel blanco sin perder el color de la tinta; «Blanco y negro» para leer; «Original», sin tocar. Un pizarrón verde o negro sale en blanco con letra oscura.
+- **Sacar texto:** lo lee en tu aparato, quita la basura de las orillas y te deja revisarlo y corregirlo antes de agregarlo a la nota (con o sin la foto) o copiarlo. En una lista de pendientes, cada renglón se vuelve un pendiente.
+- **Sin internet:** la primera vez descarga el lector de texto (unos 6 MB) y `sw.js` lo guarda; después escanear y sacar texto funcionan sin conexión. «Leer el horario desde una foto» ahora usa el mismo lector (`js/ocr.js`), así que también funciona sin internet.
+- Pruebas: `pruebas/escaner-calculos.mjs` (45 comprobaciones de las cuentas: orillas, enderezar, filtros y limpiar el texto) y `pruebas/escaner.mjs` (41 en un navegador con fotos de mentira: recortar, filtros, sacar texto, reemplazar la foto, pendientes y sin internet).
+
 ## 2026-12-12 · Notas de voz con cada renglón enlazado al audio (versión 8.4.0)
 - **Grabar mientras escribes:** «Grabar voz» en el editor, o «Nota de voz» en el botón +, que abre un apunte ya grabando. Una píldora abajo dice cuánto llevas y el punto rojo late con tu voz, para saber que el micrófono sí oye.
 - **Cada renglón enlazado a su momento:** el renglón que escribes mientras grabas guarda el segundo en que lo empezaste. Después, el ▶ a su lado lo reproduce desde 2 s antes y, mientras suena, se ilumina el renglón de ese momento. Si corriges un renglón, sigue enlazado. La lista «N renglones enlazados» de cada grabación sirve también con teclado y lector de pantalla.

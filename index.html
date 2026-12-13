@@ -50,6 +50,7 @@
       <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></symbol>
       <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
       <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-escaner" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
       <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
       <symbol id="i-apunte" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
       <symbol id="i-pendientes" viewBox="0 0 24 24"><path d="M3.5 6.5l2 2 3.5-3.5M3.5 13.5l2 2 3.5-3.5M13 7h8M13 14h8M13 20h8"/></symbol>
@@ -114,6 +115,7 @@
       <button type="button" role="menuitem" data-nuevo="pendientes"><svg class="ic" aria-hidden="true"><use href="#i-pendientes"/></svg>Nuevo pendiente</button>
       <button type="button" role="menuitem" data-nuevo="idea"><svg class="ic" aria-hidden="true"><use href="#i-idea"/></svg>Nueva idea</button>
       <button type="button" role="menuitem" data-nuevo="voz"><svg class="ic" aria-hidden="true"><use href="#i-micro"/></svg>Nota de voz</button>
+      <button type="button" role="menuitem" data-nuevo="escanear"><svg class="ic" aria-hidden="true"><use href="#i-escaner"/></svg>Escanear</button>
     </div>
     <button id="fab" class="fab" type="button" aria-label="Crear" aria-haspopup="menu" aria-expanded="false" aria-controls="menuNuevo"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg></button>
   </div>
@@ -188,6 +190,7 @@
       <div id="edEnlaces" class="ed-enlaces" hidden></div>
       <div class="ed-captura">
         <button id="edFoto" class="boton suave" type="button">Agregar foto</button>
+        <button id="edEscanear" class="boton suave" type="button">Escanear</button>
         <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
         <button id="edGrabar" class="boton suave" type="button" aria-pressed="false">Grabar voz</button>
         <button id="edTarjeta" class="boton suave" type="button">Tarjeta de repaso</button>
@@ -196,6 +199,7 @@
         <button id="edCompartir" class="boton suave" type="button" aria-controls="edEnlace">Compartir</button>
         <button id="edPdf" class="boton suave" type="button">Exportar PDF</button>
         <input id="edArchivoFoto" type="file" accept="image/*" capture="environment" multiple hidden>
+        <input id="edArchivoEscanear" type="file" accept="image/*" hidden>
       </div>
       <div id="edFotos" class="ed-fotos" hidden></div>
       <section id="edAudios" class="ed-audios" aria-label="Grabaciones de voz" hidden></section>
@@ -397,6 +401,44 @@
         <button id="dfGuardar" class="boton" type="button">Guardar horario</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Escanear una hoja o el pizarrón: recortar, enderezar, fondo blanco y sacar el texto. Todo en tu aparato. -->
+  <dialog id="dlgEscanear" class="caja escaner" aria-labelledby="esTitulo">
+    <div class="caja-cabeza">
+      <h2 id="esTitulo">Recorta la hoja o el pizarrón</h2>
+      <button id="esCerrar" class="icono" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <p id="esAviso" class="nota es-aviso" aria-live="polite"></p>
+    <progress id="esProgreso" class="es-progreso" max="1" value="0" aria-label="Leyendo el texto" hidden></progress>
+    <div id="esLienzo" class="es-lienzo">
+      <canvas id="esFoto" role="img" aria-label="La foto que vas a escanear"></canvas>
+      <svg id="esMarco" class="es-marco" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="es-sombra" fill-rule="evenodd"/><polygon class="es-borde"/></svg>
+      <button class="es-esquina" type="button" data-esquina="0"></button>
+      <button class="es-esquina" type="button" data-esquina="1"></button>
+      <button class="es-esquina" type="button" data-esquina="2"></button>
+      <button class="es-esquina" type="button" data-esquina="3"></button>
+      <canvas id="esLupa" class="es-lupa" aria-hidden="true" hidden></canvas>
+    </div>
+    <div id="esFiltros" class="es-filtros" role="radiogroup" aria-label="Cómo se ve" hidden>
+      <label><input type="radio" name="esFiltro" value="mejorada" checked><span>Mejorada</span></label>
+      <label><input type="radio" name="esFiltro" value="gris"><span>Blanco y negro</span></label>
+      <label><input type="radio" name="esFiltro" value="original"><span>Original</span></label>
+    </div>
+    <div id="esTextoCaja" class="es-texto" hidden>
+      <textarea id="esTexto" aria-label="Texto de la foto" spellcheck="true"></textarea>
+      <label class="es-con-foto"><input id="esConFoto" type="checkbox" checked> <span id="esConFotoTexto">Guardar también la foto en la nota</span></label>
+    </div>
+    <div class="caja-botones es-botones">
+      <button id="esGirar" class="boton suave" type="button">Girar</button>
+      <button id="esTodo" class="boton suave" type="button">Toda la foto</button>
+      <button id="esRecortar" class="boton" type="button">Recortar</button>
+      <button id="esAtras" class="boton suave" type="button" hidden>Atrás</button>
+      <button id="esGuardar" class="boton suave" type="button" hidden>Guardar foto</button>
+      <button id="esSacarTexto" class="boton" type="button" hidden>Sacar texto</button>
+      <button id="esCopiar" class="boton suave" type="button" hidden>Copiar</button>
+      <button id="esAgregar" class="boton" type="button" hidden>Agregar a la nota</button>
+    </div>
   </dialog>
 
   <!-- Ajustes -->
