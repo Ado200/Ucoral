@@ -25,7 +25,7 @@ import { pintarAjusteApoyo } from "./apoyo.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.14.0";
+export const VERSION = "8.15.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1616,14 +1616,20 @@ const puente = {
   datos: () => ({ notas: estado.notas.filter(n => !estaVacia(n)), materias: [...estado.materias.values()], bajas: { ...estado.bajas } }),
 
   // Aplica lo que resultó de juntar este aparato con la nube
-  async aplicar(unido) {
+  // «antes»: lo que había al empezar a sincronizar. Se queda lo de aquí si está abierto, si es la misma versión o si lo
+  // cambiaste mientras se sincronizaba; si no, va lo que salió de juntar, aunque su fecha sea más vieja (el otro aparato
+  // pudo tener el reloj atrasado). Sin «antes», como siempre: solo entra lo más nuevo.
+  async aplicar(unido, antes = null) {
     const abierta = actual ? actual.id : null;
     let cambio = false;
     const locales = new Map(estado.notas.map(n => [n.id, n]));
+    const alEmpezar = new Map((antes ? antes.notas : []).map(n => [n.id, n.editada || 0]));
     const notas = [], guardar = [];
     for (const crudo of unido.notas) {
       const ya = locales.get(crudo.id);
-      if (ya && (crudo.id === abierta || (crudo.editada || 0) <= (ya.editada || 0))) { notas.push(ya); continue; }
+      const seQueda = ya && (crudo.id === abierta || (crudo.editada || 0) === (ya.editada || 0) ||
+        (alEmpezar.has(ya.id) ? alEmpezar.get(ya.id) !== (ya.editada || 0) : (crudo.editada || 0) < (ya.editada || 0)));
+      if (seQueda) { notas.push(ya); continue; }
       const n = normalizar(crudo);
       notas.push(n); guardar.push(n);
     }

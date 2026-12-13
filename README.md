@@ -25,7 +25,7 @@ Funciona sin conexión y se instala en el celular o la computadora como una app.
 
 - **Entrar con Google** (botón ☁ arriba): tus apuntes se guardan en **tu propio Google Drive**, en la carpeta oculta de la app (`appDataFolder`). Ucoral no ve tus demás archivos.
 - **Cifrados con tu frase secreta** antes de salir del aparato (AES-GCM de 256 bits; la clave se saca de la frase con PBKDF2-SHA-256, 310 000 vueltas). Ni Google ni Ucoral pueden leerlos. **Si olvidas la frase, lo de la nube no se puede recuperar** (lo de tus aparatos sí se queda).
-- **Se sincronizan solos** entre celular y computadora: unos segundos después de cada cambio, al abrir la app, al volver el internet y cada 3 minutos. Si dos aparatos cambian lo mismo, gana lo último que se editó. Lo borrado para siempre no revive.
+- **Se sincronizan solos** entre celular y computadora: unos segundos después de cada cambio, al abrir la app, al volver el internet y cada 3 minutos. Si dos aparatos cambian el mismo apunte antes de sincronizarse, **se guardan las dos versiones**: el aparato que sincroniza al último conserva lo suyo y lo del otro llega como un apunte aparte, «(otra versión)», y te avisa (en el Diario, las dos versiones se juntan en la entrada de ese día). Si solo uno lo cambió, gana ese aunque su reloj vaya atrasado. En las materias gana lo último que se editó. Lo borrado para siempre no revive.
 - **Sin internet** sigues usando todo; se sube al volver la conexión.
 - **Salir de esta cuenta:** eliges si dejar los apuntes en ese aparato o borrarlos (para computadoras de la uni o prestadas).
 - **Borrar mis apuntes de la nube** quita la copia de tu Drive.
@@ -203,6 +203,7 @@ pruebas/equipo.mjs       materias en equipo con cuatro compañeros de mentira, e
 pruebas/apoyo.mjs        Ucoral Plus: qué enlaces se aceptan, cuándo aparece y cómo se abre
 pruebas/calificaciones-calculos.mjs las cuentas de las calificaciones por categoría: limpiar, promedio, lo que llevas y lo que necesitas
 pruebas/calificaciones.mjs calificaciones por categoría en «Editar materia» (también en el teléfono) y en Progreso
+pruebas/versiones.mjs     dos aparatos cambian el mismo apunte sin internet: se guardan las dos versiones (Drive de mentira)
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 

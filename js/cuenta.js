@@ -3,7 +3,7 @@
 import * as Nube from "./nube.js";
 import { Almacen } from "./almacen.js";
 import { ITERACIONES, nuevaSal, derivarClave, cifrar, descifrar } from "./cifrado.js";
-import { fusionar, podarBajas, huella } from "./fusion.js";
+import { fusionar, podarBajas, huella, versionesTras } from "./fusion.js";
 
 const $ = id => document.getElementById(id);
 const MIN_FRASE = 8;
@@ -83,10 +83,12 @@ export async function sincronizar({ conGesto = false } = {}) {
         try { remoto = await descifrar(cuenta.clave, contenido); }
         catch (e) { remotoPendiente = { id, contenido }; ponerEstado("frase"); return; }
       }
+      // «versiones»: lo que este aparato tenía de cada apunte la última vez; así se sabe qué cambió de cada lado
       const local = puente.datos();
-      const unido = fusionar(local, remoto);
+      const { conflictos, ...unido } = fusionar(local, remoto, cuenta.versiones || null);
       unido.bajas = podarBajas(unido.bajas);
-      await puente.aplicar(unido);
+      await puente.aplicar(unido, local);
+      const versiones = versionesTras(unido, local, puente.datos());   // antes de subir: lo que cambies mientras, cuenta como cambio
       if (!remoto || huella(unido) !== huella(remoto)) {
         const cifrado = await cifrar(cuenta.clave, { app: "ucoral", version: 1, ...unido });
         const sobre = { app: "ucoral", formato: 1, sal: cuenta.sal, iteraciones: cuenta.iteraciones, ...cifrado };
@@ -95,8 +97,12 @@ export async function sincronizar({ conGesto = false } = {}) {
       }
       cuenta.archivo = id;
       cuenta.ultima = Date.now();
+      cuenta.versiones = versiones;
       await guardarCuenta();
       ponerEstado("al-dia");
+      if (conflictos) puente.avisar(conflictos === 1
+        ? "Un apunte se cambió en dos aparatos a la vez: guardé las dos versiones (la otra dice «otra versión»)."
+        : `${conflictos} apuntes se cambiaron en dos aparatos a la vez: guardé las dos versiones (las otras dicen «otra versión»).`);
     } catch (e) {
       console.warn("Sincronizar:", e);
       if (e.codigo === 401) ponerEstado("reconectar");
