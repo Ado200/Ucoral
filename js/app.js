@@ -13,7 +13,7 @@ import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
 import { estadisticas, vistaProgreso, enlazarProgreso } from "./progreso.js";
-import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
+import { iniciarCaptura, leerCompartido, pintarFotos, pintarAjusteDictado } from "./captura.js";
 import { iniciarGrabadora, pintarAudios, grabarEn, formatoTiempo, grabacionesParaCopia, restaurarGrabaciones, limpiarGrabacionesSueltas } from "./grabadora.js";
 import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendientes } from "./escaner.js";
 import { iniciarMano, abrirMano, guardarMano, leerEnFondo, puedeLeerseYa, seEstaLeyendo } from "./mano.js";
@@ -21,7 +21,7 @@ import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js"
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.8.0";
+export const VERSION = "8.9.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1141,11 +1141,13 @@ async function borrarMateria(m) {
 }
 
 // ---------- Ventanas de confirmar y avisos ----------
-function confirmar(titulo, texto, boton) {
+// estilo "normal": el botón de sí no va en rojo (no borra nada)
+function confirmar(titulo, texto, boton, estilo) {
   const d = $("dlgConfirmar");
   $("dcTitulo").textContent = titulo;
   $("dcTexto").textContent = texto;
   $("dcSi").textContent = boton;
+  $("dcSi").className = estilo === "normal" ? "boton" : "boton peligro";
   d.returnValue = "";
   d.showModal();
   return new Promise(resolver => d.addEventListener("close", () => resolver(d.returnValue === "si"), { once: true }));
@@ -1470,6 +1472,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     $("dlgAjustes").querySelectorAll('input[name="tema"]').forEach(r => { r.checked = r.value === t; });
     $("dlgAjustes").querySelectorAll('input[name="color"]').forEach(r => { r.checked = r.value === c; });
     pintarAvisosAjustes();
+    pintarAjusteDictado();
     $("dlgAjustes").showModal();
   });
   $("dlgAjustes").addEventListener("change", e => {
@@ -1585,7 +1588,7 @@ const puente = {
 async function iniciar() {
   $("version").textContent = "versión " + VERSION;
   conectar();
-  iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar, escanear: (n, i) => abrirEscaner(n, n.fotos[i], i) });
+  iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, escanear: (n, i) => abrirEscaner(n, n.fotos[i], i) });
   iniciarEscaner({ actualizar: () => actual, avisar, agregarFoto: agregarFotoEscaneada, agregarTexto: agregarTextoEscaneado, esLista: n => !(TIPOS[n.tipo] || TIPOS.apunte).texto, nativa: esNativa() });
   iniciarMano({ avisar, guardar: guardarHojas, alLeer: n => guardarHojas(n), alEmpezar: n => { if (actual === n && !$("dlgMano").open) pintarHojas(n); }, alCerrar: n => { if (actual === n) { pintarHojas(n); $("edMano").focus(); } } });
   iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });

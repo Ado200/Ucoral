@@ -3,6 +3,7 @@
 // El audio se queda en este aparato (js/audio-db.js); el apunte solo guarda la lista y los momentos.
 import { guardarAudio, leerAudio, borrarAudios, audiosGuardados } from "./audio-db.js";
 import { nuevoId, sinAcentos } from "./datos.js";
+import { puedeTranscribir, comoEscuchar, escucharGrabacion, parrafos, pulir, apartar, liberar } from "./escucha.js";
 
 export const ANTES = 2;              // al tocar un renglón se escucha desde 2 s antes de que lo escribieras
 const GUARDAR_CADA = 20000;          // mientras grabas, lo grabado se guarda cada 20 s (por si se cierra la app)
@@ -56,6 +57,7 @@ export function enlazarRenglones(renglones, audios) {
 
 // ---------- En la página ----------
 let deps = null, rec = null, notaAbierta = null, velocidad = 1, pendienteMarcas = 0;
+let transcripcion = null;            // la grabación que se está pasando a texto: { n, audio, motor, hasta, ultima }
 let enlazados = [];                  // [{ b: bloque, id, t, vivo }] los renglones con su momento
 const reproductor = { audio: null, id: null, visible: false };   // visible: la píldora de abajo
 const urls = new Map();              // id → URL del audio (mientras el apunte está abierto)
@@ -320,6 +322,11 @@ function ficha(a, i) {
   const vivo = !!rec && rec.audio === a;
   const fecha = new Date(a.creada || Date.now()).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const k = (a.marcas || []).length;
+  const tr = transcripcion && transcripcion.audio === a ? transcripcion : null;
+  const enTexto = (a.transcrito || 0) >= (a.dur || 0) - 1;   // ya se pasó toda a texto
+  const pasar = !puedeTranscribir() || vivo || (enTexto && !tr) ? ""
+    : tr ? `<button type="button" class="ed-audio-boton" data-audio-texto-parar="${esc(a.id)}">Parar</button>`
+    : `<button type="button" class="ed-audio-boton" data-audio-texto="${esc(a.id)}">${a.transcrito > 0 ? "Seguir pasando a texto" : "Pasar a texto"}</button>`;
   const momentos = k ? `<details class="ed-audio-momentos"><summary>${k === 1 ? "1 renglón enlazado" : k + " renglones enlazados"}</summary><ol>${a.marcas.map(m =>
     `<li><button type="button" data-audio-ir="${esc(a.id)}" data-t="${m.t}"><span class="ed-audio-t">${formatoTiempo(m.t)}</span><span>${esc(m.texto)}</span></button></li>`).join("")}</ol></details>` : "";
   return `<article class="ed-audio${vivo ? " grabando" : ""}" data-audio="${esc(a.id)}" data-nombre="${nombre}">
@@ -331,8 +338,10 @@ function ficha(a, i) {
         <span class="ed-audio-tiempo" data-audio-tiempo>${vivo ? "Grabando…" : `0:00 / ${formatoTiempo(a.dur)}`}</span>
         <button type="button" class="ed-audio-boton" data-audio-vel aria-label="Velocidad: ${String(velocidad).replace(".", ",")}×">${String(velocidad).replace(".", ",")}×</button>
         <button type="button" class="ed-audio-boton" data-audio-bajar="${esc(a.id)}"${vivo ? " disabled" : ""}>Descargar</button>
+        ${pasar}
         <button type="button" class="ed-audio-boton peligro" data-audio-quitar="${esc(a.id)}"${vivo ? " disabled" : ""}>Quitar</button>
       </div>
+      ${tr ? `<p class="ed-audio-transcribe" data-audio-transcribe>${esc(progreso(tr))}</p>` : ""}
       ${momentos}
     </div>
   </article>`;
@@ -342,6 +351,7 @@ export function pintarAudios(n) {
   if (n && notaAbierta !== n) {
     notaAbierta = n;
     if (rec && rec.n !== n) detenerGrabacion();   // abriste otro apunte: la grabación del anterior se guarda
+    if (transcripcion && transcripcion.n !== n) detenerTranscripcion();
   }
   const lista = $("edAudios");
   if (!lista) return;
@@ -369,6 +379,7 @@ async function descargar(a, i) {
 async function quitar(a, i) {
   const n = notaAbierta;
   if (!n || !(await deps.confirmar(`¿Quitar la grabación ${i + 1}?`, "El audio se borrará de este aparato. El texto del apunte se queda igual.", "Quitar grabación"))) return;
+  if (transcripcion && transcripcion.audio === a) { detenerTranscripcion(); await transcripcion.motor.terminado; }
   if (reproductor.id === a.id) soltarAudios();
   n.audios = (n.audios || []).filter(x => x.id !== a.id);
   await borrarAudios(a.id).catch(() => {});
@@ -393,10 +404,80 @@ async function alTocar(e) {
     document.querySelectorAll("#edAudios [data-audio-vel]").forEach(v => { v.textContent = texto; v.setAttribute("aria-label", "Velocidad: " + texto); });
     return;
   }
-  const i = audios.findIndex(a => a.id === (b.dataset.audioBajar || b.dataset.audioQuitar));
+  if (b.dataset.audioTextoParar) return detenerTranscripcion();
+  const i = audios.findIndex(a => a.id === (b.dataset.audioBajar || b.dataset.audioQuitar || b.dataset.audioTexto));
   if (i < 0) return;
+  if (b.dataset.audioTexto) return pasarATexto(audios[i], i);
   if (b.dataset.audioBajar) return descargar(audios[i], i);
   if (b.dataset.audioQuitar) return quitar(audios[i], i);
+}
+
+// ----- Pasar una grabación a texto (solo dentro del aparato: js/escucha.js) -----
+// Cada párrafo queda enlazado al momento del audio en que se dijo, igual que lo que escribes al grabar.
+const progreso = tr => `${tr.parando ? "Parando…" : "Pasando a texto…"} ${formatoTiempo(tr.hasta)} de ${formatoTiempo(tr.audio.dur)}`
+  + (tr.ultima ? ` · «${tr.ultima.length > 70 ? "…" + tr.ultima.slice(-70) : tr.ultima}»` : "");
+
+function pintarTranscripcion() {
+  const tr = transcripcion, el = tr && document.querySelector(`#edAudios [data-audio="${CSS.escape(tr.audio.id)}"] [data-audio-transcribe]`);
+  if (el) el.textContent = progreso(tr);
+}
+
+function detenerTranscripcion() {
+  const tr = transcripcion;
+  if (!tr || !tr.motor || tr.parando) return;
+  tr.parando = true;
+  tr.motor.detener();
+  pintarTranscripcion();
+}
+
+async function pasarATexto(a, i) {
+  const n = notaAbierta;
+  if (!n || transcripcion || (rec && rec.audio === a)) return;
+  if (!apartar("transcribir")) return deps.avisar("Primero detén el dictado.");
+  let como = null, url = null;
+  try {
+    como = await comoEscuchar(deps, "transcribir");
+    if (como && notaAbierta === n) url = await urlDe(a.id);
+  } catch (e) { como = null; }
+  if (!como || !url || notaAbierta !== n || transcripcion) {
+    liberar("transcribir");
+    if (como && !url && notaAbierta === n) deps.avisar("Esta grabación se quedó en el aparato donde la hiciste.");
+    return;
+  }
+  const desde = a.transcrito > 0 && a.transcrito < a.dur - 1 ? a.transcrito : 0;
+  const juntar = parrafos();
+  const tr = { n, audio: a, hasta: desde, ultima: "", parando: false, motor: null, parrafos: 0, titulo: desde ? "" : `Grabación ${i + 1} en texto` };
+  // Un párrafo listo va al final del apunte (solo si sigue abierto: si no, se vuelve a pasar la próxima vez)
+  const poner = p => {
+    if (!p || deps.actualizar() !== n || notaAbierta !== n || !window.ucoralRico || !$("editor").open) return;
+    const texto = pulir(p.texto);
+    a.marcas = [...(a.marcas || []), { t: p.t, texto: texto.slice(0, 200) }].sort((x, y) => x.t - y.t);
+    a.transcrito = Math.max(a.transcrito || 0, p.fin);
+    tr.parrafos++;
+    window.ucoralRico.agregar(texto, { titulo: tr.titulo });   // guarda el apunte y vuelve a poner los puntos
+    tr.titulo = "";
+  };
+  transcripcion = tr;
+  tr.motor = escucharGrabacion({
+    url, desde, lang: como.lang, preparar: prepararDuracion,
+    alFrase: f => { tr.ultima = f.texto; poner(juntar.agregar(f)); pintarTranscripcion(); },
+    alAvanzar: s => { tr.hasta = s; pintarTranscripcion(); }
+  });
+  if (notaAbierta === n) pintarAudios(n);
+  const fin = await tr.motor.terminado;
+  poner(juntar.cerrar());
+  if (fin.completo) a.transcrito = a.dur;
+  transcripcion = null;
+  liberar("transcribir");
+  await deps.guardar(n);
+  if (notaAbierta === n) { pintarAudios(n); marcarRenglones(); }
+  const cual = `la grabación ${i + 1}`;
+  deps.avisar(fin.completo
+    ? (tr.parrafos ? `Listo: ${cual} ya está en texto (${tr.parrafos === 1 ? "1 párrafo" : tr.parrafos + " párrafos"}). Toca el punto junto a un párrafo para oír ese momento.`
+      : `No reconocí palabras en ${cual}.`)
+    : fin.error === "service-not-allowed" ? "Falta el español en tu aparato. Toca «Pasar a texto» para bajarlo otra vez."
+    : fin.error && !tr.parando ? `Se detuvo al pasar ${cual} a texto. Puedes seguir después desde donde se quedó.`
+    : `Se pasó a texto hasta ${formatoTiempo(a.transcrito || 0)}. Toca «Seguir pasando a texto» cuando quieras.`, "", null, 6000);
 }
 
 // ----- Los puntos junto a cada renglón (una capa encima del texto: el texto no se toca) -----
@@ -525,7 +606,7 @@ export function iniciarGrabadora(d) {
     new ResizeObserver(programarMarcas).observe(c);
   }
   $("edTexto").addEventListener("input", programarMarcas);   // el texto cambió desde fuera (dictado, plantilla)
-  $("editor").addEventListener("close", () => { soltarAudios(); if (rec) detenerGrabacion(); });
+  $("editor").addEventListener("close", () => { detenerTranscripcion(); soltarAudios(); if (rec) detenerGrabacion(); });
   // Si cambias de app o se apaga la pantalla, lo grabado hasta ahí queda guardado
   document.addEventListener("visibilitychange", () => { if (document.hidden && rec) guardarParcial(rec); });
   addEventListener("pagehide", () => { if (rec) guardarParcial(rec); });

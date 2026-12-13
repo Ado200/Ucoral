@@ -50,9 +50,9 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN o con tu huella.
-5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
+5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz (dentro del aparato si el navegador puede), notas de voz con cada renglón enlazado al audio y que se pueden pasar a texto, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
-7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella. Faltan el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
+7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella. Faltan el widget, dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
 ### Lectura y estudio
 
@@ -65,6 +65,8 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Buscar dentro de tu letra:** Ucoral lee lo que escribes en tu aparato (con el reconocedor de letra del navegador si lo trae, si no con el mismo lector del escáner) cuando haces una pausa y al cerrar la hoja. Buscar una palabra encuentra el apunte y la resalta en tu letra, en la lista, en el apunte y en la hoja, aunque el lector se haya equivocado en una letra. Lo leído sale debajo de la hoja y lo puedes corregir en «Texto de tu letra». La letra de molde se lee bien; la letra corrida, a medias.
 - **Progreso:** en las vistas (o con «Ver tu progreso» en Hoy) ves tu semana: cuánto estudiaste y cuánto más o menos que la semana pasada a la misma hora, tu racha, tus entregas de la semana, tus tarjetas por repasar, una gráfica de minutos por día (la semana pasada y esta), cuánto estudiaste cada materia en los últimos 30 días, el promedio de cada materia junto a lo mínimo para aprobar y lo que hiciste en la semana. El estudio sale del cronómetro de «Estudiar», que también está ahí. Cada gráfica se puede ver como tabla y se recorre con el teclado. Todo se calcula en tu aparato.
 - **Colores:** en Ajustes → Color eliges entre Arrecife (el de siempre), Océano, Bosque, Lavanda, Atardecer y Grafito. Cada uno trae su versión clara y oscura, y sigue el tema que elijas. Se guarda solo en ese aparato, como el tema. Los colores de tus materias no cambian.
+- **Dictar:** «Dictar» en el editor. Lo que dices aparece al final del apunte en ese momento, sin quitarle el formato a lo que ya escribiste, y empieza con mayúscula después de un punto. Si tu navegador puede pasar la voz a texto dentro del aparato (Chrome y Edge 139 o más nuevos en computadora, Firefox 160 o más nuevo), lo hace ahí: tu voz no sale de tu aparato y funciona sin internet. La primera vez pregunta si bajas el español (unos 60 MB). Si el navegador no puede (Chrome en Android, Safari, la app de Android), antes de usar su servicio de voz te pregunta una vez y te dice a quién va (Google, Apple o Microsoft); en Ajustes → Dictado quitas ese permiso.
+- **Pasar una nota de voz a texto:** «Pasar a texto» en cada grabación. El audio suena por dentro (no se oye) y el reconocedor del navegador lo escucha dentro de tu aparato: tarda lo mismo que dura la grabación. El texto va al final del apunte con el subtítulo «Grabación 1 en texto», un párrafo por cada pausa larga, y cada párrafo queda enlazado a su momento del audio (el ▶ a su lado). «Parar» lo detiene y después sigues desde ahí. Solo se ofrece donde se puede hacer dentro del aparato (Chrome o Edge en computadora): una clase grabada nunca se manda a otro lado.
 - **Huella en el Diario:** con el PIN puesto, en Diario → Protección toca «Abrir también con tu huella». En la app de Android usa el lector del teléfono (solo las huellas o la cara registradas; el PIN o el patrón del teléfono no abren el diario) y la pide sola cuando vuelves al Diario. En el navegador usa el lector del aparato (huella de Android, Windows Hello, Touch ID o Face ID) y la pide al tocar «Abrir con tu huella». El PIN siempre sigue sirviendo y quitar el PIN quita la huella. Como el PIN, protege la pantalla: no cifra lo que hay en el aparato.
 
 ## Bitácora y capturas
@@ -136,6 +138,7 @@ js/diario.js             el diario
 js/huella.js             abrir el Diario con la huella (lector del teléfono en Android, WebAuthn en el navegador)
 js/progreso.js           Progreso: las cifras de tu semana y sus gráficas (se calculan en el aparato)
 js/captura.js            fotos, dictado y compartir desde otras apps
+js/escucha.js            pasar la voz a texto: dentro del aparato si se puede, permiso para el servicio del navegador y notas de voz a texto
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
@@ -176,6 +179,7 @@ pruebas/mano.mjs         escribir a mano en un navegador (lápiz con presión, m
 pruebas/progreso-calculos.mjs las cuentas de Progreso: semana contra la pasada, racha, materias y calificaciones
 pruebas/progreso.mjs     Progreso en un navegador (gráficas, teclado, tabla, celular) y los colores de la app
 pruebas/huella.mjs       abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
+pruebas/dictado.mjs      dictar y pasar notas de voz a texto con un reconocedor de voz de mentira
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 

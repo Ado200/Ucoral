@@ -31,7 +31,8 @@ Solo si tocas **«Compartir»** en una nota:
 
 ## Dictado, fotos, escaneos, notas de voz y hojas a mano
 
-- El **dictado** usa el servicio de reconocimiento de voz de tu navegador o de tu teléfono. En Android, ese servicio lo procesa Google. El dictado no guarda audio.
+- El **dictado**, si tu navegador puede (Chrome y Edge 139 o más nuevos en computadora, Firefox 160 o más nuevo), pasa tu voz a texto dentro de tu aparato: tu voz no sale de él. La primera vez, con tu permiso, el navegador baja el español (unos 60 MB) de su propio servidor; esa descarga no lleva tu voz. Si el navegador no puede (por ejemplo Chrome en Android, Safari o la app de Android), Ucoral te pregunta antes de usar su servicio de voz y te dice de quién es: en Chrome y Android, de Google; en Safari y el iPhone, de Apple; en Edge, de Microsoft. Ese servicio recibe tu voz mientras dictas. Tu respuesta se guarda solo en ese aparato y la puedes quitar en Ajustes → Dictado. Ucoral no guarda el audio del dictado.
+- **Pasar una nota de voz a texto** solo se ofrece cuando el navegador lo hace dentro de tu aparato. La grabación no sale de él para eso.
 - Las **notas de voz** se graban y se guardan solo en tu aparato. El audio no sale de él: aunque tengas cuenta, a tu Drive solo viaja la lista de grabaciones (cuánto duran y qué renglones están enlazados), cifrada como el resto. El audio sí va dentro de «Descargar copia». Se borra al tocar «Quitar» o al borrar para siempre el apunte.
 - Las **fotos** se quedan dentro de la nota, comprimidas en tu aparato. Si tienes cuenta, viajan con ella, cifradas.
 - Al **escanear** o **leer tu horario desde una foto**, recortar, enderezar y leer el texto pasa en tu aparato: la foto no sale de él. La primera vez, Ucoral descarga el lector de texto (unos 6 MB) desde jsDelivr y lo guarda para usarlo sin internet. Esa descarga no lleva tu foto ni tu texto. El escaneo se guarda en la nota como cualquier otra foto.
