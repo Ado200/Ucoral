@@ -40,6 +40,26 @@
     return out.replace(/\n+$/, "");
   };
 
+  // Dónde cae un punto del editor (nodo y posición) dentro del texto plano que arma textoDe
+  const posicionEn = (el, nodo, offset) => {
+    let out = "", hallado = -1;
+    const recorrer = n => {
+      if (hallado >= 0) return;
+      if (n === nodo) {
+        if (n.nodeType === 3) { hallado = out.length + offset; return; }
+        [...n.childNodes].slice(0, offset).forEach(recorrer);
+        if (hallado < 0) hallado = out.length;
+        return;
+      }
+      if (n.nodeType === 3) { out += n.nodeValue; return; }
+      if (n.nodeName === "BR") { out += "\n"; return; }
+      n.childNodes.forEach(recorrer);
+      if (BLOQUE.test(n.nodeName) && !out.endsWith("\n")) out += "\n";
+    };
+    recorrer(el);
+    return hallado < 0 ? out.length : hallado;
+  };
+
   const rico = document.createElement("div");
   rico.className = "ed-texto rico";
   rico.contentEditable = "true";
@@ -196,8 +216,8 @@
       return rico.innerHTML;
     },
     // Agrega renglones al final sin tocar el formato de lo que ya hay (texto escaneado de una foto,
-    // una grabación pasada a texto). titulo: un subtítulo antes de los renglones.
-    agregar(texto, { titulo = "" } = {}) {
+    // una grabación pasada a texto, un resumen). titulo: un subtítulo antes; lista: cada renglón con viñeta.
+    agregar(texto, { titulo = "", lista = false } = {}) {
       const renglones = String(texto || "").replace(/\r/g, "").split("\n");
       if (!renglones.join("").trim()) return;
       if (!textoDe(rico).trim()) rico.innerHTML = "";   // nota vacía: sin el renglón vacío del principio
@@ -206,12 +226,27 @@
         h.textContent = titulo;
         rico.appendChild(h);
       }
-      for (const l of renglones) {
-        const p = document.createElement("p");
+      const caja = lista ? rico.appendChild(document.createElement("ul")) : rico;
+      for (const l of lista ? renglones.filter(x => x.trim()) : renglones) {
+        const p = document.createElement(lista ? "li" : "p");
         if (l) p.textContent = l; else p.appendChild(document.createElement("br"));
-        rico.appendChild(p);
+        caja.appendChild(p);
       }
       sincronizar();
+    },
+    // La frase que tienes seleccionada en el editor, como posiciones en el texto plano (o null)
+    seleccion() {
+      const s = getSelection();
+      const r = s && s.rangeCount && rico.contains(s.anchorNode) ? s.getRangeAt(0) : guardado;
+      if (!r || !rico.contains(r.startContainer) || !rico.contains(r.endContainer) || r.collapsed) return null;
+      return { ini: posicionEn(rico, r.startContainer, r.startOffset), fin: posicionEn(rico, r.endContainer, r.endOffset) };
+    },
+    // Lo que pusiste en negritas, subrayado o resaltado (para el resumen y las tarjetas)
+    resaltados() {
+      const vistos = new Set();
+      return [...rico.querySelectorAll("b, strong, u, mark, span[style*='background']")]
+        .map(el => el.textContent.replace(/\s+/g, " ").trim())
+        .filter(t => t.length > 1 && t.length <= 80 && !vistos.has(t.toLowerCase()) && vistos.add(t.toLowerCase()));
     },
     // Lo que dictas sigue el último renglón (o empieza uno si la nota está vacía): se ve al momento,
     // no mueve tu cursor y no le quita el formato a lo que ya escribiste

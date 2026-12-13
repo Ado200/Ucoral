@@ -607,6 +607,19 @@ dialog::backdrop {
 .dr-calidad { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; }
 .hoy-repasar { margin-top: 10px; }
 
+/* Resumen del apunte y tarjetas sugeridas */
+#dsIA[hidden] { display: none; }
+.ds-lista { display: grid; gap: 8px; margin: 10px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.45; }
+.ds-lista:empty { display: none; }
+.ds-ia { margin-top: 10px; }
+.ds-lista + .nota { margin-top: 14px; }
+@media (max-width: 520px) { #dsAgregar { order: -1; flex: 1 0 100%; } }   /* en el celular, «Agregar al apunte» a lo ancho, arriba */
+.dt-lista { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.dt-tarjeta { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; line-height: 1.45; cursor: pointer; }
+.dt-tarjeta input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--primario); }
+.dt-tarjeta:has(input:not(:checked)) { opacity: .55; }
+.dt-tarjeta mark { font-weight: 600; }
+
 /* Cronómetro, racha y plantillas */
 .hoy-estudio { display: grid; gap: 4px; margin-top: 10px; }
 .hoy-estudio .hoy-etiqueta { justify-self: start; }

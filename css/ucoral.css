@@ -367,7 +367,7 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 
 .caja.cuenta { padding: 20px; width: min(470px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; }
 /* Ventanas sin <form> por dentro (PDF, enlazar y repasar): el mismo margen interior que las demás */
-#dlgPdf, #dlgEnlazar, #dlgRepaso { padding: 20px; max-height: calc(100dvh - 28px); overflow-y: auto; }
+#dlgPdf, #dlgEnlazar, #dlgRepaso, #dlgResumen, #dlgTarjetas { padding: 20px; max-height: calc(100dvh - 28px); overflow-y: auto; }
 #pdfSub { margin: 18px 0 6px; }
 #pdfArchivo { width: 100%; font: inherit; font-size: 14px; color: var(--texto-2); }
 #pdfArchivo::file-selector-button { margin-right: 10px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
