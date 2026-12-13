@@ -204,6 +204,7 @@
         <button id="edMano" class="boton suave" type="button">Escribir a mano</button>
         <button id="edDictar" class="boton suave" type="button" aria-pressed="false">Dictar</button>
         <button id="edGrabar" class="boton suave" type="button" aria-pressed="false">Grabar voz</button>
+        <button id="edResumir" class="boton suave" type="button">Resumir</button>
         <button id="edTarjeta" class="boton suave" type="button">Tarjeta de repaso</button>
         <button id="edEnlazar" class="boton suave" type="button">Enlazar nota</button>
         <button id="edAnotarPdf" class="boton suave" type="button">Subrayar PDF</button>
@@ -317,6 +318,34 @@
       <button class="boton suave" type="button" data-calidad="5">Fácil</button>
     </div>
     <div class="caja-botones"><button class="boton suave" type="button" data-cerrar>Cerrar</button></div>
+  </dialog>
+
+  <!-- Resumen del apunte: lo arma tu aparato (o la IA de tu navegador, también dentro del aparato) -->
+  <dialog id="dlgResumen" class="caja" aria-labelledby="dsTitulo">
+    <h2 id="dsTitulo">Resumen</h2>
+    <ul id="dsLista" class="ds-lista"></ul>
+    <p id="dsNota" class="nota" aria-live="polite"></p>
+    <div id="dsIA" class="fila-botones ds-ia" hidden>
+      <button id="dsConIA" class="boton suave" type="button">Resumir con la IA de tu navegador</button>
+    </div>
+    <div class="caja-botones">
+      <button class="boton suave" type="button" data-cerrar>Cerrar</button>
+      <span class="espacio"></span>
+      <button id="dsCopiar" class="boton suave" type="button">Copiar</button>
+      <button id="dsAgregar" class="boton" type="button">Agregar al apunte</button>
+    </div>
+  </dialog>
+
+  <!-- Tarjetas que sugiere tu apunte: tú eliges cuáles se quedan -->
+  <dialog id="dlgTarjetas" class="caja" aria-labelledby="dtTitulo">
+    <h2 id="dtTitulo">Tarjetas para repasar</h2>
+    <p class="nota">Encontré estas frases en tu apunte. Lo marcado se esconde en la tarjeta y tú lo tienes que recordar. Quita las que no te sirvan.</p>
+    <ul id="dtLista" class="dt-lista"></ul>
+    <div class="caja-botones">
+      <button class="boton suave" type="button" data-cerrar>Cancelar</button>
+      <span class="espacio"></span>
+      <button id="dtAgregar" class="boton" type="button">Agregar tarjetas</button>
+    </div>
   </dialog>
 
   <dialog id="dlgCuenta" class="caja cuenta" aria-labelledby="cuTitulo">

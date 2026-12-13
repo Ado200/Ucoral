@@ -39,6 +39,11 @@ Solo si tocas **«Compartir»** en una nota:
 - Las **hojas a mano** se guardan dentro de la nota (los trazos, no una foto) y, si tienes cuenta, viajan con ella, cifradas. Leer tu letra pasa en tu aparato: con el reconocedor de letra del navegador, si lo trae (funciona sin internet), o con el mismo lector de texto del escáner. Tu letra no sale de tu aparato para leerse.
 - La **huella** (o la cara) para abrir el Diario la revisa tu aparato: Ucoral nunca la ve ni la guarda. En la app de Android, el teléfono solo le contesta si fuiste tú. En el navegador, tu aparato crea una llave solo para Ucoral y Ucoral guarda únicamente el número de esa llave, en ese aparato. No se sincroniza ni sale de ahí.
 
+## Resúmenes y tarjetas sugeridas
+
+- **Resumir** y las **tarjetas sugeridas** se hacen en tu aparato: Ucoral elige las frases y arma las tarjetas sin mandar tu apunte a ningún lado.
+- Si tu navegador trae su propia IA (Chrome 138 o más nuevo en computadora) y tocas «Resumir con la IA de tu navegador», el resumen también se hace dentro de tu aparato. La primera vez, el navegador baja esa IA (varios GB) de su propio servidor; esa descarga no lleva tu apunte. Ucoral no usa ninguna IA en internet.
+
 ## Lo que no hacemos
 
 - No usamos analítica, anuncios ni rastreadores. Las cifras y gráficas de «Progreso» (cuánto estudias, tu racha, tus promedios) se calculan en tu aparato con lo que ya anotaste y no se envían a ningún lado. El color y el tema que eliges se guardan solo en ese aparato.

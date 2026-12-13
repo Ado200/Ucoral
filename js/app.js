@@ -19,9 +19,10 @@ import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendien
 import { iniciarMano, abrirMano, guardarMano, leerEnFondo, puedeLeerseYa, seEstaLeyendo } from "./mano.js";
 import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
+import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.9.0";
+export const VERSION = "8.10.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -290,11 +291,13 @@ function alternarSemana() {
 }
 
 // ---------- Tarjetas de repaso desde tus apuntes ----------
-// Marcas una frase del texto; la tarjeta muestra la oración con esa frase oculta y, al voltear, aparece completa
+// Marcas una frase del texto; la tarjeta muestra la oración con esa frase oculta y, al voltear, aparece completa.
+// La frase se toma del editor con formato (el campo de texto de abajo está escondido); sin frase marcada,
+// la app sugiere tarjetas de todo el apunte y tú eliges cuáles se quedan.
 function hacerTarjeta() {
-  const area = $("edTexto");
-  const r = oracionAlrededor(area.value, area.selectionStart, area.selectionEnd);
-  if (!r) return avisar("Selecciona una frase del texto para hacer la tarjeta.");
+  const area = $("edTexto"), s = window.ucoralRico?.seleccion?.();
+  const r = s ? oracionAlrededor(area.value, s.ini, s.fin) : oracionAlrededor(area.value, area.selectionStart, area.selectionEnd);
+  if (!r) return abrirTarjetas();
   if ((actual.tarjetas || []).some(t => t.oculto === r.frase)) return avisar("Ya hay una tarjeta con esa frase.");
   actual.tarjetas = [...(actual.tarjetas || []), { id: nuevoId(), oculto: r.frase, oracion: r.oracion, creada: Date.now(), ef: 2.5, n: 0, iv: 0, due: Date.now() }];
   cambio();
@@ -408,8 +411,12 @@ function panelHoy() {
   const { hoy, ahora, sigue, minutosAhora } = claseAhora(materias, Date.now(), letraActual());
   const hayHorario = clasesDeLaSemana(materias).length > 0;
   const porHacer = entregasPorHacer();
-  if (!hayHorario && !porHacer.length && !vivas().some(n => n.tipo === "entrega")) return "";
+  const repasos = tarjetasDue().length;
   const fecha = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const titulo = `<h2 class="hoy-fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</h2>`;
+  const repasar = repasos ? `<button type="button" class="boton ancho hoy-repasar" data-repasar>Repasar ${repasos} ${repasos === 1 ? "tarjeta" : "tarjetas"}</button>` : "";
+  // Sin horario ni entregas, Hoy solo sale si hay tarjetas que repasar (las que haces desde tus apuntes)
+  if (!hayHorario && !porHacer.length && !vivas().some(n => n.tipo === "entrega")) return repasos ? `<section class="hoy" aria-label="Hoy">${titulo}${repasar}${lineaEstudio()}</section>` : "";
   let clase;
   if (ahora) clase = `<span class="hoy-etiqueta">Ahora</span><b><span class="punto" style="--c:var(--m-${ahora.materia.color})"></span> ${escapar(ahora.materia.nombre)}</b><span>hasta ${textoHora(ahora.fin)} · faltan ${duracion(minutos(ahora.fin) - minutosAhora)}${lugar(ahora)}</span>`;
   else if (sigue) {
@@ -423,20 +430,19 @@ function panelHoy() {
     .map(([g, uno, varios]) => { const c = cuenta(g); return c ? `<span class="${g === "vencidas" ? "vencida" : ""}">${c} ${c === 1 ? uno : varios}</span>` : ""; }).filter(Boolean);
   const entregas = partes.length ? partes.join(" · ") : "Nada que entregar esta semana";
   const proxima = porHacer.filter(n => n.fecha && n.fecha >= Date.now()).sort((a, b) => a.fecha - b.fecha)[0];
-  const repasos = tarjetasDue().length;
   const subtarea = vivas().filter(n => n.avance !== "entregada" && !(estado.materias.get(n.materia) || {}).archivada)
     .flatMap(n => (n.items || []).filter(i => !i.hecho && i.fecha && i.texto.trim()).map(i => ({ i, n })))
     .sort((a, b) => a.i.fecha - b.i.fecha)[0];
   const subSig = subtarea ? `<span class="hoy-sig">Subtarea: ${escapar(subtarea.i.texto)} · ${faltan(subtarea.i.fecha)}</span>` : "";
   const sig = proxima ? `<span class="hoy-sig">Siguiente: ${escapar(proxima.titulo || "Sin título")} · ${faltan(proxima.fecha)}</span>` : "";
   return `<section class="hoy" aria-label="Hoy">
-    <h2 class="hoy-fecha">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</h2>
+    ${titulo}
     <div class="hoy-tarjetas">
       <button type="button" class="hoy-tarjeta" data-vista-ir="horario">${icono("i-horario")}<span class="hoy-texto">${clase}</span></button>
       <button type="button" class="hoy-tarjeta" data-vista-ir="entregas">${icono("i-entrega")}<span class="hoy-texto"><span class="hoy-etiqueta">Entregas</span><b>${entregas}</b>${sig}${subSig}</span></button>
     </div>
     ${materias.some(m => !m.archivada && (m.clases || []).some(c => c.semana)) ? `<div class="hoy-semana"><button type="button" class="boton-texto" data-semana-cambiar>${letraActual() ? `Esta semana es la ${letraActual()} · cambiar` : "Elegir si esta semana es A o B"}</button></div>` : ""}
-    ${repasos ? `<button type="button" class="boton ancho hoy-repasar" data-repasar>Repasar ${repasos} ${repasos === 1 ? "tarjeta" : "tarjetas"}</button>` : ""}
+    ${repasar}
     ${lineaEstudio()}
   </section>`;
 }
@@ -1593,6 +1599,7 @@ async function iniciar() {
   iniciarMano({ avisar, guardar: guardarHojas, alLeer: n => guardarHojas(n), alEmpezar: n => { if (actual === n && !$("dlgMano").open) pintarHojas(n); }, alCerrar: n => { if (actual === n) { pintarHojas(n); $("edMano").focus(); } } });
   iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
+  iniciarResumen({ actualizar: () => actual, cambiar: cambio, avisar });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });
   try { await cargar(); } catch (e) { console.error(e); avisar("No pude abrir tus apuntes guardados en este navegador."); }
   pintar();

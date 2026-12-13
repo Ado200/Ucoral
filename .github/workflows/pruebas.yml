@@ -57,6 +57,8 @@ jobs:
         run: node pruebas/huella.mjs
       - name: Dictar y pasar notas de voz a texto dentro del aparato (reconocedor de voz de mentira)
         run: node pruebas/dictado.mjs
+      - name: Resumir el apunte y sugerir tarjetas de repaso (con una IA del navegador de mentira)
+        run: node pruebas/resumen.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4
