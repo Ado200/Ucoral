@@ -14,6 +14,8 @@
   --acento: #e9583f;
   --acento-deco: #f0ad2c;
   --sobre-acento: #ffffff;
+  --primario-luz: #5ac8fa;
+  --acento-luz: #ff9a6e;
   --peligro: #c02f29;
   --peligro-suave: #fbe1dd;
   --marca: #ffe7a3;
@@ -119,6 +121,90 @@
     --m-arena: #e0b987;
     --m-roca: #9fb8b5;
   }
+}
+
+/* Colores de la app (Ajustes → Color). Sin data-color es «Arrecife», el de siempre.
+   Cada color define sus tonos una vez (--c-…, y --c-…-osc para el modo oscuro) y las tres reglas
+   de abajo los reparten. Los colores de las materias no cambian: cada materia se ve igual en todos. */
+:root:root[data-color="oceano"] {
+  --c-primario: #1f5fbf; --c-primario-suave: #dce7f8; --c-sobre-primario: #fff; --c-primario-luz: #3fa9f5;
+  --c-acento: #c24f16; --c-acento-deco: #f2a93b; --c-acento-luz: #ff9f5a; --c-sobre-acento: #fff;
+  --c-fondo-osc: #06101f; --c-superficie-osc: #0c1a2e; --c-superficie-2-osc: #13253d; --c-borde-osc: #1d3352;
+  --c-texto-osc: #eaf2ff; --c-texto-2-osc: #93a8c6;
+  --c-primario-osc: #8ec5ff; --c-primario-suave-osc: #102c4f; --c-sobre-primario-osc: #04203f; --c-primario-luz-osc: #b5dcff;
+  --c-acento-osc: #ffab6e; --c-acento-deco-osc: #ffd166; --c-acento-luz-osc: #ffc59a; --c-sobre-acento-osc: #3a1903;
+}
+:root:root[data-color="bosque"] {
+  --c-primario: #2d7a3a; --c-primario-suave: #dcefdc; --c-sobre-primario: #fff; --c-primario-luz: #7cc96f;
+  --c-acento: #bb4f27; --c-acento-deco: #e8b230; --c-acento-luz: #f0a066; --c-sobre-acento: #fff;
+  --c-fondo-osc: #07130b; --c-superficie-osc: #0d1f13; --c-superficie-2-osc: #14301c; --c-borde-osc: #1f3d27;
+  --c-texto-osc: #eefbef; --c-texto-2-osc: #9bb89f;
+  --c-primario-osc: #8fdc94; --c-primario-suave-osc: #123a1c; --c-sobre-primario-osc: #062a0e; --c-primario-luz-osc: #c2f0b0;
+  --c-acento-osc: #ffab7a; --c-acento-deco-osc: #f2d16b; --c-acento-luz-osc: #ffc9a3; --c-sobre-acento-osc: #3b1507;
+}
+:root:root[data-color="lavanda"] {
+  --c-primario: #6a4cc2; --c-primario-suave: #e8e0fa; --c-sobre-primario: #fff; --c-primario-luz: #a78bfa;
+  --c-acento: #cc3f6b; --c-acento-deco: #f7a072; --c-acento-luz: #ff9cba; --c-sobre-acento: #fff;
+  --c-fondo-osc: #0e0b1a; --c-superficie-osc: #171329; --c-superficie-2-osc: #211b39; --c-borde-osc: #2e2650;
+  --c-texto-osc: #f2eeff; --c-texto-2-osc: #aaa1c9;
+  --c-primario-osc: #c7b3ff; --c-primario-suave-osc: #2a2052; --c-sobre-primario-osc: #1e1340; --c-primario-luz-osc: #e3d6ff;
+  --c-acento-osc: #ff94b4; --c-acento-deco-osc: #ffc48a; --c-acento-luz-osc: #ffb8cd; --c-sobre-acento-osc: #3d0a1d;
+}
+:root:root[data-color="atardecer"] {
+  --c-primario: #b4430f; --c-primario-suave: #fbe2d3; --c-sobre-primario: #fff; --c-primario-luz: #f59e42;
+  --c-acento: #bd2f6c; --c-acento-deco: #f2b134; --c-acento-luz: #ff8fb8; --c-sobre-acento: #fff;
+  --c-fondo-osc: #170c08; --c-superficie-osc: #22130d; --c-superficie-2-osc: #301c13; --c-borde-osc: #43281b;
+  --c-texto-osc: #fff1e8; --c-texto-2-osc: #c4a796;
+  --c-primario-osc: #ffb185; --c-primario-suave-osc: #4a2414; --c-sobre-primario-osc: #3b1405; --c-primario-luz-osc: #ffd0a8;
+  --c-acento-osc: #ff8fc0; --c-acento-deco-osc: #ffd166; --c-acento-luz-osc: #ffb3d4; --c-sobre-acento-osc: #3d0a22;
+}
+:root:root[data-color="grafito"] {
+  --c-primario: #3d4b55; --c-primario-suave: #e3e7ea; --c-sobre-primario: #fff; --c-primario-luz: #7b8f9c;
+  --c-acento: #c94530; --c-acento-deco: #f0ad2c; --c-acento-luz: #ff9a6e; --c-sobre-acento: #fff;
+  --c-fondo-osc: #0d1013; --c-superficie-osc: #151a1e; --c-superficie-2-osc: #1e252b; --c-borde-osc: #2b343b;
+  --c-texto-osc: #eef2f4; --c-texto-2-osc: #a3afb7;
+  --c-primario-osc: #d0dae0; --c-primario-suave-osc: #2a333a; --c-sobre-primario-osc: #161c20; --c-primario-luz-osc: #eef3f6;
+  --c-acento-osc: #ff8b73; --c-acento-deco-osc: #ffd166; --c-acento-luz-osc: #ffb39f; --c-sobre-acento-osc: #2a0c07;
+}
+/* Claro: solo cambian el color principal y el de acento; el fondo de arena se queda */
+:root:root[data-color] {
+  --primario: var(--c-primario); --primario-suave: var(--c-primario-suave); --sobre-primario: var(--c-sobre-primario); --primario-luz: var(--c-primario-luz);
+  --acento: var(--c-acento); --acento-deco: var(--c-acento-deco); --acento-luz: var(--c-acento-luz); --sobre-acento: var(--c-sobre-acento);
+  --mesh-a: color-mix(in srgb, var(--c-primario) 20%, transparent);
+  --mesh-b: color-mix(in srgb, var(--c-acento) 15%, transparent);
+}
+/* Oscuro (elegido en Ajustes o el del sistema): también el fondo y las superficies toman el tono del color */
+:root:root[data-color][data-tema="oscuro"] {
+  --fondo: var(--c-fondo-osc); --superficie: var(--c-superficie-osc); --superficie-2: var(--c-superficie-2-osc); --borde: var(--c-borde-osc);
+  --texto: var(--c-texto-osc); --texto-2: var(--c-texto-2-osc);
+  --primario: var(--c-primario-osc); --primario-suave: var(--c-primario-suave-osc); --sobre-primario: var(--c-sobre-primario-osc); --primario-luz: var(--c-primario-luz-osc);
+  --acento: var(--c-acento-osc); --acento-deco: var(--c-acento-deco-osc); --acento-luz: var(--c-acento-luz-osc); --sobre-acento: var(--c-sobre-acento-osc);
+  --vidrio: color-mix(in srgb, var(--c-superficie-osc) 74%, transparent);
+  --mesh-a: color-mix(in srgb, var(--c-primario-osc) 15%, transparent);
+  --mesh-b: color-mix(in srgb, var(--c-acento-osc) 11%, transparent);
+  --sombra-alta: 0 0 0 1px color-mix(in srgb, var(--c-primario-osc) 6%, transparent), 0 30px 70px -20px rgb(0 0 0 / .85);
+}
+@media (prefers-color-scheme: dark) {
+  :root:root[data-color]:not([data-tema="claro"]) {
+    --fondo: var(--c-fondo-osc); --superficie: var(--c-superficie-osc); --superficie-2: var(--c-superficie-2-osc); --borde: var(--c-borde-osc);
+    --texto: var(--c-texto-osc); --texto-2: var(--c-texto-2-osc);
+    --primario: var(--c-primario-osc); --primario-suave: var(--c-primario-suave-osc); --sobre-primario: var(--c-sobre-primario-osc); --primario-luz: var(--c-primario-luz-osc);
+    --acento: var(--c-acento-osc); --acento-deco: var(--c-acento-deco-osc); --acento-luz: var(--c-acento-luz-osc); --sobre-acento: var(--c-sobre-acento-osc);
+    --vidrio: color-mix(in srgb, var(--c-superficie-osc) 74%, transparent);
+    --mesh-a: color-mix(in srgb, var(--c-primario-osc) 15%, transparent);
+    --mesh-b: color-mix(in srgb, var(--c-acento-osc) 11%, transparent);
+    --sombra-alta: 0 0 0 1px color-mix(in srgb, var(--c-primario-osc) 6%, transparent), 0 30px 70px -20px rgb(0 0 0 / .85);
+  }
+}
+
+/* Muestras de color en Ajustes: mitad color principal, mitad acento (los de modo claro, para reconocerlos) */
+.muestra-color {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p) 50%, var(--a) 50%);
+  box-shadow: 0 0 0 1px var(--borde);
 }
 
 /* Movimiento */
@@ -310,7 +396,7 @@ p { text-wrap: pretty; }
   color: var(--sobre-primario);
   background:
     radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .24), transparent 55%),
-    linear-gradient(150deg, var(--primario), color-mix(in srgb, var(--primario) 55%, #5ac8fa));
+    linear-gradient(150deg, var(--primario), color-mix(in srgb, var(--primario) 55%, var(--primario-luz)));
   box-shadow: 0 30px 60px -28px var(--primario), inset 0 1px 0 rgb(255 255 255 / .35);
 }
 /* Todo lo de adentro se lee sobre el color de la tarjeta: ícono, etiqueta y renglones secundarios */
@@ -408,7 +494,7 @@ dialog::backdrop {
 /* Botón de acción: coral con brillo */
 .fab {
   border-radius: 999px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--acento) 85%, #fff), var(--acento) 60%, #ff9a6e);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--acento) 85%, #fff), var(--acento) 60%, var(--acento-luz));
   color: var(--sobre-acento);
   box-shadow: 0 20px 40px -16px var(--acento), inset 0 1px 0 rgb(255 255 255 / .35);
   transition: transform .5s var(--muelle), box-shadow .35s ease;

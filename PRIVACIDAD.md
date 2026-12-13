@@ -39,7 +39,7 @@ Solo si tocas **«Compartir»** en una nota:
 
 ## Lo que no hacemos
 
-- No usamos analítica, anuncios ni rastreadores.
+- No usamos analítica, anuncios ni rastreadores. Las cifras y gráficas de «Progreso» (cuánto estudias, tu racha, tus promedios) se calculan en tu aparato con lo que ya anotaste y no se envían a ningún lado. El color y el tema que eliges se guardan solo en ese aparato.
 - No vendemos ni compartimos tus datos.
 - No leemos el resto de tu Google Drive ni de tu cuenta.
 

@@ -69,6 +69,7 @@ body::before {
 .filtros [data-vista="pendientes"] { --tipo: var(--m-alga); }
 .filtros [data-vista="idea"] { --tipo: var(--m-sol); }
 .filtros [data-vista="diario"] { --tipo: var(--m-lila); }
+.filtros [data-vista="progreso"] { --tipo: var(--m-arena); }
 .filtros [data-vista="papelera"] { --tipo: var(--m-roca); }
 @media (min-width: 900px) { .cuerpo { padding-top: 14px; } }
 

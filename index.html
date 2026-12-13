@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/fuentes.css">
   <link rel="stylesheet" href="css/ucoral.css">
   <link rel="stylesheet" href="css/diario.css">
+  <link rel="stylesheet" href="css/progreso.css">
   <link rel="stylesheet" href="css/renovacion.css">
   <link rel="stylesheet" href="css/captura.css">
   <link rel="stylesheet" href="css/compartir.css">
@@ -39,7 +40,7 @@
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
 </script>
-<script>try { var t = localStorage.getItem("ucoral.tema"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; } catch (e) {}</script>
+<script>try { var t = localStorage.getItem("ucoral.tema"), k = localStorage.getItem("ucoral.color"); if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t; if (/^(oceano|bosque|lavanda|atardecer|grafito)$/.test(k)) document.documentElement.dataset.color = k; } catch (e) {}</script>
   <script>try { var c = localStorage.getItem("ucoral.cristal"); if (c === "claro" || c === "tintado") document.documentElement.dataset.cristal = c; } catch (e) {}</script>
   <script src="js/rico.js" defer></script>
   <script type="module" src="js/app.js"></script>
@@ -77,6 +78,7 @@
       <symbol id="i-entrega" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></symbol>
       <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
       <symbol id="i-horario" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M9 9v11M14.5 9v11"/></symbol>
+      <symbol id="i-progreso" viewBox="0 0 24 24"><path d="M4 20h16M7.5 16v-4M12 16V7M16.5 16v-6.5"/></symbol>
       <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
       <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
       <symbol id="i-archivo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
@@ -517,6 +519,15 @@
         <label><input type="radio" name="tema" value="auto"> Automático</label>
         <label><input type="radio" name="tema" value="claro"> Claro</label>
         <label><input type="radio" name="tema" value="oscuro"> Oscuro</label>
+      </fieldset>
+      <fieldset class="opciones">
+        <legend>Color</legend>
+        <label><input type="radio" name="color" value="arrecife"><span class="muestra-color" style="--p:#0a7c77;--a:#e9583f" aria-hidden="true"></span>Arrecife</label>
+        <label><input type="radio" name="color" value="oceano"><span class="muestra-color" style="--p:#1f5fbf;--a:#c24f16" aria-hidden="true"></span>Océano</label>
+        <label><input type="radio" name="color" value="bosque"><span class="muestra-color" style="--p:#2d7a3a;--a:#bb4f27" aria-hidden="true"></span>Bosque</label>
+        <label><input type="radio" name="color" value="lavanda"><span class="muestra-color" style="--p:#6a4cc2;--a:#cc3f6b" aria-hidden="true"></span>Lavanda</label>
+        <label><input type="radio" name="color" value="atardecer"><span class="muestra-color" style="--p:#b4430f;--a:#bd2f6c" aria-hidden="true"></span>Atardecer</label>
+        <label><input type="radio" name="color" value="grafito"><span class="muestra-color" style="--p:#3d4b55;--a:#c94530" aria-hidden="true"></span>Grafito</label>
       </fieldset>
       <section class="ajuste">
         <h3>Recordatorios</h3>

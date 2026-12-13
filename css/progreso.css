@@ -1,0 +1,121 @@
+/* Progreso (js/progreso.js): cifras de la semana, gráficas de estudio y calificaciones.
+   Todo usa las variables del tema, así que sigue el modo claro u oscuro y el color elegido en Ajustes.
+   Gráficas: barras de un solo color (--primario), rayas guía finas, una cifra rotulada (la mayor),
+   el valor exacto en un globito al pasar, tocar o llegar con el teclado, y cada gráfica también como tabla. */
+.tablero { position: relative; display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
+.tb-cabecera { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; }
+.tb-cabecera h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+.tb-rango { margin: 0; font-size: 14px; color: var(--texto-2); }
+.tablero .tarjeta { cursor: default; }
+.tablero .tarjeta:hover { transform: none; }
+.tb-estudiar .hoy-estudio { margin-top: 0; }
+p.tb-estudiar { text-align: center; }
+
+/* Cifras: una grande (lo que estudiaste esta semana) y tres chicas */
+.tb-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tb-cifra {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 14px 16px; border: 1px solid var(--borde); border-radius: 20px;
+  background: var(--superficie); color: var(--texto); font: inherit; text-align: left;
+  box-shadow: var(--sombra);
+}
+button.tb-cifra { cursor: pointer; transition: transform .2s var(--suave), border-color .2s ease; }
+button.tb-cifra:hover { transform: translateY(-2px); border-color: var(--primario); }
+button.tb-cifra:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+.tb-cifra.heroe { grid-column: 1 / -1; padding: 18px 20px; }
+.tb-etiqueta { font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.tb-numero { font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.heroe .tb-numero { font-size: 48px; letter-spacing: -.02em; }
+.tb-detalle { font-size: 13px; line-height: 1.35; color: var(--texto-2); }
+.tb-cambio { font-weight: 700; color: var(--texto); }
+.tb-cambio.sube { color: var(--ok-texto); }
+.tb-estado { display: inline-flex; align-items: center; gap: 4px; width: fit-content; padding: 1px 8px 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.tb-estado .ic { width: 14px; height: 14px; }
+.tb-estado.peligro { background: var(--peligro-suave); color: var(--peligro); }
+
+/* Títulos de cada gráfica */
+.tb-titulo { display: grid; gap: 2px; margin-bottom: 14px; }
+.tb-titulo h3 { margin: 0; }
+.tb-sub, .tb-vacio { margin: 0; font-size: 13px; line-height: 1.4; color: var(--texto-2); }
+.tb-vacio { font-size: 14px; }
+
+/* Estudio por día: 14 columnas (la semana pasada y esta), rayas guía a la izquierda */
+.tb-plot { position: relative; height: 150px; margin: 26px 0 26px 46px; }
+.tb-ejes { position: absolute; inset: 0; pointer-events: none; }
+.tb-raya { position: absolute; left: 0; right: 0; bottom: calc(var(--v) * 100%); border-top: 1px solid color-mix(in srgb, var(--borde) 85%, transparent); }
+.tb-raya > span { position: absolute; right: calc(100% + 8px); bottom: -.65em; font-size: 11px; line-height: 1.3; color: var(--texto-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-columnas, .tb-semanas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 8px repeat(7, minmax(0, 1fr)); }
+.tb-columnas { position: absolute; inset: 0; border-bottom: 1px solid var(--texto-2); }
+.tb-col { position: relative; min-width: 0; height: 100%; border-radius: 8px; }
+.tb-col[data-tip-valor]::before { content: ""; position: absolute; inset: 0 1px; border-radius: 8px; background: var(--primario); opacity: 0; transition: opacity .15s ease; }
+.tb-col.tb-activo::before { opacity: .09; }
+.tablero .tb-col:focus-visible { outline: 2px solid var(--primario); outline-offset: -2px; }
+.tb-barra {
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0;
+  width: min(24px, 64%); height: calc(var(--v) * 100%); min-height: 2px;
+  border-radius: 4px 4px 0 0; background: var(--primario);
+}
+.tb-barra.cero { display: none; }
+.tb-valor { position: absolute; left: 50%; bottom: calc(var(--v) * 100% + 4px); translate: -50% 0; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tb-col.tb-activo .tb-valor { visibility: hidden; }
+.tb-letra { position: absolute; top: calc(100% + 6px); left: 0; right: 0; font-size: 11px; line-height: 1; text-align: center; color: var(--texto-2); }
+.tb-col.tb-hoy .tb-letra { color: var(--texto); font-weight: 800; }
+.tb-col.tb-hoy .tb-letra::after { content: ""; display: block; width: 4px; height: 4px; margin: 3px auto 0; border-radius: 50%; background: var(--primario); }
+.tb-col.futuro .tb-letra { opacity: .45; }
+.tb-semanas { margin: 0 0 0 46px; font-size: 12px; color: var(--texto-2); }
+.tb-semanas span { padding-top: 6px; border-top: 1px solid var(--borde); text-align: center; }
+.tb-semanas span:first-child { grid-column: 1 / 8; }
+.tb-semanas span:last-child { grid-column: 9 / 16; }
+
+/* Por materia: barras acostadas, de la que más a la que menos, con su tiempo en la punta */
+.tb-barras, .tb-medidores { display: grid; gap: 10px; }
+.tb-fila, .tb-medidor { display: grid; gap: 6px; margin: 0 -8px; padding: 6px 8px; border-radius: 12px; transition: background-color .15s ease; }
+.tb-fila.tb-activo, .tb-medidor.tb-activo { background: color-mix(in srgb, var(--primario) 8%, transparent); }
+.tb-nombre { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.tb-nombre .punto { flex: none; }
+.tb-pista { display: flex; align-items: center; gap: 8px; }
+.tb-barra-h { flex: none; width: calc(var(--v) * (100% - 4.5em)); min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; background: var(--primario); }
+.tb-punta { font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Calificaciones: un medidor por materia; la raya punteada es lo mínimo para aprobar */
+.tb-medidor { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.tb-cifra-medidor { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tb-riel { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 999px; background: var(--primario-suave); }
+.tb-lleno { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); min-width: 10px; border-radius: 999px; background: var(--primario); }
+.tb-minimo { position: absolute; top: -5px; bottom: -5px; left: calc(var(--a) * 100%); border-left: 1.5px dashed var(--texto-2); }
+
+/* Lo que hiciste esta semana */
+.tb-hechos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tb-hechos li { padding: 6px 12px; border-radius: 999px; background: var(--superficie-2); font-size: 14px; }
+.tb-hechos b { font-size: 16px; }
+.tb-nota { margin: 2px 0 0; font-size: 12px; text-align: center; color: var(--texto-2); }
+
+/* Globito con el valor exacto (lo mueve js/progreso.js) */
+.tb-tip {
+  position: absolute; left: 0; top: 0; z-index: 5; display: grid; gap: 1px; max-width: 240px;
+  padding: 7px 10px; border-radius: 10px; background: var(--texto); color: var(--fondo);
+  font-size: 12px; line-height: 1.3; pointer-events: none; box-shadow: var(--sombra-alta);
+}
+.tb-tip[hidden] { display: none; }
+.tb-tip b { font-size: 15px; }
+.tb-tip span { opacity: .82; }
+
+/* Cada gráfica, también como tabla */
+.tb-tabla { margin-top: 14px; }
+.tb-tabla summary { width: fit-content; font-size: 13px; font-weight: 600; color: var(--primario); cursor: pointer; }
+.tb-tabla table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tb-tabla th, .tb-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--borde); font-weight: 400; text-align: right; }
+.tb-tabla th:first-child { text-align: left; }
+.tb-tabla thead th { font-size: 12px; font-weight: 700; color: var(--texto-2); }
+
+@media (max-width: 560px) {
+  .tb-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tb-cifras > :last-child { grid-column: 1 / -1; }
+  .tb-plot { height: 130px; margin-left: 40px; }
+  .tb-semanas { margin-left: 40px; }
+}
+@media (forced-colors: active) {
+  .tb-barra, .tb-barra-h, .tb-lleno { background: CanvasText; }
+  .tb-riel { background: Canvas; outline: 1px solid CanvasText; }
+}
+@media (prefers-reduced-motion: reduce) { .tablero * { transition: none !important; } }

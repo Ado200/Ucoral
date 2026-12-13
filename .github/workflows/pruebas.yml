@@ -35,6 +35,8 @@ jobs:
         run: node pruebas/escaner-calculos.mjs
       - name: Hojas a mano por dentro (guardar trazos, dibujarlos, renglones y buscar en tu letra)
         run: node pruebas/trazos.mjs
+      - name: Cuentas de «Progreso» (semana contra la pasada, racha, materias, calificaciones)
+        run: node pruebas/progreso-calculos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -49,6 +51,8 @@ jobs:
         run: node pruebas/escaner.mjs
       - name: Escribir a mano con lápiz, mouse y dedo, y buscar dentro de tu letra
         run: node pruebas/mano.mjs
+      - name: «Progreso» con sus gráficas (también con el teclado y como tabla) y los colores de la app
+        run: node pruebas/progreso.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

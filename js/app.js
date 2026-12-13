@@ -12,6 +12,7 @@ import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrede
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
 import { leer, detener, descargarVoz, vozDescargada, VOZ } from "./voz.js";
 import { vistaDiario, enlazarDiario } from "./diario.js";
+import { estadisticas, vistaProgreso, enlazarProgreso } from "./progreso.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarGrabadora, pintarAudios, grabarEn, formatoTiempo, grabacionesParaCopia, restaurarGrabaciones, limpiarGrabacionesSueltas } from "./grabadora.js";
 import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendientes } from "./escaner.js";
@@ -20,7 +21,7 @@ import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js"
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.6.0";
+export const VERSION = "8.7.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -104,7 +105,8 @@ function pintarFiltros() {
     ["horario", "i-horario", "Horario", ""],
     ["pendientes", "i-pendientes", "Pendientes", cuenta(n => n.tipo === "pendientes")],
     ["idea", "i-idea", "Ideas", cuenta(n => n.tipo === "idea")],
-    ["diario", "i-apunte", "Diario", ""]
+    ["diario", "i-apunte", "Diario", ""],
+    ["progreso", "i-progreso", "Progreso", ""]
   ];
   let html = "<h2>Ver</h2>" + vistas.map(([v, ic, nombre, c, titulo]) =>
     chip(`data-vista="${v}"${titulo ? ` title="${titulo}"` : ""}`, `${icono(ic)}${nombre}${c !== "" ? `<span class="cuenta${v === "entregas" && c ? " urgente" : ""}">${c}${titulo ? `<span class="sr"> ${titulo}</span>` : ""}</span>` : ""}`, estado.vista === v && !estado.materia)).join("");
@@ -232,6 +234,11 @@ function pintarLista() {
   const caja = $("lista");
   if (estado.vista === "horario" && !estado.materia) { caja.innerHTML = horario(); return; }
   if (estado.vista === "diario") { caja.innerHTML = vistaDiario(estado.notas); enlazarDiario(caja, { notas: () => estado.notas, guardar: guardarNota, repintar: pintarLista }); return; }
+  if (estado.vista === "progreso") {
+    caja.innerHTML = vistaProgreso(estadisticas({ materias: [...estado.materias.values()], notas: estado.notas }), { estudiar: lineaEstudio(false) });
+    enlazarProgreso(caja);
+    return;
+  }
   const notas = visibles();
   const sinFiltro = !estado.consulta.trim() && !estado.etiqueta;
   const m = estado.materias.get(estado.materia);
@@ -380,18 +387,21 @@ async function pararCrono() {
   avisar(`Anotados ${duracion(min)}${n ? ` en «${n.titulo.trim() || "Sin título"}»` : ""}.`);
   pintar();
 }
-function lineaEstudio() {
+// «resumen»: en «Hoy» va debajo cuánto llevas esta semana y la racha; en «Progreso» ya están en grande
+function lineaEstudio(resumen = true) {
   const materias = [...estado.materias.values()].filter(m => !m.archivada);
   if (!materias.length) return "";
   const c = cronoActivo(), mc = c && estado.materias.get(c.materia), nc = c && c.nota ? estado.notas.find(x => x.id === c.nota && !x.borrada) : null;
   const ahora = c
     ? `<span class="hoy-etiqueta">Estudiando</span><b>${escapar(mc ? mc.nombre : "Materia")}</b><span>${nc ? `${escapar(nc.titulo.trim() || "Sin título")} · ` : ""}${duracion(Math.max(1, Math.round((Date.now() - c.inicio) / 60000)))} · <button type="button" class="boton-texto" data-crono-parar>Parar</button></span>`
     : `<span class="hoy-etiqueta">Estudiar</span><span class="crono-fila"><select id="cronoMateria" aria-label="Materia a estudiar">${materias.map(x => `<option value="${x.id}">${escapar(x.nombre)}</option>`).join("")}</select><select id="cronoNota" aria-label="Tarea a estudiar">${opcionesNotas(materias[0].id)}</select><button type="button" class="boton suave" data-crono-empezar>Empezar</button></span>`;
+  if (!resumen) return `<div class="hoy-estudio">${ahora}</div>`;
   const sesiones = materias.flatMap(x => x.sesiones || []);
   const semana = minutosDesde(sesiones, inicioSemana());
   const r = racha(diasDeEstudio(sesiones));
   const extra = [semana ? `Esta semana: ${duracion(semana)}` : "", r ? `Racha: ${r} ${r === 1 ? "día" : "días"}` : ""].filter(Boolean).join(" · ");
-  return `<div class="hoy-estudio">${ahora}${extra ? `<span class="hoy-sig">${extra}</span>` : ""}</div>`;
+  const ver = `<button type="button" class="boton-texto" data-vista-ir="progreso">Ver tu progreso</button>`;
+  return `<div class="hoy-estudio">${ahora}<span class="hoy-sig">${extra ? `${extra} · ` : ""}${ver}</span></div>`;
 }
 function panelHoy() {
   const materias = [...estado.materias.values()];
@@ -1158,6 +1168,22 @@ function aplicarTema(t) {
   if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t;
   else delete document.documentElement.dataset.tema;
   try { localStorage.setItem("ucoral.tema", t); } catch (e) { /* sin espacio */ }
+  pintarBarraSistema();
+}
+// Color de la app: se guarda solo en este aparato, como el tema. «arrecife» es el de siempre (sin data-color).
+const COLORES_APP = ["arrecife", "oceano", "bosque", "lavanda", "atardecer", "grafito"];
+const colorGuardado = () => { try { const c = localStorage.getItem("ucoral.color"); return COLORES_APP.includes(c) ? c : "arrecife"; } catch (e) { return "arrecife"; } };
+function aplicarColor(c) {
+  if (!COLORES_APP.includes(c)) c = "arrecife";
+  if (c === "arrecife") delete document.documentElement.dataset.color;
+  else document.documentElement.dataset.color = c;
+  try { localStorage.setItem("ucoral.color", c); } catch (e) { /* sin espacio */ }
+  pintarBarraSistema();
+}
+// La barra del sistema (arriba en el celular) toma el fondo del tema y del color que se ven ahora
+function pintarBarraSistema() {
+  const fondo = getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim();
+  if (fondo) document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", fondo));
 }
 
 async function exportar() {
@@ -1218,8 +1244,8 @@ function conectar() {
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
     if (b.dataset.accion === "ver-archivadas") { estado.verArchivadas = !estado.verArchivadas; pintarFiltros(); return; }
     if (b.dataset.vista) { estado.vista = b.dataset.vista; estado.materia = null; }
-    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (["papelera", "horario", "diario"].includes(estado.vista)) estado.vista = "todo"; }
-    else if (b.dataset.etiqueta) { estado.etiqueta = estado.etiqueta === b.dataset.etiqueta ? null : b.dataset.etiqueta; if (estado.vista === "papelera") estado.vista = "todo"; }
+    else if (b.dataset.materia) { estado.materia = estado.materia === b.dataset.materia ? null : b.dataset.materia; if (["papelera", "horario", "diario", "progreso"].includes(estado.vista)) estado.vista = "todo"; }
+    else if (b.dataset.etiqueta) { estado.etiqueta = estado.etiqueta === b.dataset.etiqueta ? null : b.dataset.etiqueta; if (["papelera", "progreso"].includes(estado.vista)) estado.vista = "todo"; }
     pintar();
   });
 
@@ -1440,12 +1466,18 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
 
   // Ajustes
   $("btnAjustes").addEventListener("click", () => {
-    const t = localStorage.getItem("ucoral.tema") || "auto";
+    const t = localStorage.getItem("ucoral.tema") || "auto", c = colorGuardado();
     $("dlgAjustes").querySelectorAll('input[name="tema"]').forEach(r => { r.checked = r.value === t; });
+    $("dlgAjustes").querySelectorAll('input[name="color"]').forEach(r => { r.checked = r.value === c; });
     pintarAvisosAjustes();
     $("dlgAjustes").showModal();
   });
-  $("dlgAjustes").addEventListener("change", e => { if (e.target.name === "tema") aplicarTema(e.target.value); });
+  $("dlgAjustes").addEventListener("change", e => {
+    if (e.target.name === "tema") aplicarTema(e.target.value);
+    if (e.target.name === "color") aplicarColor(e.target.value);
+  });
+  pintarBarraSistema();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pintarBarraSistema);
   $("btnExportar").addEventListener("click", exportar);
   $("btnAvisos").addEventListener("click", activarAvisos);
   $("ajPushActivo").addEventListener("change", e => cambiarPush(e.target.checked));
