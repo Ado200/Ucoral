@@ -79,7 +79,7 @@ Solo si tocas **«Compartir»** en una materia, o abres el enlace de invitación
 
 ## Copias de seguridad
 
-«Descargar copia» (en Ajustes) crea un archivo **sin cifrar** en tu aparato, con tus notas de voz incluidas. Si tienes materias en equipo, también lleva sus enlaces (con la llave): quien tenga el archivo podría entrar a esos equipos. Ese archivo es tuyo: cuídalo.
+«Descargar copia» (en Ajustes) crea un archivo en tu aparato, con tus notas de voz incluidas. Se hace todo en tu aparato: la copia no pasa por ningún servidor. Si no la cifras, va **sin cifrar**: quien tenga el archivo puede leerlo y, si tienes materias en equipo, también lleva sus enlaces (con la llave), así que podría entrar a esos equipos. Si marcas «Cifrarla con una contraseña», el archivo va cifrado (AES-GCM de 256 bits; la clave sale de tu contraseña con PBKDF2-SHA-256, 310 000 vueltas) y sin la contraseña nadie puede abrirlo, ni Ucoral; solo la fecha de la copia queda a la vista. La contraseña no se guarda en ningún lado. Cada copia trae una verificación (cuántos apuntes, materias y notas de voz y una huella SHA-256) para saber si el archivo cambió o se dañó. Ese archivo es tuyo: cuídalo.
 
 ## Cómo borrar tus datos
 

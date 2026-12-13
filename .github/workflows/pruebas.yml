@@ -39,6 +39,8 @@ jobs:
         run: node pruebas/progreso-calculos.mjs
       - name: Calificaciones por categoría por dentro (promedio, lo que llevas y lo que necesitas)
         run: node pruebas/calificaciones-calculos.mjs
+      - name: Copia de seguridad por dentro (verificación SHA-256, copia cifrada y copias dañadas)
+        run: node pruebas/copia-calculos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -71,6 +73,8 @@ jobs:
         run: node pruebas/calificaciones.mjs
       - name: Dos aparatos cambian el mismo apunte sin internet y se guardan las dos versiones (Drive de mentira)
         run: node pruebas/versiones.mjs
+      - name: Copia de seguridad en el navegador (normal y cifrada, revisar una copia y no cargar una dañada)
+        run: node pruebas/copia.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

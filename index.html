@@ -299,6 +299,23 @@
     </form>
   </dialog>
 
+  <!-- Abrir una copia cifrada (js/copia.js): pide su contraseña; si no es, la vuelve a pedir -->
+  <dialog id="dlgClaveCopia" class="caja" aria-labelledby="ccTitulo">
+    <form method="dialog">
+      <h2 id="ccTitulo">Copia cifrada</h2>
+      <p>Escribe la contraseña de esta copia<span id="ccFecha"></span>.</p>
+      <label class="campo">Contraseña
+        <input id="ccClave" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="ccError" class="cu-error" role="alert"></p>
+      <div class="caja-botones">
+        <span class="espacio"></span>
+        <button id="ccCancelar" class="boton suave" type="button">Cancelar</button>
+        <button id="ccAbrir" class="boton" value="abrir">Abrir</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Tu cuenta: Google Drive y frase secreta -->
   <!-- Anotar un PDF: se lee aquí y los subrayados se guardan en el apunte; el PDF no se sube a ningún lado -->
   <dialog id="dlgPdf" class="caja pdf" aria-labelledby="pdfTitulo">
@@ -606,11 +623,23 @@
       </section>
       <section class="ajuste">
         <h3>Copia de seguridad</h3>
-        <p>Un archivo con todos tus apuntes, por si quieres guardarlo aparte. Ojo: este archivo no va cifrado y lleva los enlaces de tus materias en equipo.</p>
+        <p>Un archivo con tus apuntes, materias y notas de voz, para guardarlo aparte o pasarlo a otro aparato. Ucoral lo revisa al hacerlo y al cargarlo: si algo se dañó, te avisa y no carga nada.</p>
+        <label class="casilla"><input id="copiaCifrar" type="checkbox"> <span><b>Cifrarla con una contraseña.</b> Sin cifrar, quien tenga el archivo puede leerlo (y lleva los enlaces de tus materias en equipo).</span></label>
+        <div id="copiaClaves" class="copia-claves" hidden>
+          <label class="campo">Contraseña de la copia
+            <input id="copiaClave1" type="password" autocomplete="new-password" minlength="8" placeholder="Al menos 8 caracteres">
+          </label>
+          <label class="campo">Escríbela otra vez
+            <input id="copiaClave2" type="password" autocomplete="new-password" minlength="8">
+          </label>
+          <p class="nota">Si la olvidas, nadie puede abrir esa copia, ni Ucoral.</p>
+        </div>
         <div class="fila-botones">
           <button id="btnExportar" class="boton suave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Descargar copia</button>
           <label class="boton suave"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Cargar copia<input id="archivoImportar" type="file" accept="application/json,.json" class="sr"></label>
+          <label class="boton suave"><svg class="ic" aria-hidden="true"><use href="#i-buscar"/></svg>Revisar una copia<input id="archivoRevisar" type="file" accept="application/json,.json" class="sr"></label>
         </div>
+        <p id="copiaEstado" class="nota copia-estado" aria-live="polite"></p>
       </section>
       <section class="ajuste">
         <h3>Voz para leer en voz alta</h3>
