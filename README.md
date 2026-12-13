@@ -52,7 +52,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN o con tu huella.
 5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz (dentro del aparato si el navegador puede), notas de voz con cada renglón enlazado al audio y que se pueden pasar a texto, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
-7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella. Faltan el widget, dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
+7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella y tiene el widget «Hoy». Faltan dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
 ### Lectura y estudio
 
@@ -69,6 +69,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Pasar una nota de voz a texto:** «Pasar a texto» en cada grabación. El audio suena por dentro (no se oye) y el reconocedor del navegador lo escucha dentro de tu aparato: tarda lo mismo que dura la grabación. El texto va al final del apunte con el subtítulo «Grabación 1 en texto», un párrafo por cada pausa larga, y cada párrafo queda enlazado a su momento del audio (el ▶ a su lado). «Parar» lo detiene y después sigues desde ahí. Solo se ofrece donde se puede hacer dentro del aparato (Chrome o Edge en computadora): una clase grabada nunca se manda a otro lado.
 - **Tarjetas de repaso:** selecciona una frase en el editor y toca «Tarjeta de repaso»: la tarjeta muestra la oración con esa frase escondida. Sin seleccionar nada, Ucoral sugiere tarjetas de todo el apunte con lo que pusiste en negritas, subrayado o resaltado, las definiciones («La mitocondria es…», «Membrana: …»), las fechas y las palabras que más repites; tú quitas las que no te sirvan. No repite las que ya tienes ni sugiere otra de una oración que ya tiene tarjeta. Se repasan en Hoy (sale aunque no tengas horario ni entregas) o desde Progreso.
 - **Resumir:** «Resumir» en el editor muestra en puntos las frases que más pesan del apunte (las palabras que más repites y lo que resaltaste, sin repetir la misma idea). Se eligen en tu aparato, sin internet. Si tu navegador trae su propia IA (Chrome 138 o más nuevo en computadora), ofrece «Resumir con la IA de tu navegador»: también corre dentro de tu aparato, y la primera vez el navegador la baja (varios GB) solo si tocas el botón. «Agregar al apunte» lo pone al final con el subtítulo «Resumen»; «Copiar» lo deja en el portapapeles.
+- **Widget «Hoy» (app de Android):** en tu pantalla de inicio ves la fecha, la clase de ahora o la que sigue (con su hora y salón), cuántas entregas se vencieron y cuántas son para hoy y mañana, la siguiente con su hora, y «Repasar» si te tocan tarjetas. Tiene botones para un apunte nuevo y una nota de voz; al tocar la clase ves tu horario, y al tocar las entregas, tus entregas. Se pone desde Ajustes → «Ponerlo en mi pantalla de inicio» o manteniendo presionada tu pantalla de inicio → Widgets → Ucoral. Se acomoda a su tamaño: chico muestra la clase y su hora; más alto, también el salón, las entregas y «Repasar». Cambia solo cuando empieza o termina una clase, se vence una entrega o cambia el día, sin gastar batería ni internet. Usa los colores de Ucoral, en claro u oscuro según tu teléfono.
 - **Huella en el Diario:** con el PIN puesto, en Diario → Protección toca «Abrir también con tu huella». En la app de Android usa el lector del teléfono (solo las huellas o la cara registradas; el PIN o el patrón del teléfono no abren el diario) y la pide sola cuando vuelves al Diario. En el navegador usa el lector del aparato (huella de Android, Windows Hello, Touch ID o Face ID) y la pide al tocar «Abrir con tu huella». El PIN siempre sigue sirviendo y quitar el PIN quita la huella. Como el PIN, protege la pantalla: no cifra lo que hay en el aparato.
 
 ## Bitácora y capturas
@@ -86,7 +87,7 @@ La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambi
 **Armarla en tu compu (para Google Play):**
 
 1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella).
+2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella, y copia el widget «Hoy» de `scripts/android/`).
 3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
 4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
 5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
@@ -142,6 +143,7 @@ js/progreso.js           Progreso: las cifras de tu semana y sus gráficas (se c
 js/captura.js            fotos, dictado y compartir desde otras apps
 js/escucha.js            pasar la voz a texto: dentro del aparato si se puede, permiso para el servicio del navegador y notas de voz a texto
 js/resumen.js            resumir el apunte y sugerir tarjetas de repaso (en el aparato; con la IA del navegador si la trae)
+js/widget.js             lo que la app le pasa al widget «Hoy» de Android y lo que pasa al tocarlo
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
@@ -164,7 +166,8 @@ js/config.js             el Client ID de Google (público) y la dirección del s
 js/vendor/               código de otros incluido tal cual (lector de PDF, voz y perfect-freehand para el grosor del lápiz)
 servidor/                el Worker de Cloudflare: compartir por enlace y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
-scripts/ajustar-android.mjs permisos, versión y firma del proyecto de Android
+scripts/ajustar-android.mjs permisos, versión, firma y widget «Hoy» del proyecto de Android
+scripts/android/         el widget «Hoy» de Android: su dibujo y botones (Java), colores y textos
 sw.js                    modo sin conexión
 manifest.webmanifest     para instalarla como app
 iconos/                  ícono: una «U» hecha de coral

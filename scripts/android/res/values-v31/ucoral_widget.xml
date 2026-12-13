@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 o más nuevo: las mismas esquinas que los demás widgets de tu pantalla -->
+<resources>
+    <dimen name="uw_radio">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

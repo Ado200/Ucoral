@@ -20,9 +20,10 @@ import { iniciarMano, abrirMano, guardarMano, leerEnFondo, puedeLeerseYa, seEsta
 import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarResumen, abrirTarjetas } from "./resumen.js";
+import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.10.0";
+export const VERSION = "8.11.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -523,6 +524,7 @@ function horario() {
 
 function pintar() {
   avisarCambio();
+  avisarWidget();
   pintarFiltros();
   pintarFiltroActivo();
   pintarLista();
@@ -536,6 +538,20 @@ function crear(tipo, extra = {}) {
   const n = nuevaNota(tipo, { materia: m && !m.archivada ? m.id : null, etiquetas: estado.etiqueta ? [estado.etiqueta] : [], ...porTipo, ...extra });
   estado.notas.push(n);
   return n;
+}
+
+// Lo que se toca en el widget «Hoy»: lo que tenías abierto se guarda y se cierra, y se hace lo que pediste
+async function accionWidget(accion) {
+  document.querySelectorAll("dialog[open]").forEach(d => { if (d.id !== "editor") d.close(); });
+  if (actual) await cerrarEditor();
+  if (accion === "apunte") return abrirEditor(crear("apunte"), true);
+  if (accion === "voz") return nuevaNotaDeVoz();
+  estado.materia = estado.etiqueta = null;   // sin filtros, para que se vea Hoy (o tus entregas, o tu horario)
+  estado.consulta = $("buscar").value = "";
+  estado.vista = accion === "entregas" || accion === "horario" ? accion : "todo";
+  pintar();
+  window.scrollTo(0, 0);
+  if (accion === "repasar") abrirRepaso();
 }
 
 // Nota de voz: un apunte que empieza a grabar en cuanto se abre; lo que escribas queda enlazado al audio
@@ -1479,6 +1495,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     $("dlgAjustes").querySelectorAll('input[name="color"]').forEach(r => { r.checked = r.value === c; });
     pintarAvisosAjustes();
     pintarAjusteDictado();
+    pintarAjusteWidget();
     $("dlgAjustes").showModal();
   });
   $("dlgAjustes").addEventListener("change", e => {
@@ -1609,6 +1626,8 @@ async function iniciar() {
   if (pedido && TIPOS[pedido] && !TIPOS[pedido].oculto) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
   const compartido = leerCompartido();
   if (compartido) { const nota = crear("apunte", compartido); guardarNota(nota); abrirEditor(nota, true); }
+  // El widget «Hoy» de la pantalla de inicio (app de Android): se le pasa tu día y lo que tocas ahí llega aquí
+  iniciarWidget({ datos: () => ({ notas: estado.notas, materias: estado.materias, semana: refSemana() }), hacer: accionWidget, avisar });
   // Al tocar un recordatorio
   const abrirPorId = id => { const n = estado.notas.find(x => x.id === id && !x.borrada); if (n && !actual) abrirEditor(n); };
   const pedidoAbrir = new URLSearchParams(location.search).get("abrir");
