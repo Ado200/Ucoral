@@ -12,6 +12,19 @@
 //   GET    /avisos/clave                    → { clave }   clave pública (VAPID); el par se crea solo la primera vez
 //   PUT    /avisos   { endpoint, horas: [] }              guarda las horas de ese aparato (lista vacía = ninguna)
 //   DELETE /avisos   { endpoint }                         lo olvida
+//
+// Materias en equipo. Todo va cifrado con la llave del enlace de invitación (después del #): aquí solo hay texto cifrado,
+// la hora de cada cambio y nombres al azar. El KV tarda hasta un minuto en verse igual en todo el mundo, así que nadie
+// escribe sobre lo de otro: cada aparato tiene su propia lista de cambios y cada versión de un apunte se guarda aparte.
+//   POST   /e                                      → { id, token, dueno }   crea el equipo
+//   GET    /e/:id?aparato=A                        → { ahora, cambios: { apunte: [versión, hora, borrado] }, registrado }
+//   GET|PUT|DELETE /e/:id/n/:apunte/:versión[?antes=v]   { iv, datos }   una versión de un apunte (o de la materia); antes = la que reemplaza
+//   GET|PUT /e/:id/f/:nombre                       { iv, datos }   una foto (se sube una sola vez aunque el apunte cambie)
+//   PUT    /e/:id/a/:aparato   { e: { apunte: [versión, hora, borrado] } }   la lista de cambios de ese aparato
+//   DELETE /e/:id/a/:aparato                       → { ok, listo? }   ese aparato sale (lo que escribió se queda);
+//                                                  si era el último que escribía, se borra todo el equipo (listo: false = falta)
+//   DELETE /e/:id                                  → { ok, listo }   (con el token de quien lo creó) deja de compartir, para todos
+// Todo menos POST lleva Authorization: Bearer token (el del enlace de invitación).
 
 const MAXIMO = 8 * 1024 * 1024;   // 8 MB por nota (las fotos van dentro, ya comprimidas)
 const CORS = {
@@ -138,6 +151,141 @@ export async function mandarAvisos(env, ahora = Date.now(), enviar = fetch) {
   return { mandados, vencidos: vencidos.length };
 }
 
+// ---------- Materias en equipo ----------
+const EQUIPO = id => "equipo:" + id;
+const RE_EQUIPO = /^[A-Za-z0-9_-]{10,40}$/, RE_PIEZA = /^[A-Za-z0-9_-]{1,80}$/, RE_APARATO = /^[A-Za-z0-9_-]{8,40}$/, RE_FOTO = /^[a-f0-9]{32,64}$/;
+const MAX_EN_EQUIPO = 40, MAX_APUNTES = 5000, MAX_LISTA = 1024 * 1024, BORRAR_POR_VUELTA = 900;
+const ARCHIVO = "_";   // lo que escribieron los aparatos que ya salieron del equipo
+
+// La lista de cambios de un aparato: { apunte: [versión, hora, borrado] }
+async function leerLista(peticion) {
+  try {
+    const texto = await peticion.text();
+    if (texto.length > MAX_LISTA) return null;
+    const { e } = JSON.parse(texto);
+    if (!e || typeof e !== "object" || Array.isArray(e) || Object.keys(e).length > MAX_APUNTES) return null;
+    const lista = {};
+    for (const [apunte, x] of Object.entries(e)) {
+      if (!RE_PIEZA.test(apunte) || !Array.isArray(x) || !RE_PIEZA.test(String(x[0])) || !Number.isFinite(x[1]) || x[1] <= 0) return null;
+      lista[apunte] = [String(x[0]), x[1], x[2] ? 1 : 0];
+    }
+    return lista;
+  } catch { return null; }
+}
+
+// De todas las listas, lo último de cada apunte (a la misma hora, gana la versión mayor: todos eligen igual)
+export function unirListas(listas) {
+  const r = {};
+  for (const l of listas) for (const [apunte, x] of Object.entries((l && l.e) || {})) {
+    const ya = r[apunte];
+    if (!ya || x[1] > ya[1] || (x[1] === ya[1] && x[0] > ya[0])) r[apunte] = x;
+  }
+  return r;
+}
+
+// Borra lo del equipo por tandas (Cloudflare deja unas mil operaciones por visita): si quedan más, la app vuelve a pedir
+async function borrarEquipo(env, id) {
+  const r = await env.NOTAS.list({ prefix: EQUIPO(id) + ":", limit: BORRAR_POR_VUELTA });
+  await Promise.all(r.keys.map(k => env.NOTAS.delete(k.name)));
+  if (!r.list_complete) return false;
+  await env.NOTAS.delete(EQUIPO(id));
+  return true;
+}
+
+async function rutaEquipo(peticion, env, partes) {
+  const [, id, tipo, pieza, version] = partes;
+  const metodo = peticion.method;
+  if (!id) {
+    if (metodo !== "POST") return responder({ error: "método no permitido" }, 405);
+    const nuevo = azar(16), token = azar(32), dueno = azar(32);
+    await env.NOTAS.put(EQUIPO(nuevo), JSON.stringify({ huella: await huella(token), dueno: await huella(dueno), creado: Date.now(), aparatos: {} }));
+    return responder({ id: nuevo, token, dueno }, 201);
+  }
+  if (!RE_EQUIPO.test(id)) return responder({ error: "no existe" }, 404);
+  // 410 (y no 404) cuando el equipo ya no está: así la app no lo confunde con un servidor que aún no tiene esta parte
+  const raiz = await env.NOTAS.get(EQUIPO(id), "json");
+  if (!raiz) return responder({ error: "ya no existe" }, 410);
+
+  // Dejar de compartir: primero se cierra (ya nadie entra) y luego se borra por tandas
+  if (partes.length === 2 && metodo === "DELETE") {
+    if (!(await autorizado(peticion, { huella: raiz.dueno }))) return responder({ error: "sin permiso" }, 403);
+    if (!raiz.cerrado) await env.NOTAS.put(EQUIPO(id), JSON.stringify({ ...raiz, cerrado: Date.now() }));
+    return responder({ ok: true, listo: await borrarEquipo(env, id) });
+  }
+  // Si el último en salir no alcanzó a borrar todo, su aparato lo sigue borrando (con el token del enlace)
+  if (raiz.cerrado && metodo === "DELETE" && tipo === "a" && partes.length === 4) {
+    if (!(await autorizado(peticion, raiz))) return responder({ error: "sin permiso" }, 403);
+    return responder({ ok: true, listo: await borrarEquipo(env, id) });
+  }
+  if (raiz.cerrado) return responder({ error: "ya no existe" }, 410);
+  if (!(await autorizado(peticion, raiz))) return responder({ error: "sin permiso" }, 403);
+  const aparatos = raiz.aparatos || {};
+
+  // Lo último de cada apunte, juntando las listas de todos los aparatos
+  if (partes.length === 2 && metodo === "GET") {
+    const aparato = new URL(peticion.url).searchParams.get("aparato") || "";
+    const nombres = [...Object.keys(aparatos), ...(raiz.archivo ? [ARCHIVO] : [])];
+    const listas = await Promise.all(nombres.map(a => env.NOTAS.get(`${EQUIPO(id)}:a:${a}`, "json")));
+    return responder({ ahora: Date.now(), cambios: unirListas(listas), registrado: !!aparatos[aparato], aparatos: Object.keys(aparatos).length });
+  }
+
+  // Una versión de un apunte (o de la materia) o una foto: se escribe una vez y no cambia
+  const esVersion = tipo === "n" && partes.length === 5 && RE_PIEZA.test(pieza) && RE_PIEZA.test(version);
+  const esFoto = tipo === "f" && partes.length === 4 && RE_FOTO.test(pieza);
+  if (esVersion || esFoto) {
+    const clave = esVersion ? `${EQUIPO(id)}:n:${pieza}:${version}` : `${EQUIPO(id)}:f:${pieza}`;
+    if (metodo === "GET") {
+      const guardada = await env.NOTAS.get(clave, "json");
+      return guardada ? responder({ iv: guardada.iv, datos: guardada.datos }) : responder({ error: "no existe" }, 404);
+    }
+    if (metodo === "DELETE" && esVersion) { await env.NOTAS.delete(clave); return responder({ ok: true }); }   // al borrar un apunte para siempre
+    if (metodo !== "PUT") return responder({ error: "método no permitido" }, 405);
+    const copia = await leerCopia(peticion);
+    if (!copia) return responder({ error: "copia no válida" }, 400);
+    await env.NOTAS.put(clave, JSON.stringify(copia));
+    const antes = esVersion && new URL(peticion.url).searchParams.get("antes");
+    if (antes && antes !== version && RE_PIEZA.test(antes)) await env.NOTAS.delete(`${EQUIPO(id)}:n:${pieza}:${antes}`).catch(() => {});
+    return responder({ ok: true });
+  }
+
+  // La lista de cambios de un aparato: solo ese aparato la escribe, completa, así nadie pisa lo de otro
+  if (tipo === "a" && partes.length === 4 && RE_APARATO.test(pieza)) {
+    const claveLista = `${EQUIPO(id)}:a:${pieza}`;
+    if (metodo === "PUT") {
+      const lista = await leerLista(peticion);
+      if (!lista) return responder({ error: "lista no válida" }, 400);
+      if (!aparatos[pieza]) {
+        if (Object.keys(aparatos).length >= MAX_EN_EQUIPO) return responder({ error: "equipo lleno" }, 429);
+        await env.NOTAS.put(EQUIPO(id), JSON.stringify({ ...raiz, aparatos: { ...aparatos, [pieza]: Date.now() } }));
+      }
+      await env.NOTAS.put(claveLista, JSON.stringify({ e: lista, t: Date.now() }));
+      return responder({ ok: true });
+    }
+    if (metodo === "DELETE") {
+      const quedan = { ...aparatos };
+      delete quedan[pieza];
+      // Se va el último aparato que escribía: ya nadie usa el equipo, así que se borra todo (como al dejar de compartir)
+      if (aparatos[pieza] && !Object.keys(quedan).length) {
+        await env.NOTAS.put(EQUIPO(id), JSON.stringify({ ...raiz, aparatos: quedan, cerrado: Date.now() }));
+        return responder({ ok: true, listo: await borrarEquipo(env, id) });
+      }
+      // Lo que escribió se pasa al archivo del equipo, para que sus apuntes sigan ahí para los demás
+      const suya = await env.NOTAS.get(claveLista, "json");
+      let archivo = raiz.archivo;
+      if (suya && Object.keys(suya.e || {}).length) {
+        const ya = await env.NOTAS.get(`${EQUIPO(id)}:a:${ARCHIVO}`, "json");
+        await env.NOTAS.put(`${EQUIPO(id)}:a:${ARCHIVO}`, JSON.stringify({ e: unirListas([ya, suya]), t: Date.now() }));
+        archivo = true;
+      }
+      await env.NOTAS.put(EQUIPO(id), JSON.stringify({ ...raiz, aparatos: quedan, ...(archivo ? { archivo: true } : {}) }));
+      await env.NOTAS.delete(claveLista);
+      return responder({ ok: true });
+    }
+    return responder({ error: "método no permitido" }, 405);
+  }
+  return responder({ error: "no existe" }, 404);
+}
+
 export default {
   async scheduled(evento, env, ctx) {
     ctx.waitUntil(mandarAvisos(env, Date.now()));
@@ -148,6 +296,7 @@ export default {
     const { pathname } = new URL(peticion.url);
     const partes = pathname.split("/").filter(Boolean);
     if (partes[0] === "avisos") return rutaAvisos(peticion, env, partes);
+    if (partes[0] === "e") return rutaEquipo(peticion, env, partes);
     if (partes[0] !== "s" || partes.length > 2) return responder({ error: "no existe" }, 404);
     const id = partes[1];
     if (id && !/^[A-Za-z0-9_-]{10,40}$/.test(id)) return responder({ error: "no existe" }, 404);

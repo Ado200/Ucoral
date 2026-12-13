@@ -22,3 +22,22 @@
   #imprimible li { margin: 4px 0; }
   #imprimible img { display: block; max-width: 100%; margin: 14px 0; page-break-inside: avoid; }
 }
+
+/* Materias en equipo (js/equipo.js): el panel de la materia, la ventana de equipo y unirse con un enlace */
+.pm-botones { display: flex; gap: 8px; }
+.pildora.pm-equipo { gap: 4px; font-size: 12px; background: var(--primario-suave); color: var(--texto); }
+.pildora.pm-equipo .ic { width: 14px; height: 14px; }
+.caja.equipo-caja { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.eq-lista { display: grid; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
+.eq-lista li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; }
+.eq-lista .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--primario); }
+.eq-estado { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--superficie-2); font-size: 14px; line-height: 1.4; }
+.eq-estado .ic { flex: none; width: 18px; height: 18px; color: var(--primario); }
+.eq-enlace { margin: 6px 0 0; }
+.eq-acciones { margin: 14px 0; }
+.eq-salir { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.eq-materia { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; font-size: 22px; overflow-wrap: anywhere; }
+.eq-materia .punto { flex: none; width: 14px; height: 14px; }
+.eq-aviso { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--superficie-2); line-height: 1.45; }
+.eq-pegar { display: flex; gap: 8px; align-items: center; }
+.eq-pegar .ed-enlace-campo { flex: 1; min-width: 0; margin: 0; }

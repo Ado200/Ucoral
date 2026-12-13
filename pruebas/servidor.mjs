@@ -1,12 +1,19 @@
 // Prueba del servidor de «Compartir por enlace» (servidor/compartir-worker.js) con un KV de mentira.
 // Uso: node pruebas/servidor.mjs
-import worker, { mandarAvisos } from "../servidor/compartir-worker.js";
+import worker, { mandarAvisos, unirListas } from "../servidor/compartir-worker.js";
 
 const KV = new Map();
 const env = { NOTAS: {
   get: async (k, tipo) => KV.has(k) ? (tipo === "json" ? JSON.parse(KV.get(k)) : KV.get(k)) : null,
   put: async (k, v) => { KV.set(k, v); },
-  delete: async k => { KV.delete(k); }
+  delete: async k => { KV.delete(k); },
+  // Como el de Cloudflare: en orden, por páginas
+  list: async ({ prefix = "", limit = 1000, cursor } = {}) => {
+    const todas = [...KV.keys()].filter(k => k.startsWith(prefix)).sort();
+    const desde = cursor ? Number(cursor) : 0, pagina = todas.slice(desde, desde + limit);
+    const completa = desde + limit >= todas.length;
+    return { keys: pagina.map(name => ({ name })), list_complete: completa, ...(completa ? {} : { cursor: String(desde + limit) }) };
+  }
 } };
 const pedir = (metodo, ruta, { cuerpo, token, origen } = {}) => worker.fetch(new Request("https://compartir.ejemplo" + ruta, {
   method: metodo,
@@ -98,6 +105,103 @@ r = await pedir("DELETE", "/avisos", { cuerpo: { endpoint: FCM } });
 ok(r.status === 200 && Object.keys(JSON.parse(KV.get("avisos:agenda"))).length === 0, "Al desactivar, el aparato se borra de la agenda");
 r = await pedir("PUT", "/avisos", { cuerpo: { endpoint: FCM, horas: [ahora + min] } });
 ok(r.status === 400, "Sin el origen de la app no se guarda (hace falta como contacto del push)");
+
+// ---------- Materias en equipo ----------
+const v1 = { iv: "AAECAwQFBgcICQoL", datos: "dmVyc2lvbjE=" }, v2 = { iv: "AAECAwQFBgcICQoL", datos: "dmVyc2lvbjI=" };
+r = await pedir("POST", "/e");
+const eq = await r.json();
+ok(r.status === 201 && eq.id && eq.token && eq.dueno && eq.token !== eq.dueno, "Crear un equipo da su id, el token para entrar y el de quien lo creó");
+ok(!KV.get("equipo:" + eq.id).includes(eq.token) && !KV.get("equipo:" + eq.id).includes(eq.dueno), "Los tokens no se guardan, solo su huella");
+ok((await pedir("GET", "/e/" + eq.id)).status === 403 && (await pedir("GET", "/e/" + eq.id, { token: "otro" })).status === 403, "Sin el token del enlace no se puede ver nada");
+r = await pedir("GET", "/e/" + eq.id + "?aparato=aparatoAAA", { token: eq.token });
+let vista = await r.json();
+ok(r.status === 200 && JSON.stringify(vista.cambios) === "{}" && vista.registrado === false && Math.abs(vista.ahora - Date.now()) < 5000, "Un equipo nuevo no tiene cambios y da la hora del servidor");
+
+ok((await pedir("PUT", `/e/${eq.id}/n/apunte-1/vA1`, { cuerpo: v1 })).status === 403, "Sin token no se sube nada");
+r = await pedir("PUT", `/e/${eq.id}/n/apunte-1/vA1`, { cuerpo: v1, token: eq.token });
+ok(r.status === 200 && KV.has(`equipo:${eq.id}:n:apunte-1:vA1`), "Se sube una versión de un apunte");
+r = await pedir("GET", `/e/${eq.id}/n/apunte-1/vA1`, { token: eq.token });
+ok(r.status === 200 && (await r.json()).datos === v1.datos, "Y se lee tal cual (cifrada)");
+ok((await pedir("PUT", `/e/${eq.id}/n/apunte-1/vA2`, { cuerpo: { iv: "x", datos: "<b>" }, token: eq.token })).status === 400, "Rechaza lo que no es una copia cifrada");
+ok((await pedir("PUT", `/e/${eq.id}/n/apunte:1/vA2`, { cuerpo: v1, token: eq.token })).status === 404, "Rechaza nombres raros");
+await pedir("PUT", `/e/${eq.id}/n/apunte-9/vA9`, { cuerpo: v1, token: eq.token });
+ok((await pedir("DELETE", `/e/${eq.id}/n/apunte-9/vA9`)).status === 403 && KV.has(`equipo:${eq.id}:n:apunte-9:vA9`), "Sin token no se borra una versión");
+r = await pedir("DELETE", `/e/${eq.id}/n/apunte-9/vA9`, { token: eq.token });
+ok(r.status === 200 && !KV.has(`equipo:${eq.id}:n:apunte-9:vA9`), "Al borrar un apunte para siempre se borra su versión del servidor");
+
+// Cada aparato escribe solo su lista: los cambios de dos personas al mismo tiempo no se pisan
+r = await pedir("PUT", `/e/${eq.id}/a/aparatoAAA`, { cuerpo: { e: { "apunte-1": ["vA1", 1000, 0], materia: ["mA1", 1000, 0] } }, token: eq.token });
+ok(r.status === 200, "Un aparato sube su lista de cambios");
+await pedir("PUT", `/e/${eq.id}/n/apunte-2/vB1`, { cuerpo: v2, token: eq.token });
+await pedir("PUT", `/e/${eq.id}/a/aparatoBBB`, { cuerpo: { e: { "apunte-2": ["vB1", 1500, 0] } }, token: eq.token });
+vista = await (await pedir("GET", `/e/${eq.id}?aparato=aparatoAAA`, { token: eq.token })).json();
+ok(vista.registrado && vista.aparatos === 2 && vista.cambios["apunte-1"][0] === "vA1" && vista.cambios["apunte-2"][0] === "vB1" && vista.cambios.materia[0] === "mA1", "Se juntan las listas de los dos aparatos");
+
+// B cambia el apunte 1 después de A: gana lo más reciente; la versión vieja se borra
+await pedir("PUT", `/e/${eq.id}/n/apunte-1/vB2?antes=vA1`, { cuerpo: v2, token: eq.token });
+await pedir("PUT", `/e/${eq.id}/a/aparatoBBB`, { cuerpo: { e: { "apunte-2": ["vB1", 1500, 0], "apunte-1": ["vB2", 2000, 0] } }, token: eq.token });
+vista = await (await pedir("GET", `/e/${eq.id}`, { token: eq.token })).json();
+ok(vista.cambios["apunte-1"][0] === "vB2" && !KV.has(`equipo:${eq.id}:n:apunte-1:vA1`) && vista.registrado === false, "Gana el cambio más reciente y la versión que reemplazó se borra");
+ok(JSON.stringify(unirListas([{ e: { x: ["b", 5, 0] } }, { e: { x: ["a", 5, 0] } }])) === JSON.stringify({ x: ["b", 5, 0] }) && JSON.stringify(unirListas([{ e: { x: ["a", 5, 0] } }, { e: { x: ["b", 5, 0] } }])) === JSON.stringify({ x: ["b", 5, 0] }), "Si dos cambios tienen la misma hora, todos eligen el mismo");
+await pedir("PUT", `/e/${eq.id}/a/aparatoAAA`, { cuerpo: { e: { "apunte-1": ["vA1", 1000, 0], materia: ["mA1", 1000, 0], "apunte-2": ["vB1", 3000, 1] } }, token: eq.token });
+vista = await (await pedir("GET", `/e/${eq.id}`, { token: eq.token })).json();
+ok(vista.cambios["apunte-2"][2] === 1, "Borrar para siempre deja una marca para los demás");
+ok((await pedir("PUT", `/e/${eq.id}/a/aparatoAAA`, { cuerpo: { e: { "apunte-1": ["vA1", "ayer", 0] } }, token: eq.token })).status === 400, "Rechaza una lista mal hecha");
+ok((await pedir("PUT", `/e/${eq.id}/a/_`, { cuerpo: { e: {} }, token: eq.token })).status === 404, "Nadie puede escribir sobre el archivo del equipo");
+
+// Fotos: aparte, por su huella
+const hf = "a".repeat(64);
+r = await pedir("PUT", `/e/${eq.id}/f/${hf}`, { cuerpo: v1, token: eq.token });
+ok(r.status === 200 && (await (await pedir("GET", `/e/${eq.id}/f/${hf}`, { token: eq.token })).json()).datos === v1.datos, "Las fotos se suben una vez, aparte, y se leen por su huella");
+ok((await pedir("GET", `/e/${eq.id}/f/${"b".repeat(64)}`, { token: eq.token })).status === 404, "Una foto que no está da 404");
+
+// B sale del equipo: lo que escribió se queda para los demás
+r = await pedir("DELETE", `/e/${eq.id}/a/aparatoBBB`, { token: eq.token });
+vista = await (await pedir("GET", `/e/${eq.id}`, { token: eq.token })).json();
+ok(r.status === 200 && vista.aparatos === 1 && vista.cambios["apunte-1"][0] === "vB2" && !KV.has(`equipo:${eq.id}:a:aparatoBBB`), "Al salir un aparato, sus cambios siguen ahí (pasan al archivo del equipo)");
+
+// Equipo lleno
+const lleno = await (await pedir("POST", "/e")).json();
+for (let i = 0; i < 40; i++) await pedir("PUT", `/e/${lleno.id}/a/aparato${String(i).padStart(3, "0")}`, { cuerpo: { e: {} }, token: lleno.token });
+r = await pedir("PUT", `/e/${lleno.id}/a/aparatoXYZ`, { cuerpo: { e: {} }, token: lleno.token });
+ok(r.status === 429 && (await pedir("PUT", `/e/${lleno.id}/a/aparato000`, { cuerpo: { e: {} }, token: lleno.token })).status === 200, "Un equipo tiene hasta 40 aparatos (los que ya están siguen pudiendo escribir)");
+
+// Dejar de compartir: solo quien lo creó, y se borra todo
+ok((await pedir("DELETE", "/e/" + eq.id, { token: eq.token })).status === 403, "Con el token del enlace no se puede borrar el equipo");
+r = await pedir("DELETE", "/e/" + eq.id, { token: eq.dueno });
+const borrado = await r.json();
+ok(r.status === 200 && borrado.listo && ![...KV.keys()].some(k => k.startsWith("equipo:" + eq.id)), "Quien lo creó deja de compartir y se borra todo lo del equipo");
+ok((await pedir("GET", "/e/" + eq.id, { token: eq.token })).status === 410, "Después el enlace ya no abre (410: el equipo ya no existe)");
+
+// Un equipo grande se borra por tandas; mientras tanto ya nadie entra
+const grande = await (await pedir("POST", "/e")).json();
+for (let i = 0; i < 950; i++) KV.set(`equipo:${grande.id}:n:apunte-${i}:v1`, JSON.stringify(v1));
+r = await (await pedir("DELETE", "/e/" + grande.id, { token: grande.dueno })).json();
+ok(r.listo === false && (await pedir("GET", "/e/" + grande.id, { token: grande.token })).status === 410, "Si es muy grande, la primera vez borra una tanda y ya nadie puede entrar");
+r = await (await pedir("DELETE", "/e/" + grande.id, { token: grande.dueno })).json();
+ok(r.listo === true && ![...KV.keys()].some(k => k.startsWith("equipo:" + grande.id)), "La segunda vez termina de borrar");
+
+// El último que escribía sale: ya nadie usa el equipo y se borra todo
+const solos = await (await pedir("POST", "/e")).json();
+await pedir("PUT", `/e/${solos.id}/n/apunte-1/v1`, { cuerpo: v1, token: solos.token });
+await pedir("PUT", `/e/${solos.id}/a/aparatoXXX`, { cuerpo: { e: { "apunte-1": ["v1", 1000, 0] } }, token: solos.token });
+await pedir("PUT", `/e/${solos.id}/a/aparatoYYY`, { cuerpo: { e: {} }, token: solos.token });
+r = await pedir("DELETE", `/e/${solos.id}/a/aparatoXXX`, { token: solos.token });
+ok(r.status === 200 && (await r.json()).listo === undefined && KV.has(`equipo:${solos.id}:n:apunte-1:v1`), "Si todavía queda alguien, salir no borra nada");
+ok((await pedir("DELETE", `/e/${solos.id}/a/aparatoZZZ`, { token: solos.token })).status === 200 && KV.has("equipo:" + solos.id), "Un aparato que nunca escribió no cuenta como el último");
+r = await pedir("DELETE", `/e/${solos.id}/a/aparatoYYY`, { token: solos.token });
+ok(r.status === 200 && (await r.json()).listo === true && ![...KV.keys()].some(k => k.startsWith("equipo:" + solos.id)), "Cuando sale el último que escribía, se borra todo lo del equipo");
+ok((await pedir("GET", "/e/" + solos.id, { token: solos.token })).status === 410, "Y el enlace ya no abre");
+
+// Si era grande, su aparato sigue borrando hasta terminar (con el token del enlace)
+const ultimo = await (await pedir("POST", "/e")).json();
+for (let i = 0; i < 950; i++) KV.set(`equipo:${ultimo.id}:n:apunte-${i}:v1`, JSON.stringify(v1));
+await pedir("PUT", `/e/${ultimo.id}/a/aparatoXXX`, { cuerpo: { e: {} }, token: ultimo.token });
+r = await (await pedir("DELETE", `/e/${ultimo.id}/a/aparatoXXX`, { token: ultimo.token })).json();
+ok(r.listo === false && (await pedir("GET", "/e/" + ultimo.id, { token: ultimo.token })).status === 410, "Si es muy grande, borra una tanda y ya nadie entra");
+ok((await pedir("DELETE", `/e/${ultimo.id}/a/aparatoXXX`)).status === 403, "Sin el token no se puede seguir borrando");
+r = await (await pedir("DELETE", `/e/${ultimo.id}/a/aparatoXXX`, { token: ultimo.token })).json();
+ok(r.listo === true && ![...KV.keys()].some(k => k.startsWith("equipo:" + ultimo.id)), "La segunda vez termina");
 
 console.log(fallos ? `\n${fallos} de ${total} comprobaciones fallaron.` : `\nTodo en orden (${total} comprobaciones).`);
 process.exit(fallos ? 1 : 0);
