@@ -1,6 +1,8 @@
 // Los apuntes por dentro: tipos, materias, búsqueda y fechas. No toca la pantalla.
 
 // Cada apunte tiene un tipo. Para agregar uno nuevo más adelante (diario, entrega, voz…) basta con sumarlo aquí.
+import { limpiarHojas, textoDeHojas, enLaLetra, esImagenSegura } from "./trazos.js";
+
 export const TIPOS = {
   apunte: { nombre: "Apunte", icono: "i-apunte", texto: true, lista: false, vacio: "Escribe tu apunte…" },
   pendientes: { nombre: "Pendientes", icono: "i-pendientes", texto: false, lista: true, vacio: "" },
@@ -195,6 +197,9 @@ export function normalizar(n) {
   if (!CLASES_ENTREGA[r.clase]) r.clase = "tarea";
   if (!AVANCES[r.avance]) r.avance = "pendiente";
   if ("audios" in r) r.audios = limpiarAudios(r.audios);
+  if ("hojas" in r) r.hojas = limpiarHojas(r.hojas);
+  // Fotos: solo imágenes data: (una copia o una nota de la nube no puede meter código en la página)
+  if ("fotos" in r) r.fotos = (Array.isArray(r.fotos) ? r.fotos : []).filter(esImagenSegura);
   return r;
 }
 
@@ -216,21 +221,22 @@ export function limpiarEtiqueta(t) {
   return String(t || "").trim().replace(/^#+/, "").replace(/\s+/g, "-").replace(/[,]/g, "").toLowerCase().slice(0, 30);
 }
 
-export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha && !(n.fotos || []).length && !(n.audios || []).length;
+export const estaVacia = n => !n.titulo.trim() && !n.cuerpo.trim() && !(n.items || []).some(i => i.texto.trim()) && !n.fecha && !(n.fotos || []).length && !(n.audios || []).length && !(n.hojas || []).some(h => h.trazos.length);
 
 export function textoDe(n, materias) {
   const m = materias.get(n.materia);
-  return [n.titulo, n.cuerpo, ...(n.items || []).map(i => i.texto), ...n.etiquetas.map(e => "#" + e), m ? m.nombre : ""].join("\n");
+  return [n.titulo, n.cuerpo, ...(n.items || []).map(i => i.texto), ...n.etiquetas.map(e => "#" + e), m ? m.nombre : "", textoDeHojas(n.hojas)].join("\n");
 }
 
 export const terminos = consulta => sinAcentos(consulta).split(/\s+/).filter(Boolean);
 
-// Todas las palabras tienen que aparecer, sin importar acentos ni mayúsculas
+// Todas las palabras tienen que aparecer, sin importar acentos ni mayúsculas.
+// En lo escrito a mano también cuenta una palabra parecida (el lector pudo confundir una o dos letras).
 export function coincide(n, consulta, materias) {
   const ts = terminos(consulta);
   if (!ts.length) return true;
   const t = sinAcentos(textoDe(n, materias));
-  return ts.every(x => t.includes(x));
+  return ts.every(x => t.includes(x) || enLaLetra(n.hojas, x));
 }
 
 const escapar = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
