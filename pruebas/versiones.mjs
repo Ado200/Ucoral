@@ -30,6 +30,16 @@ const ok = (cond, msj) => { total++; if (cond) console.log("✓ " + msj); else {
 // Google y Drive de mentira (como en pruebas/humo.mjs): un solo archivo en la carpeta oculta de la app
 const DRIVE = new Map();
 let siguienteId = 1;
+// Una «carrera»: ninguna subida llega a Drive hasta que los dos aparatos leyeron el archivo. Así los dos leen lo mismo
+// y la segunda subida pisa a la primera, como pasa si los dos guardan en el mismo segundo (Drive no avisa)
+let carrera = null;
+function nuevaCarrera() {
+  let soltar;
+  const c = { lecturas: 0, subidas: 0, listo: new Promise(r => { soltar = r; }) };
+  c.leyo = () => { if (++c.lecturas >= 2) soltar(); };
+  c.esperarSubidas = async n => { for (let i = 0; i < 300 && c.subidas < n; i++) await new Promise(r => setTimeout(r, 50)); return c.subidas >= n; };
+  return c;
+}
 async function conectarGoogleFalso(ctx) {
   await ctx.route("**/js/config.js", r => r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_CLIENT_ID = "prueba.apps.googleusercontent.com";\nexport const SERVIDOR_COMPARTIR = "";\nexport const APOYO_URL = "";' }));
   await ctx.route("https://accounts.google.com/gsi/client", r => r.fulfill({ contentType: "text/javascript", body: `
@@ -50,8 +60,14 @@ async function conectarGoogleFalso(ctx) {
       return json({ id });
     }
     if (!id || !DRIVE.has(id)) return json({ error: "no existe" }, 404);
-    if (m === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: DRIVE.get(id) });
-    if (m === "PATCH") { DRIVE.set(id, req.postData()); return json({ id }); }
+    if (m === "GET") { const c = carrera, cuerpo = DRIVE.get(id); if (c) c.leyo(); return r.fulfill({ status: 200, contentType: "application/json", body: cuerpo }); }
+    if (m === "PATCH") {
+      const c = carrera, cuerpo = req.postData();
+      if (c) await c.listo;
+      DRIVE.set(id, cuerpo);
+      if (c) c.subidas++;
+      return json({ id });
+    }
     return json({ error: "?" }, 400);
   });
 }
@@ -68,11 +84,19 @@ async function abrir(ancho) {
   return { ctx, p };
 }
 const esperarNube = (p, estado) => p.waitForFunction(e => document.getElementById("btnNube").dataset.estado === e, estado, { timeout: 15000 }).then(() => true, () => false);
+// Toca «Sincronizar» y espera a que termine ESA vuelta, no una de antes (si ya decía «al día», esperar ese estado no basta):
+// se anota cada estado de la nube desde antes de tocar
 async function guardarAhora(p) {
   await p.click("#btnNube");
   await p.waitForSelector("#dlgCuenta[open]");
+  await p.evaluate(() => {
+    const b = document.getElementById("btnNube");
+    window.estadosNube = [];
+    window.observaNube = window.observaNube || new MutationObserver(() => window.estadosNube.push(b.dataset.estado));
+    window.observaNube.observe(b, { attributes: true, attributeFilter: ["data-estado"] });
+  });
   await p.click("#cuSincronizar");
-  const listo = await esperarNube(p, "al-dia");
+  const listo = await p.waitForFunction(() => { const e = window.estadosNube, i = e.lastIndexOf("sincronizando"); return i >= 0 && e.indexOf("al-dia", i) > i; }, null, { timeout: 15000 }).then(() => true, () => false);
   await p.keyboard.press("Escape");
   return listo;
 }
@@ -116,13 +140,13 @@ try {
   await celu.keyboard.press("Escape");
   ok((await titulos(celu)).includes("Plan del proyecto"), "Al celular le llega el apunte");
 
-  // Sin internet, cada uno cambia el mismo apunte
+  // Sin internet, cada uno cambia el mismo apunte; la compu vuelve primero a tener internet y después el celular
   await c1.setOffline(true); await c2.setOffline(true);
   await cambiarTitulo(compu, "Plan del proyecto", "Plan del proyecto (lo de la compu)");
   await cambiarTitulo(celu, "Plan del proyecto", "Plan del proyecto (lo del celular)");
-  await c1.setOffline(false); await c2.setOffline(false);
-
+  await c1.setOffline(false);
   ok(await guardarAhora(compu), "La compu vuelve a tener internet y sube su versión");
+  await c2.setOffline(false);
   ok(await guardarAhora(celu), "El celular sincroniza después");
   let t = await titulos(celu);
   ok(t.includes("Plan del proyecto (lo del celular)") && t.includes("Plan del proyecto (lo de la compu) (otra versión)") && t.length === 2,
@@ -147,10 +171,41 @@ try {
   ok(await guardarAhora(compu), "La compu sincroniza");
   t = await titulos(compu);
   ok(t.includes("Plan final") && !t.includes("Plan del proyecto (lo del celular)"), "A la compu le llega el cambio aunque tenga fecha más vieja: " + JSON.stringify(t));
+  ok(JSON.stringify(await titulos(celu)) === JSON.stringify(t), "Los dos quedan iguales: " + JSON.stringify(await titulos(celu)));
+
+  // Los dos guardan al mismo tiempo, cada uno en un apunte distinto: Drive no avisa y lo que llega al último pisa lo otro.
+  // Nada se pierde: el que quedó pisado lo nota (su marca no está en la nube) y vuelve a subir lo suyo
+  carrera = nuevaCarrera();
+  await cambiarTitulo(compu, "Plan final", "Plan final (compu)");
+  await cambiarTitulo(celu, "Plan del proyecto (lo de la compu) (otra versión)", "Ideas del celular");
+  ok(await carrera.esperarSubidas(2), "Los dos leen la nube y suben al mismo tiempo (lo del celular pisa lo de la compu)");
+  carrera = null;
+  ok(await esperarNube(compu, "al-dia") && await esperarNube(celu, "al-dia"), "Los dos terminan su vuelta");
+  ok(await guardarAhora(compu), "La compu sincroniza");
+  ok(await guardarAhora(celu), "El celular sincroniza");
+  const tc = await titulos(compu), tt = await titulos(celu);
+  ok(tc.includes("Plan final (compu)") && tt.includes("Plan final (compu)"), "Lo de la compu no se pierde aunque el celular lo pisó en Drive: " + JSON.stringify(tc));
+  ok(tc.includes("Ideas del celular") && tc.length === 2 && JSON.stringify(tt) === JSON.stringify(tc), "Lo del celular tampoco, y los dos quedan iguales, sin copias de más: " + JSON.stringify(tt));
   await c1.close(); await c2.close();
 } catch (e) {
   ok(false, "La prueba no terminó: " + e.message.split("\n")[0]);
   if (process.env.DEPURAR) { console.log(e.stack); await compu?.screenshot({ path: "/tmp/ver-compu.png" }); await celu?.screenshot({ path: "/tmp/ver-celu.png" }); }
+}
+// En la app de Android todavía no se puede entrar con Google (Google no deja iniciar sesión en una ventana dentro de una
+// app): lo dice claro en lugar de ofrecer un botón que falla
+{
+  const ctx = await navegador.newContext({ viewport: { width: 390, height: 820 }, isMobile: true, hasTouch: true, locale: "es-MX", serviceWorkers: "block", reducedMotion: "reduce" });
+  await conectarGoogleFalso(ctx);
+  await ctx.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; });
+  const p = await ctx.newPage();
+  p.on("pageerror", e => errores.push(e.message));
+  await p.goto(APP);
+  await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
+  await p.click("#btnNube");
+  await p.waitForSelector("#dlgCuenta[open]");
+  ok(await p.$eval("#cuEntrar", b => b.disabled) && await p.isVisible("#cuSoloWeb") && await p.isHidden("#cuSinConfigurar"),
+    "En la app de Android no ofrece «Entrar con Google» (aún no se puede) y dice cómo usar la nube: " + await p.textContent("#cuSoloWeb").catch(() => "(no hay aviso)"));
+  await ctx.close();
 }
 ok(!errores.length, "Sin errores en la página" + (errores.length ? ": " + errores.join(" | ") : ""));
 await navegador.close();
