@@ -29,7 +29,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Revisar que el código no tenga errores de escritura
         run: for f in js/*.js sw.js servidor/*.js scripts/*.mjs pruebas/*.mjs; do node --check "$f"; done
-      - name: Pruebas de juntar versiones, cifrar, entregas y horario
+      - name: Pruebas de juntar versiones (y guardar las dos si cambiaron en dos aparatos), cifrar, entregas y horario
         run: node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs
       - name: Escáner por dentro (encontrar la hoja, enderezarla, fondo blanco, limpiar el texto)
         run: node pruebas/escaner-calculos.mjs
@@ -69,6 +69,8 @@ jobs:
         run: node pruebas/apoyo.mjs
       - name: Calificaciones por categoría en «Editar materia» (exámenes, tareas, proyectos con su %)
         run: node pruebas/calificaciones.mjs
+      - name: Dos aparatos cambian el mismo apunte sin internet y se guardan las dos versiones (Drive de mentira)
+        run: node pruebas/versiones.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

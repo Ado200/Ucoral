@@ -1,7 +1,7 @@
 // Ucoral sin conexión: guarda los archivos de la app y, si no hay internet, los sirve desde el aparato.
 // Con internet siempre pide la versión más nueva (y la guarda); sin internet, o si la red tarda, usa la última guardada.
 // Al publicar cambios en los archivos de la app, sube el número de CACHE para que los teléfonos borren la copia vieja.
-const CACHE = "ucoral-v46";
+const CACHE = "ucoral-v47";
 const ARCHIVOS = [
   "./", "index.html", "ver.html", "manifest.webmanifest",
   // Estilos, en el mismo orden que en index.html

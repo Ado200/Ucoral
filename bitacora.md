@@ -1,5 +1,14 @@
 # Bitácora de Ucoral
 
+## 2026-12-13 · Guardar las dos versiones cuando dos aparatos cambian lo mismo (versión 8.15.0)
+- **Nadie pierde lo suyo:** antes, si cambiabas el mismo apunte en el celular y en la compu sin que se sincronizaran entre medio, ganaba lo último que se editó y lo otro se perdía. Ahora el aparato que sincroniza al último conserva lo suyo y lo del otro llega como un apunte aparte, «(otra versión)». Ucoral te avisa cuántos fueron.
+- **Cómo lo sabe:** cada aparato recuerda qué versión de cada apunte tenía la última vez que se sincronizó. Si solo cambió un lado, gana ese, aunque su reloj vaya atrasado (antes, un aparato con la hora mal podía perder su cambio). Si los dos cambiaron pero quedaron iguales, no hay otra versión.
+- **La otra versión** no se fija, no vuelve a sonar su recordatorio y, si la materia es de un equipo, entra como apunte nuevo. Si la subida falla y se reintenta, no se duplica.
+- **En el Diario** (una entrada por día) las dos versiones se juntan en la entrada de ese día, separadas por «(Otra versión)».
+- **Lo abierto se respeta:** si el apunte está abierto mientras se sincroniza, se queda como lo ves, y lo que llegó del otro aparato no se pierde (a la siguiente vuelta se guarda como otra versión si lo seguiste cambiando).
+- La primera vez después de actualizar, cada aparato todavía no sabe qué tenía, así que esa vez gana lo último que se editó, como antes. Las materias siguen así.
+- Pruebas: `pruebas/fusion.mjs` (26 comprobaciones: las dos versiones, reintentos, relojes atrasados, el Diario, lo borrado para siempre y qué queda como base) y `pruebas/versiones.mjs` (14 con dos aparatos en Chromium y un Drive de mentira: sin internet cambian el mismo apunte, se guardan las dos versiones, avisa, los dos quedan iguales sin duplicar y un reloj atrasado no pierde su cambio).
+
 ## 2026-12-13 · Calificaciones por categoría (versión 8.14.0)
 - **Por categorías, como califica tu profe:** en «Editar materia», debajo de las calificaciones, «Por categorías (opcional)» trae botones para agregar Exámenes, Tareas, Proyectos, Participación u otra. Cada categoría dice cuánto vale (en %) y su promedio. Con categorías, cada calificación elige la suya en vez de poner cuánto vale; una nueva empieza en la categoría de la anterior.
 - **El promedio se calcula por categoría:** cada categoría pesa lo que vale y, dentro de ella, sus calificaciones cuentan igual. Una categoría que todavía no tiene calificaciones no cuenta en el promedio, pero sí en «lo que necesitas»: cuenta entera como lo que falta. Si alguna categoría no dice cuánto vale, el promedio es simple y te pide ponerlo.
