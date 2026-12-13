@@ -18,6 +18,7 @@ Funciona sin conexión y se instala en el celular o la computadora como una app.
 - **Papelera** con «Deshacer»: lo borrado se guarda 30 días y luego se borra solo.
 - **Se guarda solo** mientras escribes. Un apunte vacío no se guarda.
 - **Copia de seguridad:** en Ajustes, «Descargar copia» y «Cargar copia», también para pasar tus apuntes a otro aparato. Lleva tus apuntes, materias y notas de voz. Puedes **cifrarla con una contraseña** (AES-GCM de 256 bits, como la nube; sin la contraseña nadie la abre, ni Ucoral). Cada copia trae su **verificación** (cuántos apuntes, materias y notas de voz y una huella SHA-256): Ucoral la revisa antes de descargarla y al cargarla, y si algo cambió en el archivo te avisa y no carga nada. «Revisar una copia» te dice si una copia guardada está completa, sin cargarla.
+- **Exportar una materia:** en la materia, «Exportar» la guarda como **Word** (.docx), **PDF** (en la ventana de imprimir, «Guardar como PDF») o **Markdown** (.md; si lleva fotos, un .zip con la carpeta `imagenes/`). Lleva sus apuntes, entregas, pendientes e ideas con su formato (títulos, negritas, listas, colores), las fotos y las hojas a mano si quieres, y tus calificaciones con su promedio. Las notas de voz solo se mencionan (el audio se queda en Ucoral) y el Diario nunca va. Se arma en tu aparato, sin internet.
 - **Tema** claro, oscuro o automático.
 - **Atajos de teclado** en computadora: `/` busca, `n` crea un apunte y `Esc` cierra.
 
@@ -52,7 +53,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN o con tu huella.
 5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz (dentro del aparato si el navegador puede), notas de voz con cada renglón enlazado al audio y que se pueden pasar a texto, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
-6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare), exportar a PDF y materias en equipo (cifradas de punta a punta).
+6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare), exportar un apunte a PDF y una materia entera a Word, PDF o Markdown, y materias en equipo (cifradas de punta a punta).
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella y tiene el widget «Hoy». Faltan dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
 **Ucoral Plus** ✅ es apoyo voluntario: todo sigue gratis y Ajustes muestra «Apoyar a Ucoral» con tu enlace (ver [Ucoral Plus](#ucoral-plus-apoyo-voluntario)).
@@ -86,12 +87,14 @@ La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambi
 
 **Instalarla en tu teléfono (sin Google Play):** GitHub la arma sola cada vez que algo llega a `main`. En el teléfono abre [Releases → Ucoral para Android](https://github.com/Ado200/Ucoral/releases/tag/android), descarga `Ucoral.apk` y ábrelo (Android te pedirá permitir instalar apps desde tu navegador). La primera vez, permite las notificaciones y **Alarmas y recordatorios**. Tus apuntes de la web no pasan solos a la app: en la web usa **Ajustes → Descargar copia** y en la app **Cargar copia**.
 
+**Guardar e imprimir en la app:** el navegador de la app no descarga ni imprime por su cuenta, así que «Descargar copia», «Exportar», las notas de voz y las hojas a mano abren el «Guardar como» de Android para que elijas dónde (Descargas, Drive…), y los PDF salen de la ventana de imprimir del teléfono («Guardar como PDF»). Lo hace el plugin `scripts/android/java/ArchivosPlugin.java` (desde la versión 8.18.0).
+
 **Para que cada APK nuevo se instale encima del anterior** (sin desinstalar ni perder tus apuntes) hace falta una llave de firma fija, guardada como secreto de GitHub, una sola vez: en el repositorio ve a **Settings → Secrets and variables → Actions → New repository secret**, ponle de nombre `ANDROID_FIRMA` y pega el texto de la llave (un archivo `.p12` en base64, con contraseña `ucoral` y alias `ucoral`). Para crear una en tu compu: `keytool -genkeypair -keystore ucoral.p12 -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 10000 -storepass ucoral -dname "CN=Ucoral"` y luego `base64 -w0 ucoral.p12`. **Guarda el archivo en un lugar seguro y no lo subas al repositorio**: es público. Sin el secreto, la app se arma igual, pero cada versión sale con otra firma.
 
 **Armarla en tu compu (para Google Play):**
 
 1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella, y copia el widget «Hoy» de `scripts/android/`).
+2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella, y copia de `scripts/android/` el widget «Hoy» y el plugin para guardar archivos e imprimir).
 3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
 4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
 5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
@@ -158,7 +161,9 @@ js/resumen.js            resumir el apunte y sugerir tarjetas de repaso (en el a
 js/widget.js             lo que la app le pasa al widget «Hoy» de Android y lo que pasa al tocarlo
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
-js/compartir.js          enlaces de solo lectura (cifrados) y PDF
+js/compartir.js          enlaces de solo lectura (cifrados) y PDF de un apunte
+js/exportar.js           exportar una materia a Word, Markdown y PDF (se arma en el aparato)
+js/guardar.js            guardar un archivo e imprimir: en el navegador o, en la app de Android, con su plugin
 js/equipo.js             materias en equipo: qué se comparte, cifrar, subir y bajar cambios, choques, invitar, unirse y salir
 js/apoyo.js              Ucoral Plus: el enlace para apoyar, en Ajustes (solo en la web)
 js/horario-foto.js       leer el horario desde una foto
@@ -181,7 +186,7 @@ js/vendor/               código de otros incluido tal cual (lector de PDF, voz 
 servidor/                el Worker de Cloudflare: compartir por enlace, materias en equipo y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
 scripts/ajustar-android.mjs permisos, versión, firma y widget «Hoy» del proyecto de Android
-scripts/android/         el widget «Hoy» de Android: su dibujo y botones (Java), colores y textos
+scripts/android/         el widget «Hoy» de Android: su dibujo y botones (Java), colores y textos; y el plugin para guardar e imprimir
 sw.js                    modo sin conexión
 manifest.webmanifest     para instalarla como app
 iconos/                  ícono: una «U» hecha de coral
@@ -207,6 +212,8 @@ pruebas/calificaciones.mjs calificaciones por categoría en «Editar materia» (
 pruebas/versiones.mjs     dos aparatos cambian el mismo apunte sin internet: se guardan las dos versiones (Drive de mentira)
 pruebas/copia-calculos.mjs la copia de seguridad por dentro: verificación, copia cifrada, contraseña equivocada y copias dañadas
 pruebas/copia.mjs        la copia de seguridad en un navegador: normal y cifrada, revisarla y no cargar una dañada
+pruebas/exportar-calculos.mjs exportar por dentro: el Word, el Markdown, el ZIP y la hoja para imprimir, revisados con otros programas
+pruebas/exportar.mjs     exportar una materia en un navegador (Word, Markdown y PDF) y guardar e imprimir en la app de Android (plugin de mentira)
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 
@@ -215,13 +222,13 @@ pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Prog
 **Pruebas:**
 
 ```
-npm install --no-save --no-package-lock playwright tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0
+npm install --no-save --no-package-lock playwright@1.63.0 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0 markdown-it@15.0.3 mammoth@1.13.1
 npx playwright install chromium
 npm run test:rapidas     # las que no necesitan navegador (segundos)
 npm test                 # todas, con la del navegador
 ```
 
-Los tres paquetes de tesseract son para `pruebas/escaner.mjs` y `pruebas/mano.mjs`, que hacen de jsDelivr en tu compu para probar el lector sin internet (necesitan `openssl`). `hersheytext` trae letras de un solo trazo (de molde y corrida) con las que `pruebas/mano.mjs` «escribe a mano».
+Los tres paquetes de tesseract son para `pruebas/escaner.mjs` y `pruebas/mano.mjs`, que hacen de jsDelivr en tu compu para probar el lector sin internet (necesitan `openssl`). `hersheytext` trae letras de un solo trazo (de molde y corrida) con las que `pruebas/mano.mjs` «escribe a mano». `markdown-it` y `mammoth` leen el Markdown y el Word que exporta Ucoral, como lo haría otro programa (las pruebas de exportar también usan `python3` para abrir los ZIP).
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
 **Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v34` → `ucoral-v35`) para que los teléfonos borren la copia vieja. Si agregas un archivo nuevo, súmalo a la lista `ARCHIVOS` de `sw.js`: `pruebas/archivos.mjs` avisa si se te olvida.

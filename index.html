@@ -286,6 +286,25 @@
     </form>
   </dialog>
 
+  <!-- Exportar una materia (js/exportar.js): Word, PDF o Markdown, armados en este aparato -->
+  <dialog id="dlgExportar" class="caja exportar" aria-labelledby="exTitulo" aria-describedby="exResumen">
+    <form method="dialog">
+      <div class="caja-cabeza">
+        <h2 id="exTitulo">Exportar materia</h2>
+        <button class="icono" value="cerrar" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+      </div>
+      <p id="exResumen"></p>
+      <label id="exConImagenes" class="casilla"><input id="exImagenes" type="checkbox" checked> <span><b>Con fotos y hojas a mano.</b> Sin ellas, el archivo pesa mucho menos.</span></label>
+      <div class="ex-formatos" role="group" aria-label="Formato">
+        <button type="button" class="ex-formato" data-exportar="docx"><b>Word</b><span>.docx · Word, Google Docs o LibreOffice</span></button>
+        <button type="button" class="ex-formato" data-exportar="pdf"><b>PDF</b><span>Se abre «Imprimir»: elige «Guardar como PDF»</span></button>
+        <button type="button" class="ex-formato" data-exportar="md"><b>Markdown</b><span>.md · Obsidian, Notion o GitHub (con fotos va en un .zip)</span></button>
+      </div>
+      <p class="nota">Todo se arma en tu aparato; no se sube a ningún lado. Van tus apuntes, entregas, pendientes, ideas y calificaciones de esta materia. El Diario nunca va.</p>
+      <p id="exEstado" class="nota ex-estado" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
   <!-- Confirmar algo que no se puede deshacer -->
   <dialog id="dlgConfirmar" class="caja" role="alertdialog" aria-labelledby="dcTitulo" aria-describedby="dcTexto">
     <form method="dialog">

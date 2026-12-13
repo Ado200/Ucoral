@@ -3,6 +3,7 @@
 // El audio se queda en este aparato (js/audio-db.js); el apunte solo guarda la lista y los momentos.
 import { guardarAudio, leerAudio, borrarAudios, audiosGuardados } from "./audio-db.js";
 import { nuevoId, sinAcentos } from "./datos.js";
+import { guardarArchivo, SIN_PLUGIN } from "./guardar.js";
 import { puedeTranscribir, comoEscuchar, escucharGrabacion, parrafos, pulir, apartar, liberar } from "./escucha.js";
 
 export const ANTES = 2;              // al tocar un renglón se escucha desde 2 s antes de que lo escribieras
@@ -367,13 +368,10 @@ async function descargar(a, i) {
   const blob = await leerAudio(a.id).catch(() => null);
   if (!blob) return deps.avisar("Esta grabación se quedó en el aparato donde la hiciste.");
   const titulo = String((notaAbierta && notaAbierta.titulo) || "").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60) || "Nota de voz";
-  const enlace = document.createElement("a");
-  enlace.href = URL.createObjectURL(blob);
-  enlace.download = `${titulo} - grabación ${i + 1}.${extensionDe(a.tipo)}`;
-  document.body.append(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+  try {
+    const r = await guardarArchivo(blob, `${titulo} - grabación ${i + 1}.${extensionDe(a.tipo)}`, a.tipo || blob.type);
+    if (r.motivo === "sin-plugin") deps.avisar(SIN_PLUGIN);
+  } catch (e) { console.error(e); deps.avisar("No se pudo guardar el audio."); }
 }
 
 // Las dos versiones de un apunte que se cambió en dos aparatos comparten la misma grabación: ¿otro apunte la usa?

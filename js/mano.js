@@ -5,6 +5,7 @@ import {
   trazoDeGuardado, contorno, ruta, cajaDe, rayas, svgDeHoja, renglones, huella, juntarPalabras, cajasQueCoinciden, sinAcentos
 } from "./trazos.js";
 import { reconocer } from "./ocr.js";
+import { guardarArchivo, SIN_PLUGIN } from "./guardar.js";
 
 const $ = id => document.getElementById(id);
 const entre = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -620,14 +621,14 @@ function cerrar() {
 }
 
 // La hoja como archivo SVG (formato abierto: se abre en cualquier navegador o programa de dibujo)
-function descargarSvg() {
+async function descargarSvg() {
   guardar();
   const svg = svgDeHoja({ ...hoja, trazos: trazos.map(trazoGuardado) }, { titulo: hoja.texto.split("\n")[0] || "Hoja a mano" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  a.download = ((nota.titulo || "Hoja a mano").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Hoja a mano") + ".svg";
-  $("dlgMano").appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  const nombre = ((nota.titulo || "Hoja a mano").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Hoja a mano") + ".svg";
+  try {
+    const r = await guardarArchivo(new Blob([svg], { type: "image/svg+xml" }), nombre, "image/svg+xml");
+    if (r.motivo === "sin-plugin") dep.avisar(SIN_PLUGIN);
+  } catch (e) { console.error(e); dep.avisar("No se pudo guardar la hoja."); }
 }
 
 export function iniciarMano(deps) {

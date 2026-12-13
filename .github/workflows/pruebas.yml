@@ -23,9 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Instalar Playwright, el lector de texto (para servirlo en las pruebas) y letras Hershey (para «escribir a mano»)
+      - name: Instalar Playwright, el lector de texto (para servirlo en las pruebas), letras Hershey (para «escribir a mano») y lectores de Markdown y Word (para revisar lo exportado)
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0 markdown-it@15.0.3 mammoth@1.13.1
           npx playwright install --with-deps chromium
       - name: Revisar que el código no tenga errores de escritura
         run: for f in js/*.js sw.js servidor/*.js scripts/*.mjs pruebas/*.mjs; do node --check "$f"; done
@@ -41,6 +41,8 @@ jobs:
         run: node pruebas/calificaciones-calculos.mjs
       - name: Copia de seguridad por dentro (verificación SHA-256, copia cifrada y copias dañadas)
         run: node pruebas/copia-calculos.mjs
+      - name: Exportar por materia por dentro (Word, Markdown, ZIP y la hoja para imprimir)
+        run: node pruebas/exportar-calculos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -75,6 +77,8 @@ jobs:
         run: node pruebas/versiones.mjs
       - name: Copia de seguridad en el navegador (normal y cifrada, revisar una copia y no cargar una dañada)
         run: node pruebas/copia.mjs
+      - name: Exportar una materia a Word, PDF y Markdown (y guardarla en la app de Android con el plugin de mentira)
+        run: node pruebas/exportar.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

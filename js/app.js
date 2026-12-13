@@ -23,10 +23,12 @@ import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
 import { pintarAjusteApoyo } from "./apoyo.js";
 import { partesDeCopia, cifrarCopia, abrirCopia } from "./copia.js";
+import { iniciarExportar, abrirExportar } from "./exportar.js";
+import { guardarArchivo } from "./guardar.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.17.0";
+export const VERSION = "8.18.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -485,6 +487,7 @@ function panelMateria(m) {
   return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
     <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}${m.equipo ? ` <span class="pildora pm-equipo">${icono("i-equipo")}En equipo</span>` : ""}</h2>
     <div class="pm-botones"><button type="button" class="boton suave chico" data-accion="equipo-materia" data-id="${m.id}">${icono("i-equipo")}${m.equipo ? "Equipo" : "Compartir"}</button>
+    <button type="button" class="boton suave chico" data-accion="exportar-materia" data-id="${m.id}">${icono("i-bajar")}Exportar</button>
     <button type="button" class="boton suave chico" data-accion="editar-materia" data-id="${m.id}">${icono("i-editar")}Editar</button></div></div>
     ${datos.length ? `<p class="pm-datos">${datos.join("")}</p>` : `<p class="pm-datos"><span>Agrega su horario, profesor y calificaciones con «Editar».</span></p>`}
   </section>`;
@@ -1285,13 +1288,11 @@ async function exportar() {
     // Antes de guardarla se abre como se abriría después: si algo no cuadra, no se descarga
     const r = await abrirCopia(await blob.text(), async intento => intento === 1 ? clave : null);
     if (!r.ok || !r.verificada) throw new Error("La copia no pasó la revisión: " + (r.motivo || "sin verificación"));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `ucoral-copia${cifrada ? "-cifrada" : ""}-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const guardada = await guardarArchivo(blob, `ucoral-copia${cifrada ? "-cifrada" : ""}-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
+    if (!guardada.guardado) {
+      estadoCopia(guardada.motivo === "sin-plugin" ? "En esta versión de la app todavía no se pueden guardar archivos. Actualiza la app o haz la copia desde Ucoral en el navegador." : "No se guardó la copia.", guardada.motivo === "sin-plugin" ? "mal" : "");
+      return;
+    }
     estadoCopia(`${cifrada ? "Copia cifrada lista" : "Copia lista"} y revisada: ${resumenCopia(r.resumen)}.`, "bien");
     if (cifrada) $("copiaClave1").value = $("copiaClave2").value = "";
   } catch (e) {
@@ -1393,6 +1394,7 @@ function conectar() {
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
     if (b.dataset.accion === "editar-materia") return abrirMateria(estado.materias.get(b.dataset.id));
     if (b.dataset.accion === "equipo-materia") return abrirEquipo(estado.materias.get(b.dataset.id));
+    if (b.dataset.accion === "exportar-materia") return abrirExportar(estado.materias.get(b.dataset.id));
     if (b.dataset.nuevo) return abrirEditor(crear(b.dataset.nuevo), true);
     if (b.dataset.entregar) return alternarEntregada(porId(b.dataset.entregar));
     if (b.dataset.vistaIr) { estado.vista = b.dataset.vistaIr; estado.materia = null; pintar(); $("lista").focus(); window.scrollTo(0, 0); return; }
@@ -1746,6 +1748,7 @@ async function iniciar() {
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
   iniciarResumen({ actualizar: () => actual, cambiar: cambio, avisar });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });
+  iniciarExportar({ notas: () => estado.notas, encabezado: m => [m.profesor, ...resumenClases(m)] });
   try { await cargar(); } catch (e) { console.error(e); avisar("No pude abrir tus apuntes guardados en este navegador."); }
   pintar();
   setTimeout(leerHojasPendientes, 5000);
