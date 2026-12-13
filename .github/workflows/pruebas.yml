@@ -63,6 +63,8 @@ jobs:
         run: node pruebas/widget.mjs
       - name: Materias en equipo (cuatro compañeros de mentira con el servidor de verdad y un KV en memoria)
         run: node pruebas/equipo.mjs
+      - name: Ucoral Plus (el enlace para apoyar, solo https y solo en la web)
+        run: node pruebas/apoyo.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

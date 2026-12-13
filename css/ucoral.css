@@ -81,6 +81,7 @@ mark { background: var(--marca); color: inherit; border-radius: 3px; padding: 0 
 .boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
   border: 0; border-radius: 999px; background: var(--primario); color: var(--sobre-primario); font-weight: 600;
+  text-decoration: none;   /* también un enlace con forma de botón (Ucoral Plus) */
 }
 .boton .ic { width: 20px; height: 20px; }
 .boton:disabled { opacity: .45; cursor: not-allowed; }
