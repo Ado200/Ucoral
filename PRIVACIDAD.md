@@ -1,6 +1,6 @@
 # Aviso de privacidad de Ucoral
 
-**Última actualización:** 8 de diciembre de 2026
+**Última actualización:** 12 de diciembre de 2026
 
 Ucoral es un proyecto independiente mantenido por Ado200. Para preguntas sobre tus datos, abre un aviso en https://github.com/Ado200/Ucoral/issues
 
@@ -29,11 +29,12 @@ Solo si tocas **«Compartir»** en una nota:
 - Lo que se guarda en el servidor de Cloudflare es el texto cifrado, sin llave. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace.
 - Quien tiene el enlace puede leer la nota, pero no cambiarla. Puedes **actualizar** la copia o **quitar el enlace**: al quitarlo, el texto cifrado se borra del servidor.
 
-## Dictado, fotos y notas de voz
+## Dictado, fotos, escaneos y notas de voz
 
 - El **dictado** usa el servicio de reconocimiento de voz de tu navegador o de tu teléfono. En Android, ese servicio lo procesa Google. El dictado no guarda audio.
 - Las **notas de voz** se graban y se guardan solo en tu aparato. El audio no sale de él: aunque tengas cuenta, a tu Drive solo viaja la lista de grabaciones (cuánto duran y qué renglones están enlazados), cifrada como el resto. El audio sí va dentro de «Descargar copia». Se borra al tocar «Quitar» o al borrar para siempre el apunte.
 - Las **fotos** se quedan dentro de la nota, comprimidas en tu aparato. Si tienes cuenta, viajan con ella, cifradas.
+- Al **escanear** o **leer tu horario desde una foto**, recortar, enderezar y leer el texto pasa en tu aparato: la foto no sale de él. La primera vez, Ucoral descarga el lector de texto (unos 6 MB) desde jsDelivr y lo guarda para usarlo sin internet. Esa descarga no lleva tu foto ni tu texto. El escaneo se guarda en la nota como cualquier otra foto.
 
 ## Lo que no hacemos
 
@@ -45,6 +46,7 @@ Solo si tocas **«Compartir»** en una nota:
 
 - **GitHub Pages:** desde ahí se descarga la app. Como en cualquier página web, GitHub puede registrar datos técnicos de la visita (por ejemplo, la dirección IP) según su política de privacidad.
 - **Google** (inicio de sesión y Drive), solo si entras con tu cuenta. Aplican las políticas de Google.
+- **jsDelivr**, solo la primera vez que sacas texto de una foto o lees tu horario desde una foto: de ahí se descarga el lector de texto. Como cualquier página, puede registrar datos técnicos de la descarga (por ejemplo, la dirección IP). No recibe tus fotos ni tus apuntes.
 - **Cloudflare**, solo si compartes una nota por enlace o activas «Avisarme aunque Ucoral esté cerrada» (ver «Recordatorios»).
 - **El servicio de push de tu navegador** (Google, Mozilla, Apple o Microsoft), solo si activas esos avisos: entrega el «despierta» a tu aparato. No lleva ningún texto.
 

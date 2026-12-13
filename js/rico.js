@@ -194,6 +194,18 @@
     html(v) {
       if (textoDe(rico) !== v) { ultimo = v; render(v); contar(v); }
       return rico.innerHTML;
+    },
+    // Agrega renglones al final sin tocar el formato de lo que ya hay (texto escaneado de una foto)
+    agregar(texto) {
+      const renglones = String(texto || "").replace(/\r/g, "").split("\n");
+      if (!renglones.join("").trim()) return;
+      if (!textoDe(rico).trim()) rico.innerHTML = "";   // nota vacía: sin el renglón vacío del principio
+      for (const l of renglones) {
+        const p = document.createElement("p");
+        if (l) p.textContent = l; else p.appendChild(document.createElement("br"));
+        rico.appendChild(p);
+      }
+      sincronizar();
     }
   };
 })();

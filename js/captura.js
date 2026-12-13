@@ -35,7 +35,7 @@ export function pintarFotos(n) {
   if (!caja) return;
   const fotos = (n && n.fotos) || [];
   caja.hidden = !fotos.length;
-  caja.innerHTML = fotos.map((src, i) => `<figure class="ed-foto"><img src="${src}" alt="Foto ${i + 1} de la nota"><button type="button" class="ed-foto-quitar" data-foto-quitar="${i}" aria-label="Quitar foto ${i + 1}">×</button></figure>`).join("");
+  caja.innerHTML = fotos.map((src, i) => `<figure class="ed-foto"><img src="${src}" alt="Foto ${i + 1} de la nota"><button type="button" class="ed-foto-quitar" data-foto-quitar="${i}" aria-label="Quitar foto ${i + 1}">×</button><button type="button" class="ed-foto-escanear" data-foto-escanear="${i}" aria-label="Escanear la foto ${i + 1} (recortarla o sacar su texto)" title="Escanear"><svg class="ic" aria-hidden="true"><use href="#i-escaner"/></svg></button></figure>`).join("");
 }
 
 // Dictado: el navegador escucha y el texto se agrega al final de la nota (Chrome, Edge y Safari)
@@ -84,7 +84,7 @@ function alternarDictado(n, deps) {
   r.start();
 }
 
-// deps: { actualizar (devuelve la nota abierta), cambiar (guarda), avisar (muestra un aviso) }
+// deps: { actualizar (devuelve la nota abierta), cambiar (guarda), avisar (muestra un aviso), escanear (nota, número de foto) }
 export function iniciarCaptura(deps) {
   const archivo = document.getElementById("edArchivoFoto");
   document.getElementById("edFoto").addEventListener("click", () => archivo.click());
@@ -100,7 +100,9 @@ export function iniciarCaptura(deps) {
     deps.cambiar();
   });
   document.getElementById("edFotos").addEventListener("click", e => {
-    const b = e.target.closest("[data-foto-quitar]"), n = deps.actualizar();
+    const esc = e.target.closest("[data-foto-escanear]"), n = deps.actualizar();
+    if (esc && n && deps.escanear) return deps.escanear(n, Number(esc.dataset.fotoEscanear));
+    const b = e.target.closest("[data-foto-quitar]");
     if (!b || !n) return;
     n.fotos.splice(Number(b.dataset.fotoQuitar), 1);
     pintarFotos(n);

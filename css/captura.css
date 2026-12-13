@@ -9,6 +9,9 @@
 .ed-foto { position: relative; margin: 0; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--superficie-2); }
 .ed-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ed-foto-quitar { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+/* Escanear una foto que ya está en la nota (recortarla o sacar su texto) */
+.ed-foto-escanear { position: absolute; left: 6px; bottom: 6px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; }
+.ed-foto-escanear .ic { width: 17px; height: 17px; }
 
 /* Notas de voz (js/grabadora.js) */
 /* Mientras grabas: una píldora que se queda abajo a la vista aunque escribas mucho */
@@ -83,3 +86,56 @@
 /* En la tarjeta del apunte: cuánto dura su audio */
 .audio-pie { display: inline-flex; align-items: center; gap: 4px; color: var(--texto-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .audio-pie .ic { width: 14px; height: 14px; }
+
+/* Escáner (js/escaner.js): recortar la hoja, elegir cómo se ve y revisar el texto */
+.caja.escaner { width: min(760px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 18px; }
+.escaner .caja-cabeza { margin: -4px -6px 4px 0; }
+.es-aviso { min-height: 1.4em; margin: 0 0 10px; }
+.es-progreso { display: block; width: 100%; height: 6px; margin: 0 0 12px; accent-color: var(--primario); }
+.es-progreso[hidden] { display: none; }
+/* La foto con el marco: las esquinas se arrastran con el dedo (sin mover la página) */
+.es-lienzo { position: relative; margin: 0 auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+.es-lienzo[hidden] { display: none; }
+#esFoto { display: block; border-radius: 12px; background: var(--superficie-2); box-shadow: 0 0 0 1px var(--borde); transition: opacity .2s; }
+.escaner[aria-busy] #esFoto { opacity: .6; }
+.es-marco, .es-esquina { display: none; }
+.es-lienzo.recortando .es-marco { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.es-sombra { fill: rgb(0 0 0 / .45); }
+.es-borde { fill: none; stroke: var(--primario); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.es-lienzo.recortando .es-esquina {
+  position: absolute; display: block; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; cursor: grab; touch-action: none;
+}
+.es-esquina::after {
+  content: ""; position: absolute; inset: 11px; border-radius: 999px; background: var(--superficie);
+  box-shadow: 0 0 0 3px var(--primario), 0 2px 8px rgb(0 0 0 / .35);
+}
+.es-esquina:active { cursor: grabbing; }
+.es-esquina:focus-visible { outline: none; }
+.es-esquina:focus-visible::after { box-shadow: 0 0 0 3px var(--primario), 0 0 0 8px color-mix(in srgb, var(--primario) 35%, transparent); }
+/* Lupa: lo que está bajo el dedo, en grande */
+.es-lupa { position: absolute; z-index: 2; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 999px; box-shadow: 0 0 0 3px var(--superficie), 0 6px 18px rgb(0 0 0 / .4); pointer-events: none; }
+.es-lupa[hidden] { display: none; }
+/* Filtros: Mejorada, Blanco y negro, Original */
+.es-filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 0; }
+.es-filtros[hidden] { display: none; }
+.es-filtros label { position: relative; }
+.es-filtros input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.es-filtros span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font-size: 14px; font-weight: 600; }
+.es-filtros input:checked + span { background: var(--primario); color: var(--sobre-primario); }
+.es-filtros input:focus-visible + span { outline: 2px solid var(--primario); outline-offset: 2px; }
+/* El texto leído, para revisarlo antes de agregarlo */
+.es-texto { display: grid; gap: 10px; }
+.es-texto[hidden] { display: none; }
+.es-texto textarea {
+  box-sizing: border-box; width: 100%; min-height: min(46vh, 380px); padding: 12px 14px; resize: vertical;
+  border: 1px solid var(--borde); border-radius: 14px; background: var(--fondo); color: var(--texto); font: inherit; font-size: 16px; line-height: 1.5;
+}
+.es-con-foto { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-2); }
+.es-botones { justify-content: flex-end; }
+.es-botones [hidden] { display: none; }
+/* En el celular: las dos acciones suaves lado a lado y la principal abajo, a todo lo ancho */
+@media (max-width: 560px) {
+  .es-botones { display: grid; grid-template-columns: 1fr 1fr; }
+  .es-botones .boton:not(.suave) { grid-column: 1 / -1; order: 1; }
+}
