@@ -63,6 +63,17 @@ async function abrir({ hora = null, conServidor = false } = {}) {
       PushManager.prototype.getSubscription = async function () { return localStorage.getItem("prueba.sub") ? sub() : null; };
     }, ENDPOINT);
   }
+  // Anota cuándo termina cada showNotification de la página, sin cambiar lo que hace (ver esperarAviso)
+  await ctx.addInitScript(() => {
+    if (!self.ServiceWorkerRegistration) return;
+    const mostrar = ServiceWorkerRegistration.prototype.showNotification;
+    window.__avisos = [];
+    ServiceWorkerRegistration.prototype.showNotification = function (titulo, op) {
+      return mostrar.call(this, titulo, op).then(
+        r => { window.__avisos.push({ titulo }); return r; },
+        e => { window.__avisos.push({ titulo, error: String(e && e.message || e) }); throw e; });
+    };
+  });
   const p = await ctx.newPage();
   const errores = [];
   p.on("pageerror", e => errores.push(e.message));
@@ -74,6 +85,14 @@ async function abrir({ hora = null, conServidor = false } = {}) {
 }
 const avisosDelSistema = p => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => ({ titulo: n.title, cuerpo: n.body, fijo: n.requireInteraction, tag: n.tag })));
 async function esperarAviso(p, titulo) {
+  // Si getNotifications() pregunta mientras el aviso apenas se está mostrando, Chromium lo da por cerrado y lo borra
+  // (platform_notification_context_impl.cc): primero se espera a que el showNotification de la app termine
+  let mostrado = null;
+  for (let i = 0; i < 50 && !mostrado; i++) {
+    mostrado = await p.evaluate(t => (window.__avisos || []).find(a => a.titulo === t) || null, titulo);
+    if (!mostrado) await new Promise(r => setTimeout(r, 100));
+  }
+  if (!mostrado || mostrado.error) return { error: mostrado ? mostrado.error : "la app no terminó de mostrarlo" };
   for (let i = 0; i < 40; i++) {
     const a = (await avisosDelSistema(p)).find(x => x.titulo === titulo);
     if (a) return a;
@@ -137,7 +156,11 @@ try {
   // ===== 2. Con Ucoral cerrada: avisos push =====
   {
     const { ctx, p, errores } = await abrir({ conServidor: true });
-    // Un recordatorio para el minuto que sigue (hora real: el service worker no usa el reloj de mentira)
+    // Un recordatorio para el minuto que sigue (hora real: el service worker no usa el reloj de mentira).
+    // Tiene que quedar entre 25 s y 1 min adelante: más cerca, suena dentro de la app antes de activar los avisos push;
+    // más lejos, sw.js todavía no lo muestra. Si falta poco para que cambie el minuto, se espera a que cambie.
+    const reloj = new Date(), seg = reloj.getSeconds() + reloj.getMilliseconds() / 1000;
+    if (seg > 35) await new Promise(r => setTimeout(r, (60 - seg) * 1000 + 300));
     const campo = await p.evaluate(() => { const d = new Date(Date.now() + 60000); d.setSeconds(0, 0); const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; });
     const cuando = await p.evaluate(c => new Date(c).getTime(), campo);
     await nuevaIdea(p, "Mandar la tarea de cálculo", campo);

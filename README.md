@@ -63,6 +63,8 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Escanear:** «Escanear» en el botón + o en el editor, o el botón de escáner sobre una foto que ya está en la nota. Ucoral encuentra sola la orilla de la hoja o del pizarrón (si no, mueves las esquinas; la lupa ayuda a atinarle), la endereza con su forma real y le quita las sombras. Eliges «Mejorada», «Blanco y negro» u «Original»; un pizarrón verde o negro sale en blanco con letra oscura. Con «Sacar texto» lee lo escrito, lo revisas y corriges, y lo agregas a la nota con o sin la foto; en una lista de pendientes, cada renglón se vuelve un pendiente. Todo pasa en tu aparato. La primera vez descarga el lector de texto (unos 6 MB) y después funciona sin internet.
 - **Escribir a mano:** «A mano» en el botón +, o «Escribir a mano» en el editor. Es una hoja con renglones, cuadrícula o lisa, y escribes con el lápiz, el mouse o el dedo. Con un lápiz que tenga presión (Apple Pencil, S Pen, el de Surface o el de una tableta) la raya sale más delgada o más gruesa según aprietes, en cualquier navegador y sin suscripción. Al usar el lápiz, el dedo deja de rayar: con un dedo te mueves por la hoja y con dos la acercas (así puedes apoyar la palma); se cambia en «Más». Hay pluma de 4 colores y 3 grosores, marcatextos, borrador (quita el trazo que tocas; también el botón de borrar del lápiz), deshacer y rehacer (Ctrl+Z), «Borrar todo» y «Descargar SVG». La hoja crece sola al llegar abajo.
 - **Buscar dentro de tu letra:** Ucoral lee lo que escribes en tu aparato (con el reconocedor de letra del navegador si lo trae, si no con el mismo lector del escáner) cuando haces una pausa y al cerrar la hoja. Buscar una palabra encuentra el apunte y la resalta en tu letra, en la lista, en el apunte y en la hoja, aunque el lector se haya equivocado en una letra. Lo leído sale debajo de la hoja y lo puedes corregir en «Texto de tu letra». La letra de molde se lee bien; la letra corrida, a medias.
+- **Progreso:** en las vistas (o con «Ver tu progreso» en Hoy) ves tu semana: cuánto estudiaste y cuánto más o menos que la semana pasada a la misma hora, tu racha, tus entregas de la semana, tus tarjetas por repasar, una gráfica de minutos por día (la semana pasada y esta), cuánto estudiaste cada materia en los últimos 30 días, el promedio de cada materia junto a lo mínimo para aprobar y lo que hiciste en la semana. El estudio sale del cronómetro de «Estudiar», que también está ahí. Cada gráfica se puede ver como tabla y se recorre con el teclado. Todo se calcula en tu aparato.
+- **Colores:** en Ajustes → Color eliges entre Arrecife (el de siempre), Océano, Bosque, Lavanda, Atardecer y Grafito. Cada uno trae su versión clara y oscura, y sigue el tema que elijas. Se guarda solo en ese aparato, como el tema. Los colores de tus materias no cambian.
 
 ## Bitácora y capturas
 
@@ -125,9 +127,12 @@ ver.html                 la página de solo lectura para las notas compartidas
 css/                     estilos (arena, turquesa y coral; claro y oscuro). Se cargan en el orden
                          de index.html y cada archivo corrige al anterior: no uses @import
 css/fuentes.css          la letra Bricolage Grotesque, incluida en fuentes/ (funciona sin internet)
+css/rediseno.css         los colores de la app: Arrecife (claro y oscuro) y los otros 5 colores de Ajustes
+css/progreso.css         la pantalla de Progreso y sus gráficas
 js/app.js                pantalla: lista, filtros, editor, materias, papelera, ajustes
 js/rico.js               el editor con formato (limpia el HTML antes de mostrarlo)
 js/diario.js             el diario
+js/progreso.js           Progreso: las cifras de tu semana y sus gráficas (se calculan en el aparato)
 js/captura.js            fotos, dictado y compartir desde otras apps
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
@@ -166,6 +171,9 @@ pruebas/escaner-calculos.mjs las cuentas del escáner: orillas, enderezar, filtr
 pruebas/escaner.mjs      escanear en un navegador: recortar, filtros, sacar texto y sin internet
 pruebas/trazos.mjs       las cuentas de las hojas a mano: guardar, simplificar, SVG, renglones y buscar
 pruebas/mano.mjs         escribir a mano en un navegador (lápiz con presión, mouse y dedo) y buscar en la letra
+pruebas/progreso-calculos.mjs las cuentas de Progreso: semana contra la pasada, racha, materias y calificaciones
+pruebas/progreso.mjs     Progreso en un navegador (gráficas, teclado, tabla, celular) y los colores de la app
+pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 
 **Agregar un tipo de apunte nuevo:** súmalo en `TIPOS` (`js/datos.js`) y la app lo toma en cuenta.

@@ -23,6 +23,8 @@
   .filtros [data-vista="entregas"],
   .filtros [data-vista="horario"],
   .filtros [data-vista="diario"] { display: none; }
+  /* Progreso va primero en la fila: así se ve sin desplazarla y no queda debajo de la Papelera fija */
+  .filtros [data-vista="progreso"] { order: -1; }
 
   /* Papelera fija: fondo sólido, para que lo que pasa por debajo no se transparente */
   .filtros [data-vista="papelera"] {

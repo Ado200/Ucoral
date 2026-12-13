@@ -158,7 +158,9 @@ if (process.env.VER_CONSOLA) p.on("console", m => console.log("  [consola]", m.t
 cdp = await ctx.newCDPSession(p);
 await p.goto(APP);
 await p.waitForFunction(() => document.querySelector("#version") && document.querySelector("#version").textContent);
-ok(/8\.6\.0/.test(await p.textContent("#version")), "Versión 8.6.0");
+// La versión que se ve es la de js/app.js (así se sabe que no quedó una copia vieja en la caché)
+const VERSION = readFileSync(join(RAIZ, "js/app.js"), "utf8").match(/VERSION = "([\d.]+)"/)[1];
+ok((await p.textContent("#version")).includes(VERSION), "Versión " + VERSION);
 
 await p.click("#fab");
 ok(await p.isVisible('#menuNuevo [data-nuevo="mano"]'), "El menú «+» ofrece «A mano»");
