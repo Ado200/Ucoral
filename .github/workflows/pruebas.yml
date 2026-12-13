@@ -37,6 +37,8 @@ jobs:
         run: node pruebas/trazos.mjs
       - name: Cuentas de «Progreso» (semana contra la pasada, racha, materias, calificaciones)
         run: node pruebas/progreso-calculos.mjs
+      - name: Calificaciones por categoría por dentro (promedio, lo que llevas y lo que necesitas)
+        run: node pruebas/calificaciones-calculos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -65,6 +67,8 @@ jobs:
         run: node pruebas/equipo.mjs
       - name: Ucoral Plus (el enlace para apoyar, solo https y solo en la web)
         run: node pruebas/apoyo.mjs
+      - name: Calificaciones por categoría en «Editar materia» (exámenes, tareas, proyectos con su %)
+        run: node pruebas/calificaciones.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

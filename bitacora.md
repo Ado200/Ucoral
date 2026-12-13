@@ -1,5 +1,14 @@
 # Bitácora de Ucoral
 
+## 2026-12-13 · Calificaciones por categoría (versión 8.14.0)
+- **Por categorías, como califica tu profe:** en «Editar materia», debajo de las calificaciones, «Por categorías (opcional)» trae botones para agregar Exámenes, Tareas, Proyectos, Participación u otra. Cada categoría dice cuánto vale (en %) y su promedio. Con categorías, cada calificación elige la suya en vez de poner cuánto vale; una nueva empieza en la categoría de la anterior.
+- **El promedio se calcula por categoría:** cada categoría pesa lo que vale y, dentro de ella, sus calificaciones cuentan igual. Una categoría que todavía no tiene calificaciones no cuenta en el promedio, pero sí en «lo que necesitas»: cuenta entera como lo que falta. Si alguna categoría no dice cuánto vale, el promedio es simple y te pide ponerlo.
+- **Te avisa:** si las categorías no suman 100 %, cuál no dice cuánto vale y qué calificaciones no tienen categoría (esas no cuentan).
+- **Sin categorías, todo queda como antes.** Si quitas las categorías, vuelve lo que valía cada calificación (se guarda aunque uses categorías). Las categorías son tuyas: no se comparten en una materia en equipo. «Progreso» también usa las categorías.
+- **Arreglo:** «llevas N% del curso» sumaba también lo que vale lo que todavía no tiene calificación (un final pendiente del 40 % hacía decir «llevas 100 %»). Ahora cuenta solo lo calificado.
+- **En el teléfono**, con categorías, cada calificación va en dos renglones para que el nombre de la categoría se lea completo.
+- Pruebas: `pruebas/calificaciones-calculos.mjs` (24 comprobaciones: limpiar categorías, promedio por categoría y simple, lo que llevas, lo que necesitas y que sin categorías nada cambie) y `pruebas/calificaciones.mjs` (28 en Chromium: los botones, los avisos, el promedio mientras escribes, guardar y recargar, quitar las categorías, Progreso y el teléfono en claro y oscuro).
+
 ## 2026-12-13 · Ucoral Plus: apoyo voluntario (versión 8.13.0)
 - **Todo sigue gratis:** Ucoral Plus no bloquea nada. Es una forma de apoyar a quien hace Ucoral: si pone su enlace (GitHub Sponsors, Ko-fi…) en `js/config.js` (`APOYO_URL`), Ajustes muestra «Ucoral Plus» con el botón «Apoyar a Ucoral». Mientras esté vacío, no aparece nada.
 - **Dice a dónde lleva:** debajo del botón dice qué página se abre («Se abre Ko-fi en tu navegador») y que Ucoral no sabe si apoyaste. Se abre en otra pestaña, sin decirle a esa página desde dónde vienes (`noopener` y `noreferrer`), y Ucoral se queda donde estaba.

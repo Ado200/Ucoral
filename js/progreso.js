@@ -1,7 +1,7 @@
 // Progreso: cuánto estudiaste, tu racha, tus entregas, tus tarjetas y tus calificaciones, con gráficas.
 // Todo se calcula aquí, en el aparato, con lo que Ucoral ya guarda (el cronómetro de «Estudiar», las entregas,
 // las tarjetas y las calificaciones de cada materia): no se guarda nada nuevo y nada sale de tu aparato.
-import { escapar, grupoEntrega, promedio, inicioDia } from "./datos.js";
+import { escapar, grupoEntrega, resumenCalificaciones, inicioDia } from "./datos.js";
 import { claveDia, inicioSemana, diasDeEstudio, racha, duracion } from "./calculos.js";
 
 const DIAS_MATERIA = 30;
@@ -53,10 +53,10 @@ export function estadisticas({ materias = [], notas = [], ahora = Date.now() } =
     .sort((a, b) => b.min - a.min || a.nombre.localeCompare(b.nombre, "es"));
 
   const calificaciones = activas.map(m => {
-    const prom = promedio(m.calificaciones);
+    const { promedio: prom, cuentan } = resumenCalificaciones(m.calificaciones, m.categorias);
     if (prom === null) return null;
     const esc = m.escala === 100 ? 100 : 10;
-    return { id: m.id, nombre: m.nombre, color: m.color, prom, escala: esc, aprobar: esc * 0.6, cuantas: (m.calificaciones || []).filter(c => c.valor !== null && c.valor !== undefined).length };
+    return { id: m.id, nombre: m.nombre, color: m.color, prom, escala: esc, aprobar: esc * 0.6, cuantas: cuentan };
   }).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
   const entregas = vivas.filter(n => n.tipo === "entrega");

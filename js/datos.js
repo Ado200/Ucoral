@@ -65,6 +65,8 @@ export function limpiarMateria(m, colores = COLORES) {
   const escala = Number(m.escala) === 100 ? 100 : 10;
   const meta = numero(m.meta);
   const metaLimpia = meta === null || meta < 0 ? null : Math.min(meta, escala);
+  const categorias = limpiarCategorias(m.categorias);
+  const deCategoria = new Set(categorias.map(k => k.id));
   return {
     id: m.id, nombre: String(m.nombre || "Materia").slice(0, 60),
     color: colores.some(c => c.id === m.color) ? m.color : "roca",
@@ -75,8 +77,10 @@ export function limpiarMateria(m, colores = COLORES) {
       semana: ["A", "B"].includes(c.semana) ? c.semana : ""
     })).filter(c => c.fin > c.inicio),
     calificaciones: (Array.isArray(m.calificaciones) ? m.calificaciones : []).map(c => ({
-      id: c.id || nuevoId(), nombre: String(c.nombre || "").slice(0, 60), valor: numero(c.valor), peso: numero(c.peso)
+      id: c.id || nuevoId(), nombre: String(c.nombre || "").slice(0, 60), valor: numero(c.valor), peso: numero(c.peso),
+      ...(deCategoria.has(c.categoria) ? { categoria: c.categoria } : {})
     })),
+    ...(categorias.length ? { categorias } : {}),
     escala, meta: metaLimpia,
     archivada: !!m.archivada,
     ...(Array.isArray(m.sesiones) && m.sesiones.length ? { sesiones: m.sesiones.slice(-400).map(s => ({ f: Number(s.f) || 0, min: Math.max(0, Math.round(Number(s.min) || 0)) })) } : {}),
@@ -95,16 +99,56 @@ export function limpiarEquipo(e) {
   };
 }
 
-// Promedio de una materia: ponderado si todas las calificaciones tienen peso, si no, simple
-export function promedio(califs) {
-  const con = (califs || []).filter(c => c.valor !== null && c.valor !== undefined);
-  if (!con.length) return null;
-  const pesadas = con.every(c => c.peso > 0);
-  if (pesadas) {
-    const suma = con.reduce((s, c) => s + c.peso, 0);
-    return con.reduce((s, c) => s + c.valor * c.peso, 0) / suma;
+// Categorías de las calificaciones de una materia (exámenes, tareas, proyectos…): hasta 12, sin repetir,
+// y cada una vale de 0 a 100 % o todavía nada (null). Son de cada quien: no se comparten en un equipo.
+export function limpiarCategorias(lista) {
+  const vistas = new Set();
+  return (Array.isArray(lista) ? lista : []).filter(k => k && typeof k === "object").map(k => {
+    const peso = numero(k.peso);
+    return {
+      id: typeof k.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(k.id) ? k.id : nuevoId(),
+      nombre: String(k.nombre || "").trim().slice(0, 40) || "Categoría",
+      peso: peso === null || peso < 0 ? null : Math.min(peso, 100)
+    };
+  }).filter(k => !vistas.has(k.id) && vistas.add(k.id)).slice(0, 12);
+}
+
+// Promedio de una materia. Con categorías, cada categoría pesa lo que vale y dentro de ella las calificaciones cuentan
+// igual (las que no tienen categoría no cuentan). Sin categorías: ponderado si todas tienen peso, si no, simple.
+export const promedio = (califs, categorias) => resumenCalificaciones(califs, categorias).promedio;
+
+// Lo que dice el editor de la materia: el promedio, si es ponderado, cuánto del curso llevas calificado (en %),
+// cuántas calificaciones cuentan, cuántas no tienen categoría, el promedio de cada categoría y cuánto suman.
+export function resumenCalificaciones(califs, categorias) {
+  const lista = califs || [], cats = categorias || [];
+  const tiene = c => c.valor !== null && c.valor !== undefined && c.valor !== "";
+  const media = xs => xs.reduce((s, c) => s + Number(c.valor), 0) / xs.length;
+  if (!cats.length) {
+    const con = lista.filter(tiene);
+    const ponderado = con.length > 0 && con.every(c => c.peso > 0);
+    const llevas = ponderado ? con.reduce((s, c) => s + c.peso, 0) : 0;
+    return {
+      promedio: !con.length ? null : ponderado ? con.reduce((s, c) => s + c.valor * c.peso, 0) / llevas : media(con),
+      ponderado, llevas, cuentan: con.length, sinCategoria: 0, porCategoria: [], suma: 0
+    };
   }
-  return con.reduce((s, c) => s + c.valor, 0) / con.length;
+  const porCategoria = cats.map(k => {
+    const filas = lista.filter(c => c.categoria === k.id), hechas = filas.filter(tiene);
+    return { id: k.id, nombre: k.nombre, peso: k.peso, filas: filas.length, hechas: hechas.length, promedio: hechas.length ? media(hechas) : null };
+  });
+  const con = porCategoria.filter(k => k.hechas);
+  const ponderado = con.length > 0 && con.every(k => k.peso > 0);
+  const cuentan = con.reduce((s, k) => s + k.hechas, 0);
+  const deCategoria = new Set(cats.map(k => k.id));
+  return {
+    promedio: !con.length ? null : ponderado
+      ? con.reduce((s, k) => s + k.peso * k.promedio, 0) / con.reduce((s, k) => s + k.peso, 0)
+      : con.reduce((s, k) => s + k.promedio * k.hechas, 0) / cuentan,
+    ponderado, cuentan,
+    llevas: ponderado ? con.reduce((s, k) => s + k.peso * k.hechas / k.filas, 0) : 0,
+    sinCategoria: lista.filter(c => !deCategoria.has(c.categoria) && (tiene(c) || String(c.nombre || "").trim())).length,
+    porCategoria, suma: cats.reduce((s, k) => s + (k.peso > 0 ? k.peso : 0), 0)
+  };
 }
 
 // ---------- Fechas de entregas y recordatorios ----------

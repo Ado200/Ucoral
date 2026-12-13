@@ -2,11 +2,19 @@
 // Es puro: no toca la página ni la base de datos, así que se puede probar en cualquier lugar.
 
 // ¿Qué necesitas en lo que falta? «escala» es 10 o 100; «peso» es lo que vale la calificación en por ciento.
-export function necesitas(califs, meta, escala = 10) {
-  const lista = califs || [];
+// Con categorías (exámenes, tareas…), cada calificación vale su parte de la categoría (lo que vale la categoría entre
+// cuántas tiene) y una categoría sin calificaciones todavía cuenta entera como lo que falta; las que no tienen categoría no cuentan.
+export function necesitas(califs, meta, escala = 10, categorias) {
+  const cats = categorias || [];
   const vacia = c => c.valor === null || c.valor === undefined || c.valor === "";
+  const lista = !cats.length ? califs || [] : cats.flatMap(k => {
+    const filas = (califs || []).filter(c => c.categoria === k.id);
+    const peso = k.peso > 0 ? k.peso : null;
+    return filas.length ? filas.map(c => ({ valor: c.valor, peso: peso && peso / filas.length })) : [{ valor: null, peso }];
+  });
   const pendientes = lista.filter(vacia);
   if (!pendientes.length) return { texto: null };
+  if (cats.some(k => !(k.peso > 0))) return { texto: "pon cuánto vale cada categoría para calcularlo" };
   if (pendientes.some(c => !(c.peso > 0))) return { texto: "pon cuánto vale cada calificación para calcularlo" };
   const hechas = lista.filter(c => !vacia(c) && c.peso > 0);
   const pesoHecho = hechas.reduce((s, c) => s + c.peso, 0);
