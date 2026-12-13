@@ -40,7 +40,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Recordatorios** en cualquier apunte: «1 día antes», «1 hora antes» y otras opciones para entregas, «Mañana a las 8:00» o la fecha y hora que elijas. Una entrega nueva trae «1 día antes». Suenan a la hora exacta: con Ucoral abierta (aunque sea en otra pestaña) siempre; con Ucoral cerrada, en la app de Android o, en la web, si activas «Avisarme aunque Ucoral esté cerrada» en Ajustes (necesita [tu servidor de Cloudflare](#tu-servidor-de-cloudflare-una-sola-vez), que solo recibe la hora de cada aviso, nunca el texto). Lo que sonó sin que te avisara se muestra al abrir Ucoral.
 - **Horario de clases:** en cada materia agregas sus clases (día, hora y salón) y al profesor o profesora. La vista «Horario» es una cuadrícula de la semana en computadora y una lista por día (empezando por hoy) en el celular, con la clase de ahora marcada.
 - **«Hoy»** arriba de tu lista: qué clase tienes ahora o cuál sigue, y cuántas entregas tienes vencidas, para hoy, para mañana y esta semana.
-- **Calificaciones por materia** con promedio ponderado (o simple, si no pones cuánto vale cada una).
+- **Calificaciones por materia** con promedio ponderado (o simple, si no pones cuánto vale cada una). Si tu profe califica **por categorías** (exámenes 50 %, tareas 30 %, proyectos 20 %…), agrégalas en «Editar» y elige la categoría de cada calificación: cada categoría pesa lo que vale y, dentro de ella, sus calificaciones cuentan igual. Ves el promedio de cada categoría, si suman 100 % y lo que necesitas en lo que falta (una categoría que aún no tiene calificaciones cuenta entera como lo que falta). Las categorías son tuyas: no se comparten en una materia en equipo.
 - **Archivar materias** de un semestre pasado: sus apuntes se guardan pero ya no salen en tu lista ni en tu horario. Las encuentras en «Archivadas».
 - Todo esto se sincroniza con tu cuenta, igual que tus apuntes.
 
@@ -201,6 +201,8 @@ pruebas/huella.mjs       abrir el Diario con la huella (lector de mentira en el 
 pruebas/dictado.mjs      dictar y pasar notas de voz a texto con un reconocedor de voz de mentira
 pruebas/equipo.mjs       materias en equipo con cuatro compañeros de mentira, el Worker de verdad y un KV en memoria
 pruebas/apoyo.mjs        Ucoral Plus: qué enlaces se aceptan, cuándo aparece y cómo se abre
+pruebas/calificaciones-calculos.mjs las cuentas de las calificaciones por categoría: limpiar, promedio, lo que llevas y lo que necesitas
+pruebas/calificaciones.mjs calificaciones por categoría en «Editar materia» (también en el teléfono) y en Progreso
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 

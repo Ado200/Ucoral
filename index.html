@@ -256,6 +256,14 @@
         <div id="dmCalifs" class="filas"></div>
         <button id="dmAgregarCalif" class="boton suave chico" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mas"/></svg>Agregar calificación</button>
         <p id="dmPromedio" class="dm-promedio"></p>
+        <!-- Categorías (js/app.js, pintarCategoriasDialogo): cada una vale un % y sus calificaciones cuentan igual dentro de ella -->
+        <div class="dm-cats">
+          <p class="dm-cats-titulo"><b>Por categorías</b> <span class="opcional">(opcional)</span></p>
+          <p id="dmCatsAyuda" class="dm-cats-ayuda">Si tu profe dice cuánto vale cada parte (por ejemplo, exámenes 50%, tareas 30% y proyectos 20%), agrégalas: tu promedio y lo que necesitas se calculan así.</p>
+          <div id="dmCategorias" class="filas"></div>
+          <p id="dmCatAviso" class="dm-cat-aviso" aria-live="polite"></p>
+          <div id="dmCatRapidas" class="dm-cat-rapidas" role="group" aria-label="Agregar una categoría"></div>
+        </div>
       </fieldset>
       <label class="casilla dm-separado"><input id="dmArchivada" type="checkbox"> <span><b>Archivar</b>: es de un semestre pasado. Sus apuntes se guardan, pero ya no salen en tu lista ni en tu horario.</span></label>
       <div class="caja-botones">

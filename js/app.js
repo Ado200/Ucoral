@@ -5,7 +5,7 @@ import { iniciarRecordatorios, revisar as revisarRecordatorios, reprogramar as r
 import { pushPosible, pushConfigurado, pushActivo, activarPush, desactivarPush, horasCambiaron } from "./push.js";
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
-  fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
+  fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio, resumenCalificaciones,
   cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos, PLANTILLAS, terminos
 } from "./datos.js";
 import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen, racha, minutosDesde, inicioSemana, diasDeEstudio, anotarSesion, enlacesDe, resolverEnlace, coincideTitulo, normTitulo } from "./calculos.js";
@@ -25,7 +25,7 @@ import { pintarAjusteApoyo } from "./apoyo.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.13.0";
+export const VERSION = "8.14.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -465,7 +465,7 @@ function resumenClases(m) {
 }
 
 function panelMateria(m) {
-  const prom = promedio(m.calificaciones);
+  const prom = promedio(m.calificaciones, m.categorias);
   const clases = resumenClases(m);
   const datos = [];
   if (m.profesor) datos.push(`<span>${escapar(m.profesor)}</span>`);
@@ -477,7 +477,7 @@ function panelMateria(m) {
   const tieneMeta = m.meta !== null && m.meta !== undefined;
   const metaFinal = tieneMeta ? m.meta : (e === 100 ? 80 : 8);
   const metas = [[aprobar, `Para aprobar (${fmtMeta(aprobar)})`], [metaFinal, tieneMeta ? `Tu meta (${fmtMeta(metaFinal)})` : `Para ${fmtMeta(metaFinal)}`]]
-    .map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta, e); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
+    .map(([meta, etiqueta]) => { const r = necesitas(m.calificaciones, meta, e, m.categorias); return r.texto ? `<span class="pm-meta">${etiqueta}: ${r.texto}</span>` : ""; }).join("");
   const subtareas = estado.notas.filter(n => n.materia === m.id && !n.borrada).flatMap(n => (n.items || []).filter(i => i.texto.trim()));
   if (subtareas.length) datos.push(`<span>Subtareas <b>${subtareas.filter(i => i.hecho).length} de ${subtareas.length}</b></span>`);
   if (metas) datos.push(metas);
@@ -1064,19 +1064,20 @@ async function vaciarPapelera() {
 
 // ---------- Materias ----------
 let materiaEditando = null, alGuardarMateria = null;
-const borrador = { clases: [], califs: [] };
+const borrador = { clases: [], califs: [], categorias: [] };
 
 function abrirMateria(m = null, alGuardar = null) {
   materiaEditando = m; alGuardarMateria = alGuardar;
   borrador.clases = m ? m.clases.map(c => ({ ...c })) : [];
   borrador.califs = m ? m.calificaciones.map(c => ({ ...c })) : [];
+  borrador.categorias = m && m.categorias ? m.categorias.map(k => ({ ...k })) : [];
   $("dmProfesor").value = m ? m.profesor : "";
   $("dmEscala").value = String(m && m.escala === 100 ? 100 : 10);
   $("dmMeta").value = m && m.meta !== null && m.meta !== undefined ? m.meta : "";
   $("dmArchivada").checked = !!(m && m.archivada);
   $("dmArchivada").closest("label").hidden = !m;
   pintarClasesDialogo();
-  pintarCalifsDialogo();
+  pintarCategoriasDialogo();
   $("dmTitulo").textContent = m ? "Editar materia" : "Nueva materia";
   $("dmNombre").value = m ? m.nombre : "";
   $("dmBorrar").hidden = !m;
@@ -1102,23 +1103,58 @@ function pintarClasesDialogo(enfocar) {
   if (enfocar) $("dmClases").querySelector(`[data-id="${enfocar}"] select`).focus();
 }
 
+// Categorías de calificaciones (exámenes, tareas…): nombre, cuánto vale y su promedio; abajo, botones para agregar las comunes
+const CATEGORIAS_COMUNES = ["Exámenes", "Tareas", "Proyectos", "Participación"];
+function pintarCategoriasDialogo(enfocar, campo = "peso") {
+  const cats = borrador.categorias;
+  $("dmCategorias").innerHTML = (cats.length ? `<div class="fila-cat cabeza" aria-hidden="true"><span>Categoría</span><span>Vale (%)</span><span>Promedio</span></div>` : "") + cats.map((k, i) => `<div class="fila-cat" data-id="${k.id}">
+      <input data-campo="nombre" value="${escapar(k.nombre)}" placeholder="Ej. Exámenes" aria-label="Nombre de la categoría ${i + 1}" maxlength="40">
+      <input type="number" inputmode="decimal" step="any" min="0" max="100" data-campo="peso" value="${k.peso ?? ""}" placeholder="Vale %" aria-label="Cuánto vale la categoría ${i + 1}, en por ciento">
+      <output class="dm-cat-prom" aria-label="Promedio de la categoría ${i + 1}">—</output>
+      <button type="button" class="icono" data-quitar-fila aria-label="Quitar categoría ${i + 1}">${icono("i-cerrar")}</button>
+    </div>`).join("");
+  pintarCategoriasRapidas();
+  $("dmCatsAyuda").hidden = cats.length > 0;
+  pintarCalifsDialogo();
+  if (enfocar) $("dmCategorias").querySelector(`[data-id="${enfocar}"] [data-campo="${campo}"]`).focus();
+}
+
+function pintarCategoriasRapidas() {
+  const usadas = new Set(borrador.categorias.map(k => String(k.nombre).trim().toLowerCase()));
+  $("dmCatRapidas").innerHTML = borrador.categorias.length >= 12 ? "" : CATEGORIAS_COMUNES.filter(n => !usadas.has(n.toLowerCase()))
+    .concat("").map(n => `<button type="button" class="boton suave chico" data-cat="${n}">${icono("i-mas")}${n || "Otra"}</button>`).join("");
+}
+
 function pintarCalifsDialogo(enfocar) {
-  $("dmCalifs").innerHTML = (borrador.califs.length ? `<div class="fila-calif cabeza" aria-hidden="true"><span>Qué</span><span>Calificación</span><span>Vale (%)</span></div>` : "") + borrador.califs.map((c, k) => `<div class="fila-calif" data-id="${c.id}">
+  const cats = borrador.categorias;
+  const opciones = cats.map(k => `<option value="${k.id}">${escapar(String(k.nombre).trim() || "Categoría")}</option>`).join("") + `<option value="">Sin categoría</option>`;
+  const con = cats.length ? " con-categoria" : "";
+  $("dmCalifs").innerHTML = (borrador.califs.length ? `<div class="fila-calif cabeza${con}" aria-hidden="true"><span>Qué</span><span>Calificación</span><span>${cats.length ? "Categoría" : "Vale (%)"}</span></div>` : "") + borrador.califs.map((c, k) => `<div class="fila-calif${con}" data-id="${c.id}">
       <input data-campo="nombre" value="${escapar(c.nombre)}" placeholder="Ej. Parcial ${k + 1}" aria-label="Qué se calificó" maxlength="60">
       <input type="number" inputmode="decimal" step="any" min="0" data-campo="valor" value="${c.valor ?? ""}" placeholder="Calif." aria-label="Calificación">
-      <input type="number" inputmode="decimal" step="any" min="0" max="100" data-campo="peso" value="${c.peso ?? ""}" placeholder="Vale %" aria-label="Cuánto vale, en por ciento">
+      ${cats.length ? `<select data-campo="categoria" aria-label="Categoría de la calificación ${k + 1}">${opciones}</select>`
+        : `<input type="number" inputmode="decimal" step="any" min="0" max="100" data-campo="peso" value="${c.peso ?? ""}" placeholder="Vale %" aria-label="Cuánto vale, en por ciento">`}
       <button type="button" class="icono" data-quitar-fila aria-label="Quitar calificación ${k + 1}">${icono("i-cerrar")}</button>
     </div>`).join("");
+  if (cats.length) borrador.califs.forEach(c => { $("dmCalifs").querySelector(`[data-id="${c.id}"] select`).value = cats.some(k => k.id === c.categoria) ? c.categoria : ""; });
   pintarPromedioDialogo();
   if (enfocar) $("dmCalifs").querySelector(`[data-id="${enfocar}"] input`).focus();
 }
 
+// Promedio mientras escribes; con categorías, también el de cada una, cuánto suman y las calificaciones sin categoría
 function pintarPromedioDialogo() {
-  const califs = borrador.califs.map(c => ({ ...c, valor: c.valor === "" || c.valor === null || !isFinite(c.valor) ? null : Number(c.valor), peso: c.peso === "" || c.peso === null || !isFinite(c.peso) ? null : Number(c.peso) }));
-  const p = promedio(califs);
-  const conPeso = califs.filter(c => c.valor !== null).every(c => c.peso > 0);
-  const suma = califs.reduce((s, c) => s + (c.peso > 0 ? c.peso : 0), 0);
-  $("dmPromedio").innerHTML = p === null ? "" : `Promedio: <b>${p.toFixed(1)}</b> <span>${conPeso ? `(ponderado; llevas ${Math.round(suma)}% del curso)` : "(simple; pon cuánto vale cada una para ponderarlo)"}</span>`;
+  const num = v => v === "" || v === null || v === undefined || !isFinite(v) ? null : Number(v);
+  const cats = borrador.categorias.map(k => ({ ...k, peso: num(k.peso) }));
+  const r = resumenCalificaciones(borrador.califs.map(c => ({ ...c, valor: num(c.valor), peso: num(c.peso) })), cats);
+  const lineas = r.promedio === null ? [] : [`Promedio: <b>${r.promedio.toFixed(1)}</b> <span>${r.ponderado ? `(${cats.length ? "por categorías" : "ponderado"}; llevas ${Math.round(r.llevas)}% del curso)` : `(simple; pon cuánto vale cada ${cats.length ? "categoría" : "una"} para ponderarlo)`}</span>`];
+  if (r.sinCategoria) lineas.push(`<span class="dm-aviso">${r.sinCategoria === 1 ? "1 calificación no tiene categoría y no cuenta" : `${r.sinCategoria} calificaciones no tienen categoría y no cuentan`}: elige la suya.</span>`);
+  $("dmPromedio").innerHTML = lineas.join("<br>");
+  r.porCategoria.forEach(k => { const o = $("dmCategorias").querySelector(`[data-id="${k.id}"] .dm-cat-prom`); if (o) o.textContent = k.promedio === null ? "—" : k.promedio.toFixed(1); });
+  const sinPeso = cats.filter(k => !(k.peso > 0)).map(k => String(k.nombre).trim() || "la que no tiene nombre");
+  const cien = Math.round(r.suma * 10) / 10 === 100;
+  $("dmCatAviso").textContent = !cats.length ? "" : sinPeso.length ? `Falta cuánto vale: ${sinPeso.join(", ")}.`
+    : cien ? "Suman 100%." : `Suman ${Math.round(r.suma * 10) / 10}%. Lo normal es que sumen 100%: revisa cuánto vale cada una.`;
+  $("dmCatAviso").classList.toggle("bien", cats.length > 0 && !sinPeso.length && cien);
 }
 
 function agregarClase() {
@@ -1129,7 +1165,9 @@ function agregarClase() {
 }
 
 function agregarCalif() {
-  const c = { id: nuevoId(), nombre: "", valor: null, peso: null };
+  const cats = borrador.categorias, anterior = borrador.califs.at(-1);
+  const categoria = !cats.length ? null : anterior && cats.some(k => k.id === anterior.categoria) ? anterior.categoria : cats[0].id;
+  const c = { id: nuevoId(), nombre: "", valor: null, peso: null, ...(categoria ? { categoria } : {}) };
   borrador.califs.push(c);
   pintarCalifsDialogo(c.id);
 }
@@ -1145,6 +1183,7 @@ async function guardarMateriaDesdeDialogo() {
     ...m, nombre, color, profesor: $("dmProfesor").value.trim(), escala: Number($("dmEscala").value) === 100 ? 100 : 10, meta: $("dmMeta").value === "" ? null : Number($("dmMeta").value), archivada: m === materiaEditando && $("dmArchivada").checked,
     clases: borrador.clases,
     calificaciones: borrador.califs.filter(c => String(c.nombre).trim() || (c.valor !== null && c.valor !== "")),
+    categorias: borrador.categorias.filter(k => String(k.nombre).trim() || (k.peso !== null && k.peso !== "")),
     editada: Date.now()
   });
   Object.assign(m, limpia);
@@ -1476,7 +1515,14 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
   // Filas de clases y calificaciones
   $("dmAgregarClase").addEventListener("click", agregarClase);
   $("dmAgregarCalif").addEventListener("click", agregarCalif);
-  for (const [caja, lista, pintarlo] of [["dmClases", "clases", pintarClasesDialogo], ["dmCalifs", "califs", pintarCalifsDialogo]]) {
+  $("dmCatRapidas").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]");
+    if (!b || borrador.categorias.length >= 12) return;
+    const k = { id: nuevoId(), nombre: b.dataset.cat, peso: null };
+    borrador.categorias.push(k);
+    pintarCategoriasDialogo(k.id, k.nombre ? "peso" : "nombre");
+  });
+  for (const [caja, lista, pintarlo] of [["dmClases", "clases", pintarClasesDialogo], ["dmCalifs", "califs", pintarCalifsDialogo], ["dmCategorias", "categorias", pintarCategoriasDialogo]]) {
     $(caja).addEventListener("input", e => {
       const fila = e.target.closest("[data-id]");
       const it = fila && borrador[lista].find(x => x.id === fila.dataset.id);
@@ -1484,6 +1530,8 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
       it[e.target.dataset.campo] = e.target.dataset.campo === "dia" ? Number(e.target.value) : e.target.value;
       if (lista === "clases") e.target.closest(".fila-clase").querySelector('[data-campo="fin"]').setCustomValidity("");
       if (lista === "califs") pintarPromedioDialogo();
+      if (lista === "categorias" && e.target.dataset.campo === "nombre") { pintarCategoriasRapidas(); pintarCalifsDialogo(); }
+      else if (lista === "categorias") pintarPromedioDialogo();
     });
     $(caja).addEventListener("change", e => { if (e.target.tagName === "SELECT") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
     $(caja).addEventListener("click", e => {

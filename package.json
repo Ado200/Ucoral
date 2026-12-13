@@ -4,8 +4,8 @@
   "description": "Ucoral: apuntes de la uni (app Android con Capacitor)",
   "type": "module",
   "scripts": {
-    "test": "npm run test:rapidas && node pruebas/humo.mjs && node pruebas/avisos.mjs && node pruebas/grabadora.mjs && node pruebas/escaner.mjs && node pruebas/mano.mjs && node pruebas/progreso.mjs && node pruebas/huella.mjs && node pruebas/dictado.mjs && node pruebas/resumen.mjs && node pruebas/widget.mjs && node pruebas/equipo.mjs && node pruebas/apoyo.mjs",
-    "test:rapidas": "node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs && node pruebas/escaner-calculos.mjs && node pruebas/trazos.mjs && node pruebas/progreso-calculos.mjs && node pruebas/archivos.mjs && node pruebas/servidor.mjs",
+    "test": "npm run test:rapidas && node pruebas/humo.mjs && node pruebas/avisos.mjs && node pruebas/grabadora.mjs && node pruebas/escaner.mjs && node pruebas/mano.mjs && node pruebas/progreso.mjs && node pruebas/huella.mjs && node pruebas/dictado.mjs && node pruebas/resumen.mjs && node pruebas/widget.mjs && node pruebas/equipo.mjs && node pruebas/apoyo.mjs && node pruebas/calificaciones.mjs",
+    "test:rapidas": "node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs && node pruebas/escaner-calculos.mjs && node pruebas/trazos.mjs && node pruebas/progreso-calculos.mjs && node pruebas/calificaciones-calculos.mjs && node pruebas/archivos.mjs && node pruebas/servidor.mjs",
     "preparar": "node scripts/preparar-www.mjs",
     "sincronizar": "npm run preparar && npx cap sync android",
     "abrir": "npx cap open android"

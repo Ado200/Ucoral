@@ -527,11 +527,31 @@ input.ed-pastilla { color: var(--texto); font-weight: 600; }
 .fila-clase [data-campo="dia"] { grid-area: dia; } .fila-clase [data-campo="inicio"] { grid-area: ini; }
 .fila-clase [data-campo="fin"] { grid-area: fin; } .fila-clase [data-campo="salon"] { grid-area: salon; }
 .fila-clase .icono { grid-area: x; }
-.fila-clase .icono, .fila-calif .icono { width: 40px; height: 40px; align-self: center; }
-.fila-calif { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: center; }
-.fila-clase input, .fila-clase select, .fila-calif input { min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 15px; }
-.fila-clase :focus, .fila-calif input:focus { outline: none; border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-suave); }
-.fila-clase .icono .ic, .fila-calif .icono .ic { width: 18px; height: 18px; }
+.fila-clase .icono, .fila-calif .icono, .fila-cat .icono { width: 40px; height: 40px; align-self: center; }
+.fila-calif, .fila-cat { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: center; }
+.fila-clase input, .fila-clase select, .fila-calif input, .fila-calif select, .fila-cat input { min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font-size: 15px; }
+.fila-clase :focus, .fila-calif input:focus, .fila-calif select:focus, .fila-cat input:focus { outline: none; border-color: var(--primario); box-shadow: 0 0 0 3px var(--primario-suave); }
+.fila-clase .icono .ic, .fila-calif .icono .ic, .fila-cat .icono .ic { width: 18px; height: 18px; }
+/* Categorías de calificaciones (exámenes 50 %, tareas 30 %…): mismas columnas que las calificaciones */
+.dm-cats { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--borde); }
+.dm-cats .dm-cats-titulo { margin: 0 0 4px; color: var(--texto); }
+.dm-cats .dm-cats-ayuda { margin: 0 0 10px; font-size: 14px; }
+.dm-cat-prom { text-align: center; font-weight: 700; color: var(--texto); }
+.dm-cats .dm-cat-aviso { margin: 0 0 10px; font-size: 14px; color: var(--medio-texto); }
+.dm-cats .dm-cat-aviso.bien { color: var(--ok-texto); }
+.dm-cat-aviso:empty { display: none; }
+/* Con categorías, la categoría necesita más lugar que la calificación; en el teléfono, cada calificación va en dos renglones */
+.fila-calif.con-categoria { grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 1.6fr) 40px; }
+@media (max-width: 559px) {
+  .fila-calif.con-categoria { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) 40px; grid-template-areas: "nombre nombre x" "valor cat x"; }
+  .fila-calif.con-categoria [data-campo="nombre"] { grid-area: nombre; }
+  .fila-calif.con-categoria [data-campo="valor"] { grid-area: valor; }
+  .fila-calif.con-categoria [data-campo="categoria"] { grid-area: cat; }
+  .fila-calif.con-categoria .icono { grid-area: x; }
+  .fila-calif.cabeza.con-categoria { display: none; }
+}
+.dm-cat-rapidas { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-promedio .dm-aviso { color: var(--medio-texto); }
 .dm-promedio { margin: 10px 0 0 !important; color: var(--texto) !important; }
 .dm-promedio:empty { display: none; }
 .dm-promedio span { color: var(--texto-2); font-size: 14px; }
@@ -539,4 +559,4 @@ input.ed-pastilla { color: var(--texto); font-weight: 600; }
 .rejilla.entregas-rejilla { columns: 1; }
 @media (min-width: 640px) { .rejilla.entregas-rejilla { columns: 2 280px; } }
 @media (min-width: 1100px) { .rejilla.entregas-rejilla { columns: 3 280px; } }
-.fila-calif.cabeza { font-size: 12px; font-weight: 700; color: var(--texto-2); margin-bottom: -4px; }
+.fila-calif.cabeza, .fila-cat.cabeza { font-size: 12px; font-weight: 700; color: var(--texto-2); margin-bottom: -4px; }

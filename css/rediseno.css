@@ -530,9 +530,9 @@ dialog::backdrop {
 }
 
 /* Filas, columnas y cifras */
-.fila-clase, .fila-calif { border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent); }
-.fila-clase:last-child, .fila-calif:last-child { border-bottom: 0; }
-.fila-clase, .fila-calif, .hoy-texto, .dm-promedio, [class*="hora"] { font-variant-numeric: tabular-nums; }
+.fila-clase, .fila-calif, .fila-cat { border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent); }
+.fila-clase:last-child, .fila-calif:last-child, .fila-cat:last-child { border-bottom: 0; }
+.fila-clase, .fila-calif, .fila-cat, .hoy-texto, .dm-promedio, [class*="hora"] { font-variant-numeric: tabular-nums; }
 .col-dia {
   border-radius: var(--radio);
   background: var(--superficie);
