@@ -50,7 +50,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN.
-5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio, leer el horario desde una foto y escanear hojas y pizarrones (recorte automático y su texto).
+5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Faltan la huella o Face ID, el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
@@ -61,6 +61,8 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Leer en voz alta** con una voz que corre en tu aparato.
 - **Notas de voz:** «Grabar voz» en el editor, o «Nota de voz» en el botón +. Mientras grabas la clase, cada renglón que escribes queda enlazado a ese momento del audio (sale un punto rojo a su lado). Después tocas el ▶ junto a un renglón y escuchas lo que se decía cuando lo escribiste, desde 2 segundos antes; mientras suena, se ilumina el renglón de ese momento. Velocidad de 0,75× a 2×, «Descargar» el audio (WebM u M4A) y «Quitar». El audio se queda en tu aparato: no sube a la nube (solo la lista y los renglones enlazados), pero sí va dentro de «Descargar copia».
 - **Escanear:** «Escanear» en el botón + o en el editor, o el botón de escáner sobre una foto que ya está en la nota. Ucoral encuentra sola la orilla de la hoja o del pizarrón (si no, mueves las esquinas; la lupa ayuda a atinarle), la endereza con su forma real y le quita las sombras. Eliges «Mejorada», «Blanco y negro» u «Original»; un pizarrón verde o negro sale en blanco con letra oscura. Con «Sacar texto» lee lo escrito, lo revisas y corriges, y lo agregas a la nota con o sin la foto; en una lista de pendientes, cada renglón se vuelve un pendiente. Todo pasa en tu aparato. La primera vez descarga el lector de texto (unos 6 MB) y después funciona sin internet.
+- **Escribir a mano:** «A mano» en el botón +, o «Escribir a mano» en el editor. Es una hoja con renglones, cuadrícula o lisa, y escribes con el lápiz, el mouse o el dedo. Con un lápiz que tenga presión (Apple Pencil, S Pen, el de Surface o el de una tableta) la raya sale más delgada o más gruesa según aprietes, en cualquier navegador y sin suscripción. Al usar el lápiz, el dedo deja de rayar: con un dedo te mueves por la hoja y con dos la acercas (así puedes apoyar la palma); se cambia en «Más». Hay pluma de 4 colores y 3 grosores, marcatextos, borrador (quita el trazo que tocas; también el botón de borrar del lápiz), deshacer y rehacer (Ctrl+Z), «Borrar todo» y «Descargar SVG». La hoja crece sola al llegar abajo.
+- **Buscar dentro de tu letra:** Ucoral lee lo que escribes en tu aparato (con el reconocedor de letra del navegador si lo trae, si no con el mismo lector del escáner) cuando haces una pausa y al cerrar la hoja. Buscar una palabra encuentra el apunte y la resalta en tu letra, en la lista, en el apunte y en la hoja, aunque el lector se haya equivocado en una letra. Lo leído sale debajo de la hoja y lo puedes corregir en «Texto de tu letra». La letra de molde se lee bien; la letra corrida, a medias.
 
 ## Bitácora y capturas
 
@@ -132,7 +134,9 @@ js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, so
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
 js/horario-foto.js       leer el horario desde una foto
 js/escaner.js            escanear: encontrar la orilla, enderezar, limpiar la foto y sacar el texto
-js/ocr.js                el lector de texto (Tesseract), compartido por el escáner y el horario
+js/ocr.js                el lector de texto (Tesseract), compartido por el escáner, el horario y la letra a mano
+js/mano.js               la hoja para escribir a mano: lápiz, borrador, gestos y leer tu letra
+js/trazos.js             las hojas a mano sin pantalla: guardar trazos, dibujarlos en SVG y buscar en tu letra
 js/lector-worker.js      arranca el lector desde la app, para que sw.js lo guarde y sirva sin internet
 js/recordatorios.js      recordatorios: suenan a su hora con la app abierta
 js/push.js               avisos con la app cerrada (solo manda horas a tu servidor)
@@ -144,7 +148,7 @@ js/nube.js               Google: permiso y Drive (carpeta oculta de la app)
 js/cifrado.js            cifrar y descifrar con tu frase (AES-GCM)
 js/fusion.js             juntar lo de este aparato con lo de la nube
 js/config.js             el Client ID de Google (público) y la dirección del servidor de enlaces
-js/vendor/               código de otros incluido tal cual (lector de PDF y voz)
+js/vendor/               código de otros incluido tal cual (lector de PDF, voz y perfect-freehand para el grosor del lápiz)
 servidor/                el Worker de Cloudflare: compartir por enlace y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
 scripts/ajustar-android.mjs permisos, versión y firma del proyecto de Android
@@ -160,6 +164,8 @@ pruebas/avisos.mjs       recordatorios en el navegador: a su hora y con la app c
 pruebas/grabadora.mjs    notas de voz con un micrófono de mentira: grabar, enlazar, escuchar, copia y borrar
 pruebas/escaner-calculos.mjs las cuentas del escáner: orillas, enderezar, filtros y limpiar el texto
 pruebas/escaner.mjs      escanear en un navegador: recortar, filtros, sacar texto y sin internet
+pruebas/trazos.mjs       las cuentas de las hojas a mano: guardar, simplificar, SVG, renglones y buscar
+pruebas/mano.mjs         escribir a mano en un navegador (lápiz con presión, mouse y dedo) y buscar en la letra
 ```
 
 **Agregar un tipo de apunte nuevo:** súmalo en `TIPOS` (`js/datos.js`) y la app lo toma en cuenta.
@@ -167,13 +173,13 @@ pruebas/escaner.mjs      escanear en un navegador: recortar, filtros, sacar text
 **Pruebas:**
 
 ```
-npm install --no-save --no-package-lock playwright tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0
+npm install --no-save --no-package-lock playwright tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0
 npx playwright install chromium
 npm run test:rapidas     # las que no necesitan navegador (segundos)
 npm test                 # todas, con la del navegador
 ```
 
-Los tres paquetes de tesseract son para `pruebas/escaner.mjs`, que hace de jsDelivr en tu compu para probar el lector sin internet (necesita `openssl`).
+Los tres paquetes de tesseract son para `pruebas/escaner.mjs` y `pruebas/mano.mjs`, que hacen de jsDelivr en tu compu para probar el lector sin internet (necesitan `openssl`). `hersheytext` trae letras de un solo trazo (de molde y corrida) con las que `pruebas/mano.mjs` «escribe a mano».
 Con `CAPTURAS=carpeta node pruebas/humo.mjs` además guarda capturas en celular y computadora, en claro y oscuro.
 GitHub las corre solas en cada PR.
 **Al publicar una versión con cambios en los archivos de la app,** sube el número de `CACHE` en `sw.js` (`ucoral-v34` → `ucoral-v35`) para que los teléfonos borren la copia vieja. Si agregas un archivo nuevo, súmalo a la lista `ARCHIVOS` de `sw.js`: `pruebas/archivos.mjs` avisa si se te olvida.

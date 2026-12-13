@@ -23,9 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Instalar Playwright y el lector de texto (para servirlo en la prueba del escáner)
+      - name: Instalar Playwright, el lector de texto (para servirlo en las pruebas) y letras Hershey (para «escribir a mano»)
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0 tesseract.js@5.1.1 tesseract.js-core@5.1.1 @tesseract.js-data/spa@1.0.0 hersheytext@2.0.0
           npx playwright install --with-deps chromium
       - name: Revisar que el código no tenga errores de escritura
         run: for f in js/*.js sw.js servidor/*.js scripts/*.mjs pruebas/*.mjs; do node --check "$f"; done
@@ -33,6 +33,8 @@ jobs:
         run: node pruebas/fusion.mjs && TZ=America/Cancun node pruebas/datos.mjs
       - name: Escáner por dentro (encontrar la hoja, enderezarla, fondo blanco, limpiar el texto)
         run: node pruebas/escaner-calculos.mjs
+      - name: Hojas a mano por dentro (guardar trazos, dibujarlos, renglones y buscar en tu letra)
+        run: node pruebas/trazos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -45,6 +47,8 @@ jobs:
         run: node pruebas/grabadora.mjs
       - name: Escanear una hoja y sacar su texto (también sin internet)
         run: node pruebas/escaner.mjs
+      - name: Escribir a mano con lápiz, mouse y dedo, y buscar dentro de tu letra
+        run: node pruebas/mano.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

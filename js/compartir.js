@@ -2,6 +2,7 @@
 // El servidor solo guarda texto cifrado: la llave va después del # del enlace, y el navegador no la manda a nadie.
 import { SERVIDOR_COMPARTIR } from "./config.js";
 import { escapar } from "./datos.js";
+import { imagenCompleta, esImagenSegura } from "./trazos.js";
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const aTexto = bytes => { const u = new Uint8Array(bytes); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -9,7 +10,9 @@ const deTexto = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const servidor = () => SERVIDOR_COMPARTIR.replace(/\/$/, "");
 const llaveDe = (b64, usos) => crypto.subtle.importKey("raw", deTexto(b64), { name: "AES-GCM" }, false, usos);
 const enlaceDe = c => `${new URL("ver.html", window.Capacitor?.isNativePlatform?.() ? "https://ado200.github.io/Ucoral/" : location.href).href}#${c.id}.${encodeURIComponent(c.llave)}`;
-const contenidoDe = (n, materia) => ({ titulo: n.titulo, cuerpo: n.cuerpo, items: n.items.map(i => ({ texto: i.texto, hecho: i.hecho })), fotos: n.fotos || [], fecha: n.fecha, materia });
+// Las fotos y las hojas a mano (como SVG) van como imágenes
+export const imagenesDe = n => [...(n.fotos || []), ...(n.hojas || []).map(imagenCompleta)].filter(esImagenSegura);
+const contenidoDe = (n, materia) => ({ titulo: n.titulo, cuerpo: n.cuerpo, items: n.items.map(i => ({ texto: i.texto, hecho: i.hecho })), fotos: imagenesDe(n), fecha: n.fecha, materia });
 
 async function cifrar(clave, objeto) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -58,7 +61,7 @@ export function imprimirNota(n, materia) {
     ${pie ? `<p class="pie">${escapar(pie)}</p>` : ""}
     ${n.cuerpo.trim() ? `<p class="texto">${escapar(n.cuerpo)}</p>` : ""}
     ${items.length ? `<ul>${items.map(i => `<li>${i.hecho ? "☑" : "☐"} ${escapar(i.texto)}</li>`).join("")}</ul>` : ""}
-    ${(n.fotos || []).map(f => `<img src="${f}" alt="">`).join("")}
+    ${imagenesDe(n).map(f => `<img src="${escapar(f)}" alt="">`).join("")}
     <p class="pie">Ucoral · ${new Date().toLocaleDateString("es-MX")}</p>`;
   window.print();
 }

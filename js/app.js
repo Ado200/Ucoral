@@ -6,7 +6,7 @@ import { pushPosible, pushConfigurado, pushActivo, activarPush, desactivarPush, 
 import {
   TIPOS, COLORES, nuevaNota, nuevaMateria, normalizar, limpiarEtiqueta, estaVacia, coincide, resaltar, escapar,
   fechaCorta, ordenar, nuevoId, DIAS_PAPELERA, CLASES_ENTREGA, AVANCES, DIAS, DIAS_CORTOS, limpiarMateria, promedio,
-  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos, PLANTILLAS
+  cuandoRecordar, grupoEntrega, GRUPOS, fechaLimite, faltan, minutos, textoHora, clasesDeLaSemana, claseAhora, letraSemana, inicioDia, sinAcentos, PLANTILLAS, terminos
 } from "./datos.js";
 import { necesitas, parsearIcs, duracion, siguienteFecha, repasar, oracionAlrededor, planearExamen, racha, minutosDesde, inicioSemana, diasDeEstudio, anotarSesion, enlacesDe, resolverEnlace, coincideTitulo, normTitulo } from "./calculos.js";
 import { leerPalabras, parsearHorario, reducirFoto } from "./horario-foto.js";
@@ -15,10 +15,12 @@ import { vistaDiario, enlazarDiario } from "./diario.js";
 import { iniciarCaptura, leerCompartido, pintarFotos } from "./captura.js";
 import { iniciarGrabadora, pintarAudios, grabarEn, formatoTiempo, grabacionesParaCopia, restaurarGrabaciones, limpiarGrabacionesSueltas } from "./grabadora.js";
 import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendientes } from "./escaner.js";
+import { iniciarMano, abrirMano, guardarMano, leerEnFondo, puedeLeerseYa, seEstaLeyendo } from "./mano.js";
+import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.5.0";
+export const VERSION = "8.6.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -161,6 +163,7 @@ function tarjeta(n) {
     cuerpo = `<p class="extracto">${resaltar(n.cuerpo.trim().slice(0, n.tipo === "entrega" ? 200 : 600), q)}</p>` + cuerpo;
   }
   if (n.tipo === "entrega") cuerpo = lineaEntrega(n, papelera) + cuerpo;
+  cuerpo += vistaHojas(n, q);
   const nombreTipo = n.tipo === "entrega" ? CLASES_ENTREGA[n.clase] : t.nombre;
   const cabeza = `<div class="tarjeta-cabeza">${icono(t.icono)}${m ? `<span class="materia"><span class="punto" style="--c:var(--m-${m.color})"></span>${resaltar(m.nombre, q)}</span>` : `<span>${nombreTipo}</span>`}${n.fijada && !papelera ? `<span class="fijada" title="Fijada">${icono("i-fijar")}<span class="sr">Fijada</span></span>` : ""}</div>`;
   const etiquetas = n.etiquetas.length ? `<div class="etiquetas">${n.etiquetas.map(e => `<button type="button" class="etiqueta" data-etiqueta="${escapar(e)}">#${resaltar(e, q)}</button>`).join("")}</div>` : "";
@@ -171,6 +174,17 @@ function tarjeta(n) {
     ? `<div class="tarjeta-pie">En la papelera desde ${fechaCorta(n.borrada)}</div><div class="tarjeta-acciones"><button type="button" class="boton suave" data-restaurar="${n.id}">${icono("i-restaurar")}Restaurar</button><button type="button" class="boton peligro-suave" data-eliminar="${n.id}">Borrar para siempre</button></div>`
     : `<div class="tarjeta-pie">${pieRecordar(n)}${pieAudio(n)}<span>${fechaCorta(n.editada)}</span></div>`;
   return `<article class="tarjeta ${n.tipo}${n.tipo === "entrega" ? " " + grupoEntrega(n) : ""}" data-id="${n.id}" style="${m ? `--c:var(--m-${m.color})` : ""}">${cabeza}${abrir}${cuerpo}${etiquetas}${pie}</article>`;
+}
+
+// La primera hoja a mano del apunte (o la que tiene lo que buscaste, con eso resaltado en tu letra)
+function vistaHojas(n, q) {
+  const hojas = (n.hojas || []).filter(h => h.trazos.length);
+  if (!hojas.length) return "";
+  const ts = terminos(q);
+  let h = hojas[0], res = [];
+  if (ts.length) for (const x of hojas) { const c = cajasQueCoinciden(x, ts); if (c.length) { h = x; res = c; break; } }
+  const src = imagenDeHoja(h, { maxAlto: 360, resaltes: res });
+  return src ? `<img class="tarjeta-hoja" src="${src}" alt="${escapar(descripcionDeHoja(h, hojas.indexOf(h)))}" loading="lazy" decoding="async">` : "";
 }
 
 // Fecha límite, cuánto falta y en qué va (con texto, no solo color)
@@ -551,6 +565,57 @@ function agregarTextoEscaneado(n, texto) {
   guardarEscaneo(n);
 }
 
+// «A mano» desde el menú: un apunte nuevo que abre directo la hoja para escribir
+let manoNueva = null;
+function nuevaNotaAMano() {
+  const n = crear("apunte");
+  manoNueva = n;
+  abrirEditor(n, true);
+  abrirMano(n);
+}
+// Lo que escribes en la hoja se guarda en su apunte (el que está abierto debajo, o ya cerrado si terminó de leerse después)
+function guardarHojas(n) {
+  if (!estado.notas.includes(n)) return;   // se borró mientras tanto
+  if (manoNueva === n && !n.titulo.trim() && (n.hojas || []).length) {
+    n.titulo = "A mano · " + new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    if (actual === n) $("edTitulo").value = n.titulo;
+  }
+  if (actual === n) { if (!$("dlgMano").open) pintarHojas(n); cambio(); }
+  else { n.editada = Date.now(); guardarNota(n); pintarLista(); }
+}
+function quitarHoja(n, i) {
+  const h = (n.hojas || [])[i];
+  if (!h) return;
+  n.hojas = n.hojas.filter((_, k) => k !== i);
+  guardarHojas(n);
+  avisar("Quité la hoja.", "Deshacer", () => {
+    n.hojas = [...(n.hojas || [])];
+    n.hojas.splice(Math.min(i, n.hojas.length), 0, h);
+    guardarHojas(n);
+  });
+}
+// Las hojas a mano del apunte, debajo de las fotos
+function pintarHojas(n) {
+  const caja = $("edHojas");
+  const hojas = (n && n.hojas) || [];
+  caja.hidden = !hojas.length;
+  const ts = terminos(estado.consulta);
+  caja.innerHTML = hojas.map((h, i) => {
+    const res = ts.length ? cajasQueCoinciden(h, ts) : [];
+    const src = imagenDeHoja(h, { maxAlto: 520, resaltes: res });
+    const texto = h.texto.replace(/\s+/g, " ").trim();
+    const pie = seEstaLeyendo(h.id) ? "Leyendo tu letra…" : texto ? `«${escapar(texto.length > 90 ? texto.slice(0, 89) + "…" : texto)}»` : "";
+    return `<figure class="ed-hoja"><button type="button" class="ed-hoja-abrir" data-hoja-abrir="${i}" aria-label="Seguir escribiendo en la hoja ${i + 1}"><img src="${src}" alt="${escapar(descripcionDeHoja(h, i))}"></button>${pie ? `<figcaption>${pie}</figcaption>` : ""}<button type="button" class="ed-foto-quitar" data-hoja-quitar="${i}" aria-label="Quitar la hoja ${i + 1}">×</button></figure>`;
+  }).join("");
+}
+// Las hojas que quedaron sin leer (por ejemplo, si cerraste Ucoral mientras se leían): se leen sin prisa
+async function leerHojasPendientes() {
+  const pendientes = estado.notas.filter(n => !n.borrada).flatMap(n => (n.hojas || []).filter(puedeLeerseYa).map(h => [n, h]));
+  for (const [n, h] of pendientes) {
+    try { await leerEnFondo(n, h); } catch { return; }   // sin internet y sin el lector guardado: otra vez será
+  }
+}
+
 function alternarMenu(abrir) {
   const menu = $("menuNuevo"), fab = $("fab");
   abrir = abrir ?? menu.hidden;
@@ -584,6 +649,7 @@ function abrirEditor(n, nueva = false) {
   pintarItemsEditor();
   pintarFechaEditor();
   pintarFotos(n);
+  pintarHojas(n);
   pintarAudios(n);
   pintarCompartir(n);
   $("editor").showModal();
@@ -1138,6 +1204,13 @@ async function importar(archivo) {
 
 // ---------- Eventos ----------
 function conectar() {
+  // Hojas a mano
+  $("edMano").addEventListener("click", () => { if (actual) abrirMano(actual); });
+  $("edHojas").addEventListener("click", e => {
+    const abrir = e.target.closest("[data-hoja-abrir]"), quitar = e.target.closest("[data-hoja-quitar]");
+    if (abrir && actual) abrirMano(actual, Number(abrir.dataset.hojaAbrir), estado.consulta);
+    else if (quitar && actual) quitarHoja(actual, Number(quitar.dataset.hojaQuitar));
+  });
   // Filtros
   $("filtros").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -1219,6 +1292,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     alternarMenu(false);
     if (b.dataset.nuevo === "voz") return nuevaNotaDeVoz();
     if (b.dataset.nuevo === "escanear") return nuevaNotaEscaneada();
+    if (b.dataset.nuevo === "mano") return nuevaNotaAMano();
     abrirEditor(crear(b.dataset.nuevo), true);
   });
   document.addEventListener("click", e => {
@@ -1400,7 +1474,8 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
   });
 
   // Guardar antes de salir
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && actual) guardarActual(); });
+  // (primero lo que escribiste a mano, que pasa a su apunte; el teléfono puede cerrar Ucoral en cuanto cambias de app)
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden") return; guardarMano(); if (actual) guardarActual(); });
 
   // Instalar como app
   let invitacion = null;
@@ -1480,11 +1555,13 @@ async function iniciar() {
   conectar();
   iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar, escanear: (n, i) => abrirEscaner(n, n.fotos[i], i) });
   iniciarEscaner({ actualizar: () => actual, avisar, agregarFoto: agregarFotoEscaneada, agregarTexto: agregarTextoEscaneado, esLista: n => !(TIPOS[n.tipo] || TIPOS.apunte).texto, nativa: esNativa() });
+  iniciarMano({ avisar, guardar: guardarHojas, alLeer: n => guardarHojas(n), alEmpezar: n => { if (actual === n && !$("dlgMano").open) pintarHojas(n); }, alCerrar: n => { if (actual === n) { pintarHojas(n); $("edMano").focus(); } } });
   iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });
   try { await cargar(); } catch (e) { console.error(e); avisar("No pude abrir tus apuntes guardados en este navegador."); }
   pintar();
+  setTimeout(leerHojasPendientes, 5000);
   // Atajos del ícono instalado: «Nuevo apunte» y «Nuevos pendientes»
   const pedido = new URLSearchParams(location.search).get("nuevo");
   if (pedido && TIPOS[pedido] && !TIPOS[pedido].oculto) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }

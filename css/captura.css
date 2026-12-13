@@ -139,3 +139,83 @@
   .es-botones { display: grid; grid-template-columns: 1fr 1fr; }
   .es-botones .boton:not(.suave) { grid-column: 1 / -1; order: 1; }
 }
+
+/* Hojas a mano dentro del apunte (js/mano.js): la vista previa se toca para seguir escribiendo */
+.ed-hojas { display: grid; gap: 10px; margin-top: 12px; }
+.ed-hojas[hidden] { display: none; }
+.ed-hoja { position: relative; margin: 0; }
+.ed-hoja-abrir { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #fffdf7; box-shadow: 0 0 0 1px var(--borde); cursor: pointer; }
+.ed-hoja-abrir img { display: block; width: 100%; height: auto; }
+.ed-hoja-abrir:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+.ed-hoja figcaption { margin: 6px 2px 0; font-size: 13px; color: var(--texto-2); overflow-wrap: anywhere; }
+.ed-hoja .ed-foto-quitar { z-index: 1; }
+/* En la tarjeta de la lista */
+.tarjeta-hoja { display: block; width: 100%; height: auto; margin: 8px 0 2px; border-radius: 12px; background: #fffdf7; box-shadow: 0 0 0 1px var(--borde); }
+
+/* La hoja para escribir: casi toda la pantalla; arriba las herramientas y abajo lo que se leyó de tu letra */
+.caja.mano {
+  width: min(1040px, calc(100vw - 16px)); height: calc(100dvh - 16px); max-width: none; max-height: none;
+  padding: 0; overflow: hidden; display: none; flex-direction: column;
+}
+/* Opaca y sin desenfoque, y la decoración de atrás quieta: el papel tapa todo,
+   y así cada trazo se dibuja al instante en vez de volver a desenfocar la pantalla */
+dialog.caja.mano { background: var(--superficie); -webkit-backdrop-filter: none; backdrop-filter: none; }
+dialog.caja.mano::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body:has(#dlgMano[open])::before, body:has(#dlgMano[open]) .fab { animation-play-state: paused; }
+.caja.mano[open] { display: flex; }
+.mano-barra { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.mano-barra::-webkit-scrollbar { display: none; }
+.mano-grupo { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--superficie-2); flex: none; }
+.mano-grupo[hidden] { display: none; }
+.mano-boton { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--texto-2); cursor: pointer; }
+.mano-boton .ic { width: 21px; height: 21px; }
+.mano-boton[aria-pressed="true"] { background: var(--primario); color: var(--sobre-primario); }
+.mano-boton[aria-expanded="true"] { background: var(--primario-suave); color: var(--texto); }
+.mano-boton:disabled { opacity: .38; cursor: default; }
+.mano-boton:focus-visible, .mano-color:focus-visible, .mano-grosor:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+.mano-color { width: 30px; height: 30px; margin: 5px; padding: 0; border: 0; border-radius: 999px; background: var(--c); box-shadow: inset 0 0 0 2px rgb(0 0 0 / .12); cursor: pointer; }
+.mano-color[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--superficie-2), 0 0 0 4px var(--primario); }
+.mano-grosor { display: inline-grid; place-items: center; width: 36px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.mano-grosor i { display: block; width: var(--t); height: var(--t); border-radius: 999px; background: var(--texto); }
+.mano-grosor[aria-pressed="true"] { background: color-mix(in srgb, var(--primario) 24%, transparent); }
+.mano-listo { margin-left: auto; flex: none; }
+.mano-menu { display: grid; gap: 12px; margin: 0 10px 8px; padding: 12px 14px; border-radius: 18px; background: var(--superficie-2); flex: none; }
+.mano-menu[hidden] { display: none; }
+.mano-papel { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
+.mano-papel legend { float: left; width: 100%; margin: 0 0 2px; padding: 0; font-size: 14px; font-weight: 700; }
+.mano-papel label, .mano-opcion { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+.mano-menu-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+/* La hoja: el papel se desplaza por debajo y los dos lienzos se quedan fijos en la vista */
+.mano-zona {
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: color-mix(in srgb, var(--texto) 10%, var(--superficie)); cursor: crosshair;
+}
+.mano-hoja { position: relative; }
+.mano-vista { position: sticky; top: 0; left: 0; }
+.mano-vista canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mano-pie { flex: none; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde); }
+.mano-estado { min-height: 1.35em; margin: 0 0 6px; font-size: 14px; color: var(--texto-2); }
+.caja.mano[aria-busy] .mano-estado::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 999px; background: var(--primario); animation: latido 1s ease-in-out infinite; }
+.mano-texto summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.mano-texto textarea {
+  box-sizing: border-box; display: block; width: 100%; min-height: 88px; max-height: 30dvh; margin: 8px 0; padding: 10px 12px; resize: vertical;
+  border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo); color: var(--texto); font: inherit; font-size: 16px; line-height: 1.45;
+}
+/* En pantallas angostas la barra va en dos filas: arriba la herramienta, deshacer y «Listo»; abajo el color y el grosor.
+   Así no queda nada escondido fuera de la pantalla, y con el borrador la fila de abajo guarda su lugar (la hoja no brinca) */
+@media (max-width: 720px) {
+  .mano-barra { flex-wrap: wrap; row-gap: 0; overflow-x: visible; }
+  .mano-barra > .mano-grupo:first-child { order: 1; }
+  .mano-historia { order: 2; }
+  #maMas { order: 3; }
+  .mano-listo { order: 4; }
+  .mano-barra::after { content: ""; order: 5; flex-basis: 100%; height: 6px; }
+  #maColores { order: 6; }
+  #maGrosores { order: 7; }
+  #maColores[hidden], #maGrosores[hidden] { display: flex; visibility: hidden; }
+}
+@media (max-width: 560px) {
+  .caja.mano { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .mano-barra { padding: max(8px, env(safe-area-inset-top)) 8px 6px; gap: 4px; }
+}

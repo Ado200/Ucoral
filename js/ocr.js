@@ -31,12 +31,23 @@ function obtenerLector() {
   return lector;
 }
 
-// Lo que leyó, con sus bloques (cada palabra y renglón con su posición y qué tan seguro está)
-export async function reconocer(imagen, avance = null) {
-  const w = await obtenerLector();
-  alAvanzar = avance;
-  try { return (await w.recognize(imagen, {}, { text: true, blocks: true })).data; }
-  finally { alAvanzar = null; }
+// Una lectura a la vez: el escáner, el horario y la letra a mano comparten el lector y cada uno lo ajusta a su modo
+let cola = Promise.resolve();
+
+// Lo que leyó, con sus bloques (cada palabra y renglón con su posición y qué tan seguro está).
+// «modo» es cómo acomoda el texto: "3" busca bloques en toda la página (el de siempre), "7" lee un solo renglón.
+export function reconocer(imagen, avance = null, { modo = "3" } = {}) {
+  const leer = async () => {
+    const w = await obtenerLector();
+    alAvanzar = avance;
+    try {
+      await w.setParameters({ tessedit_pageseg_mode: String(modo) });
+      return (await w.recognize(imagen, {}, { text: true, blocks: true })).data;
+    } finally { alAvanzar = null; }
+  };
+  const r = cola.then(leer, leer);
+  cola = r.catch(() => {});
+  return r;
 }
 
 // En palabras para quien lee el aviso: «Descargando el lector… 40 %» o «Leyendo el texto… 70 %»

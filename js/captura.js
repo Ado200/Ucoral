@@ -1,5 +1,6 @@
 // Captura: compartir hacia Ucoral, fotos dentro de la nota (comprimidas) y dictado por voz.
 // Las fotos viven dentro de la nota: viajan con tus apuntes, cifrados, al sincronizar.
+import { escapar } from "./datos.js";
 
 // Lo que llega desde «Compartir» de otra app (share_target en manifest.webmanifest)
 export function leerCompartido() {
@@ -35,7 +36,7 @@ export function pintarFotos(n) {
   if (!caja) return;
   const fotos = (n && n.fotos) || [];
   caja.hidden = !fotos.length;
-  caja.innerHTML = fotos.map((src, i) => `<figure class="ed-foto"><img src="${src}" alt="Foto ${i + 1} de la nota"><button type="button" class="ed-foto-quitar" data-foto-quitar="${i}" aria-label="Quitar foto ${i + 1}">×</button><button type="button" class="ed-foto-escanear" data-foto-escanear="${i}" aria-label="Escanear la foto ${i + 1} (recortarla o sacar su texto)" title="Escanear"><svg class="ic" aria-hidden="true"><use href="#i-escaner"/></svg></button></figure>`).join("");
+  caja.innerHTML = fotos.map((src, i) => `<figure class="ed-foto"><img src="${escapar(src)}" alt="Foto ${i + 1} de la nota"><button type="button" class="ed-foto-quitar" data-foto-quitar="${i}" aria-label="Quitar foto ${i + 1}">×</button><button type="button" class="ed-foto-escanear" data-foto-escanear="${i}" aria-label="Escanear la foto ${i + 1} (recortarla o sacar su texto)" title="Escanear"><svg class="ic" aria-hidden="true"><use href="#i-escaner"/></svg></button></figure>`).join("");
 }
 
 // Dictado: el navegador escucha y el texto se agrega al final de la nota (Chrome, Edge y Safari)
