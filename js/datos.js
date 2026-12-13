@@ -80,7 +80,18 @@ export function limpiarMateria(m, colores = COLORES) {
     escala, meta: metaLimpia,
     archivada: !!m.archivada,
     ...(Array.isArray(m.sesiones) && m.sesiones.length ? { sesiones: m.sesiones.slice(-400).map(s => ({ f: Number(s.f) || 0, min: Math.max(0, Math.round(Number(s.min) || 0)) })) } : {}),
+    ...(limpiarEquipo(m.equipo) ? { equipo: limpiarEquipo(m.equipo) } : {}),
     creada: m.creada || 0, editada: m.editada || m.creada || 0
+  };
+}
+
+// Materia en equipo (js/equipo.js): el id del equipo, su llave y su token; dueno solo lo tiene quien la compartió
+const pieza = (x, largo) => typeof x === "string" && new RegExp(`^[A-Za-z0-9_-]{${largo}}$`).test(x) ? x : null;
+export function limpiarEquipo(e) {
+  if (!e || typeof e !== "object" || !pieza(e.id, "10,40") || !pieza(e.llave, "43") || !pieza(e.token, "20,64")) return null;
+  return {
+    id: e.id, llave: e.llave, token: e.token, ...(pieza(e.dueno, "20,64") ? { dueno: e.dueno } : {}),
+    v: pieza(e.v, "1,80"), h: typeof e.h === "string" && /^[a-f0-9]{64}$/.test(e.h) ? e.h : null, desde: Number(e.desde) || 0
   };
 }
 

@@ -21,9 +21,10 @@ import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js"
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
+import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.11.0";
+export const VERSION = "8.12.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -480,8 +481,9 @@ function panelMateria(m) {
   if (subtareas.length) datos.push(`<span>Subtareas <b>${subtareas.filter(i => i.hecho).length} de ${subtareas.length}</b></span>`);
   if (metas) datos.push(metas);
   return `<section class="panel-materia" style="--c:var(--m-${m.color})" aria-label="${escapar(m.nombre)}">
-    <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}</h2>
-    <button type="button" class="boton suave chico" data-accion="editar-materia" data-id="${m.id}">${icono("i-editar")}Editar</button></div>
+    <div class="pm-cabeza"><h2><span class="punto"></span>${escapar(m.nombre)}${m.archivada ? ` <span class="pildora">Archivada</span>` : ""}${m.equipo ? ` <span class="pildora pm-equipo">${icono("i-equipo")}En equipo</span>` : ""}</h2>
+    <div class="pm-botones"><button type="button" class="boton suave chico" data-accion="equipo-materia" data-id="${m.id}">${icono("i-equipo")}${m.equipo ? "Equipo" : "Compartir"}</button>
+    <button type="button" class="boton suave chico" data-accion="editar-materia" data-id="${m.id}">${icono("i-editar")}Editar</button></div></div>
     ${datos.length ? `<p class="pm-datos">${datos.join("")}</p>` : `<p class="pm-datos"><span>Agrega su horario, profesor y calificaciones con «Editar».</span></p>`}
   </section>`;
 }
@@ -804,7 +806,7 @@ function pintarFechaEditor() {
 function pintarSelectMateria() {
   const sel = $("edMateria");
   sel.innerHTML = `<option value="">Sin materia</option>` +
-    materiasOrdenadas().map(m => `<option value="${m.id}">${escapar(m.nombre)}</option>`).join("") +
+    materiasOrdenadas().map(m => `<option value="${m.id}">${escapar(m.nombre)}${m.equipo ? " · en equipo" : ""}</option>`).join("") +
     `<option value="__nueva">+ Nueva materia…</option>`;
   sel.value = actual.materia && estado.materias.has(actual.materia) ? actual.materia : "";
 }
@@ -987,6 +989,7 @@ async function cerrarEditor() {
     if (!esNueva) avisar("El apunte estaba vacío y se quitó.");
     await borrarDeVerdad("notas", n.id);
   } else await guardarNota(n);
+  avisarEquipo();
 }
 
 function agregarItem(despuesDe) {
@@ -1017,21 +1020,25 @@ function alternarEntregada(n) {
   }
   pintar();
   guardarNota(n);
-  if (n.avance === "entregada") avisar(`¡Bien! La marqué como entregada.${sig ? ` Lo siguiente vence ${fechaLimite(sig.fecha)}.` : ""}`, "Deshacer", () => { n.avance = antes; n.editada = Date.now(); if (sig) { sig.borrada = Date.now(); guardarNota(sig); } pintar(); guardarNota(n); });
+  if (n.avance === "entregada") avisar(`¡Bien! La marqué como entregada.${sig ? ` Lo siguiente vence ${fechaLimite(sig.fecha)}.` : ""}`, "Deshacer", () => { n.avance = antes; n.editada = Date.now(); if (sig) { sig.borrada = sig.editada = Date.now(); guardarNota(sig); } pintar(); guardarNota(n); });
 }
 
 // ---------- Papelera ----------
+// Mandar a la papelera y sacar de ella cambian la fecha de edición: así se enteran tus otros aparatos y tu equipo
 function aPapelera(n) {
-  n.borrada = Date.now();
+  n.borrada = n.editada = Date.now();
   pintar();
   guardarNota(n);
-  avisar("Se fue a la papelera.", "Deshacer", () => { n.borrada = null; pintar(); guardarNota(n); });
+  avisarEquipo();
+  avisar("Se fue a la papelera.", "Deshacer", () => { n.borrada = null; n.editada = Date.now(); pintar(); guardarNota(n); avisarEquipo(); });
 }
 
 function restaurar(n) {
   n.borrada = null;
+  n.editada = Date.now();
   pintar();
   guardarNota(n);
+  avisarEquipo();
   avisar("Lo regresé a tus apuntes.");
 }
 
@@ -1041,6 +1048,7 @@ async function eliminar(n) {
   estado.notas = estado.notas.filter(x => x !== n);
   pintar();
   await borrarDeVerdad("notas", n.id);
+  avisarEquipo();
 }
 
 async function vaciarPapelera() {
@@ -1050,6 +1058,7 @@ async function vaciarPapelera() {
   estado.notas = estado.notas.filter(n => !n.borrada);
   pintar();
   await borrarDeVerdad("notas", enPapelera.map(n => n.id));
+  avisarEquipo();
 }
 
 // ---------- Materias ----------
@@ -1143,14 +1152,16 @@ async function guardarMateriaDesdeDialogo() {
   materiaEditando = alGuardarMateria = null;
   if (despues) despues(m); else { estado.materia = m.id; estado.vista = "todo"; pintar(); }
   await guardarMateria(m);
+  avisarEquipo();
 }
 
 async function borrarMateria(m) {
   const cuantas = estado.notas.filter(n => n.materia === m.id).length;
-  const ok = await confirmar(`¿Borrar «${m.nombre}»?`, cuantas
+  const ok = await confirmar(`¿Borrar «${m.nombre}»?`, (cuantas
     ? `Tus ${cuantas === 1 ? "apunte" : cuantas + " apuntes"} de esta materia no se borran: quedan sin materia.`
-    : "La materia no tiene apuntes.", "Borrar materia");
+    : "La materia no tiene apuntes.") + (m.equipo ? " Saldrás de su equipo; tus compañeros la siguen teniendo." : ""), "Borrar materia");
   if (!ok) return false;
+  if (m.equipo) await salirDelEquipo(m).catch(e => console.warn("Equipo:", e));
   estado.materias.delete(m.id);
   const sueltas = estado.notas.filter(n => n.materia === m.id);
   const ahora = Date.now();
@@ -1292,6 +1303,7 @@ function conectar() {
     if (b.dataset.accion === "vaciar") return vaciarPapelera();
     if (b.dataset.accion === "nueva-materia") return abrirMateria();
     if (b.dataset.accion === "editar-materia") return abrirMateria(estado.materias.get(b.dataset.id));
+    if (b.dataset.accion === "equipo-materia") return abrirEquipo(estado.materias.get(b.dataset.id));
     if (b.dataset.nuevo) return abrirEditor(crear(b.dataset.nuevo), true);
     if (b.dataset.entregar) return alternarEntregada(porId(b.dataset.entregar));
     if (b.dataset.vistaIr) { estado.vista = b.dataset.vistaIr; estado.materia = null; pintar(); $("lista").focus(); window.scrollTo(0, 0); return; }
@@ -1626,6 +1638,20 @@ async function iniciar() {
   if (pedido && TIPOS[pedido] && !TIPOS[pedido].oculto) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
   const compartido = leerCompartido();
   if (compartido) { const nota = crear("apunte", compartido); guardarNota(nota); abrirEditor(nota, true); }
+  // Materias en equipo: lo de tus compañeros llega al abrir Ucoral, al volver a ella y cada 5 minutos
+  iniciarEquipo({
+    notas: () => estado.notas, materias: () => estado.materias, bajas: () => estado.bajas, abierta: () => actual ? actual.id : null,
+    agregarNotas: ns => { estado.notas.push(...ns); },
+    guardarNotas: ns => Almacen.guardarVarias("notas", ns).then(cambioNube).then(avisarCambio).catch(errorDeGuardado),
+    agregarMateria: m => { estado.materias.set(m.id, m); },
+    guardarMateria,
+    alCambiar: () => { pintar(); if (actual) pintarSelectMateria(); revisarRecordatorios(); },
+    irAMateria: m => { estado.materia = m.id; estado.vista = "todo"; pintar(); window.scrollTo(0, 0); },
+    avisar, confirmar
+  });
+  // Un enlace de invitación a un equipo (lo que va después del # no sale de tu aparato)
+  const invitacion = leerInvitacion(location.hash);
+  if (invitacion) { history.replaceState(null, "", location.pathname + location.search); abrirInvitacion(invitacion); }
   // El widget «Hoy» de la pantalla de inicio (app de Android): se le pasa tu día y lo que tocas ahí llega aquí
   iniciarWidget({ datos: () => ({ notas: estado.notas, materias: estado.materias, semana: refSemana() }), hacer: accionWidget, avisar });
   // Al tocar un recordatorio

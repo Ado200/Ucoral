@@ -17,7 +17,7 @@ Si tocas **«Entrar con Google»**:
   - Tu **correo**, solo para mostrarte con qué cuenta entraste.
 - **Qué se guarda en tu Drive:** un solo archivo con tus apuntes y materias, **cifrado en tu aparato con tu frase secreta** antes de subirse (AES-GCM de 256 bits). Sin tu frase nadie puede leerlo: ni Google, ni quien mantiene Ucoral. Junto al archivo cifrado van datos técnicos sin contenido: la «sal» del cifrado y la fecha de cambio.
 - **Tu frase secreta nunca sale de tu aparato** y no se guarda en ningún lado. En cada aparato se guarda solo una clave derivada de ella, que el navegador no deja exportar.
-- **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para los enlaces que tú decides compartir (ver «Compartir por enlace»).
+- **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para lo que tú decides compartir (ver «Compartir por enlace» y «Materias en equipo») y para los avisos con la app cerrada, si los activas (ver «Recordatorios»).
 - **Horario, calificaciones y entregas** viajan dentro del mismo archivo cifrado.
 - **El permiso de Google** dura poco y se renueva mientras usas la app. No se guarda tu contraseña de Google.
 
@@ -28,6 +28,19 @@ Solo si tocas **«Compartir»** en una nota:
 - La nota se cifra en tu aparato con una llave nueva que solo existe en el enlace. El enlace lleva la llave después del `#`, y el navegador no la envía a ningún servidor.
 - Lo que se guarda en el servidor de Cloudflare es el texto cifrado, sin llave. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace.
 - Quien tiene el enlace puede leer la nota, pero no cambiarla. Puedes **actualizar** la copia o **quitar el enlace**: al quitarlo, el texto cifrado se borra del servidor.
+
+## Materias en equipo (opcional)
+
+Solo si tocas **«Compartir»** en una materia, o abres el enlace de invitación que te pasó un compañero:
+
+- **Qué se comparte con tu equipo:** de la materia, su nombre, su profesor y su horario; de sus apuntes, pendientes y entregas, el título, el texto, las listas, las fotos, las hojas a mano, las etiquetas, la fecha y si están en la papelera. Tus compañeros lo ven y lo pueden cambiar, y tú lo de ellos.
+- **Qué sigue siendo solo tuyo:** si ya entregaste, tus recordatorios, lo que fijaste, tus tarjetas de repaso, tus notas de voz, tus subrayados, tus calificaciones, tu meta y el color (el color solo se le propone a quien entra, que puede cambiarlo). **El Diario nunca se comparte**, ni los apuntes de otras materias.
+- **Va cifrado de punta a punta:** todo se cifra en tu aparato (AES-GCM de 256 bits) con una llave que solo existe en el enlace de invitación, después del `#`, y el navegador no la envía a ningún servidor. Así, el servidor de Cloudflare de Ucoral guarda solo texto cifrado. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace. Las fotos se guardan con un nombre que depende de esa llave, así que tampoco se puede saber si una foto conocida está en el equipo.
+- **Lo que el servidor sí ve** son datos técnicos sin contenido: nombres al azar del equipo, de cada aparato y de cada apunte, cuándo cambió cada uno y cuánto pesa (también cuántos apuntes hay), y una huella de los códigos de acceso (no los códigos).
+- **Quien tenga el enlace entra al equipo**, puede leer y editar, y no hay forma de saber quién es: pásalo solo a tus compañeros. Si se escapa, quien compartió la materia puede tocar «Dejar de compartir» y volver a compartirla: el enlace viejo deja de servir y a tus compañeros les pasa el nuevo.
+- **Salir del equipo:** tus copias se quedan contigo y dejas de recibir cambios. Tus compañeros siguen teniendo todo. Borrar la materia también te saca del equipo. Si eras el último que escribía en el equipo, se borra del servidor todo lo del equipo.
+- **Dejar de compartir** (solo quien la compartió): se borra del servidor todo lo del equipo, incluidas las fotos. A cada quien le quedan sus copias, y Ucoral le avisa que el equipo terminó. Las fotos de los apuntes que se borraron para siempre se quedan cifradas en el servidor hasta que el equipo se borra.
+- **Quién lo guarda:** tu enlace y tus llaves se guardan en tu aparato y, si tienes cuenta, en tu archivo cifrado de Drive (así tus otros aparatos también entran). También van en «Descargar copia» (ver «Copias de seguridad»).
 
 ## Dictado, fotos, escaneos, notas de voz y hojas a mano
 
@@ -60,12 +73,12 @@ Solo si tocas **«Compartir»** en una nota:
 - **GitHub Pages:** desde ahí se descarga la app. Como en cualquier página web, GitHub puede registrar datos técnicos de la visita (por ejemplo, la dirección IP) según su política de privacidad.
 - **Google** (inicio de sesión y Drive), solo si entras con tu cuenta. Aplican las políticas de Google.
 - **jsDelivr**, solo la primera vez que sacas texto de una foto, lees tu horario desde una foto o Ucoral lee tu letra a mano: de ahí se descarga el lector de texto. Como cualquier página, puede registrar datos técnicos de la descarga (por ejemplo, la dirección IP). No recibe tus fotos, tu letra ni tus apuntes.
-- **Cloudflare**, solo si compartes una nota por enlace o activas «Avisarme aunque Ucoral esté cerrada» (ver «Recordatorios»).
+- **Cloudflare**, solo si compartes una nota por enlace, compartes una materia o entras al equipo de alguien, o activas «Avisarme aunque Ucoral esté cerrada» (ver «Recordatorios»). Como cualquier servidor, puede registrar datos técnicos de la conexión (por ejemplo, la dirección IP). No puede leer tus apuntes.
 - **El servicio de push de tu navegador** (Google, Mozilla, Apple o Microsoft), solo si activas esos avisos: entrega el «despierta» a tu aparato. No lleva ningún texto.
 
 ## Copias de seguridad
 
-«Descargar copia» (en Ajustes) crea un archivo **sin cifrar** en tu aparato, con tus notas de voz incluidas. Ese archivo es tuyo: cuídalo.
+«Descargar copia» (en Ajustes) crea un archivo **sin cifrar** en tu aparato, con tus notas de voz incluidas. Si tienes materias en equipo, también lleva sus enlaces (con la llave): quien tenga el archivo podría entrar a esos equipos. Ese archivo es tuyo: cuídalo.
 
 ## Cómo borrar tus datos
 

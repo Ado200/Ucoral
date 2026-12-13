@@ -51,7 +51,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
 4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN o con tu huella.
 5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz (dentro del aparato si el navegador puede), notas de voz con cada renglón enlazado al audio y que se pueden pasar a texto, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
-6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
+6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare), exportar a PDF y materias en equipo (cifradas de punta a punta).
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella y tiene el widget «Hoy». Faltan dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
 ### Lectura y estudio
@@ -70,6 +70,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Tarjetas de repaso:** selecciona una frase en el editor y toca «Tarjeta de repaso»: la tarjeta muestra la oración con esa frase escondida. Sin seleccionar nada, Ucoral sugiere tarjetas de todo el apunte con lo que pusiste en negritas, subrayado o resaltado, las definiciones («La mitocondria es…», «Membrana: …»), las fechas y las palabras que más repites; tú quitas las que no te sirvan. No repite las que ya tienes ni sugiere otra de una oración que ya tiene tarjeta. Se repasan en Hoy (sale aunque no tengas horario ni entregas) o desde Progreso.
 - **Resumir:** «Resumir» en el editor muestra en puntos las frases que más pesan del apunte (las palabras que más repites y lo que resaltaste, sin repetir la misma idea). Se eligen en tu aparato, sin internet. Si tu navegador trae su propia IA (Chrome 138 o más nuevo en computadora), ofrece «Resumir con la IA de tu navegador»: también corre dentro de tu aparato, y la primera vez el navegador la baja (varios GB) solo si tocas el botón. «Agregar al apunte» lo pone al final con el subtítulo «Resumen»; «Copiar» lo deja en el portapapeles.
 - **Widget «Hoy» (app de Android):** en tu pantalla de inicio ves la fecha, la clase de ahora o la que sigue (con su hora y salón), cuántas entregas se vencieron y cuántas son para hoy y mañana, la siguiente con su hora, y «Repasar» si te tocan tarjetas. Tiene botones para un apunte nuevo y una nota de voz; al tocar la clase ves tu horario, y al tocar las entregas, tus entregas. Se pone desde Ajustes → «Ponerlo en mi pantalla de inicio» o manteniendo presionada tu pantalla de inicio → Widgets → Ucoral. Se acomoda a su tamaño: chico muestra la clase y su hora; más alto, también el salón, las entregas y «Repasar». Cambia solo cuando empieza o termina una clase, se vence una entrega o cambia el día, sin gastar batería ni internet. Usa los colores de Ucoral, en claro u oscuro según tu teléfono.
+- **Materias en equipo:** elige una materia y toca «Compartir» → «Compartir con mi equipo». Te da un enlace para tus compañeros: al abrirlo (o pegarlo en Ajustes → Materias en equipo) ven qué materia es y entran con «Unirme». Desde ahí todos ven y editan los apuntes, pendientes y entregas de esa materia (con fotos y hojas a mano), su horario y su profesor. Sigue siendo de cada quien: si ya entregaste, los recordatorios, lo fijado, las tarjetas de repaso, las notas de voz, los subrayados, las calificaciones, la meta y el color. Los cambios llegan al abrir Ucoral, al volver a ella y cada 5 minutos con Ucoral abierta; sin internet sigues escribiendo y se manda después. Si dos personas cambian el mismo apunte antes de verse, se queda el último y lo de la otra persona llega como «(otra versión)»: nadie pierde lo suyo. Lo que mandas a la papelera se va a la papelera de todos; lo que alguien borra para siempre se queda en tu papelera, ya fuera del equipo. «Salir del equipo» te deja tus apuntes; quien compartió la materia puede «Dejar de compartir» y se borra del servidor (también se borra cuando sale el último que escribía). Va cifrado de punta a punta: la llave solo está en el enlace (después del `#`) y tu servidor de Cloudflare guarda texto cifrado, sin poder saber siquiera si una foto conocida está ahí. Las fotos se mandan una sola vez aunque cambies el texto. Necesita [tu servidor de Cloudflare](#tu-servidor-de-cloudflare-una-sola-vez).
 - **Huella en el Diario:** con el PIN puesto, en Diario → Protección toca «Abrir también con tu huella». En la app de Android usa el lector del teléfono (solo las huellas o la cara registradas; el PIN o el patrón del teléfono no abren el diario) y la pide sola cuando vuelves al Diario. En el navegador usa el lector del aparato (huella de Android, Windows Hello, Touch ID o Face ID) y la pide al tocar «Abrir con tu huella». El PIN siempre sigue sirviendo y quitar el PIN quita la huella. Como el PIN, protege la pantalla: no cifra lo que hay en el aparato.
 
 ## Bitácora y capturas
@@ -99,7 +100,7 @@ La política de privacidad para la ficha de Google Play está en [PRIVACIDAD.md]
 
 ## Tu servidor de Cloudflare (una sola vez)
 
-Un servidor pequeño y gratis en Cloudflare sirve para dos cosas: **compartir notas por enlace** y **avisarte con Ucoral cerrada** en la web. Para compartir solo guarda texto cifrado (la llave va en el enlace, después del `#`, y no llega al servidor). Para los avisos solo guarda la dirección de push de tu navegador y la **hora** de cada aviso; el texto se queda en tu aparato. Los menús de Cloudflare cambian de vez en cuando; los nombres de abajo son los de hoy.
+Un servidor pequeño y gratis en Cloudflare sirve para tres cosas: **compartir notas por enlace**, **materias en equipo** y **avisarte con Ucoral cerrada** en la web. Para compartir y para los equipos solo guarda texto cifrado (la llave va en el enlace, después del `#`, y no llega al servidor). Para los avisos solo guarda la dirección de push de tu navegador y la **hora** de cada aviso; el texto se queda en tu aparato. Los menús de Cloudflare cambian de vez en cuando; los nombres de abajo son los de hoy.
 
 1. Crea una cuenta gratis en https://dash.cloudflare.com.
 2. Ve a **Storage & Databases → KV**, toca **Create** y ponle `ucoral-notas`.
@@ -109,7 +110,9 @@ Un servidor pequeño y gratis en Cloudflare sirve para dos cosas: **compartir no
 6. Copia la dirección del Worker (algo como `https://ucoral-compartir.TU-USUARIO.workers.dev`) y ponla en `js/config.js`, en `SERVIDOR_COMPARTIR`.
 7. En Ucoral, abre **Ajustes → Recordatorios** y marca **Avisarme aunque Ucoral esté cerrada** en cada aparato donde quieras los avisos. En iPhone primero agrega Ucoral a tu pantalla de inicio y ábrela desde ahí.
 
-Mientras no lo hagas, Ucoral te avisa al intentar compartir y los avisos llegan solo con la app abierta. Quitar un enlace lo borra del servidor al instante. Si ya tenías el Worker, pega el código nuevo y haz los pasos 5 y 7.
+Mientras no lo hagas, Ucoral te avisa al intentar compartir y los avisos llegan solo con la app abierta. Quitar un enlace lo borra del servidor al instante. Si ya tenías el Worker, pega el código nuevo y haz los pasos 5 y 7 (los equipos necesitan el código nuevo: con el de antes, Ucoral te dice que lo actualices y no se pierde nada).
+
+**Cuánto alcanza lo gratis:** el plan gratis de Workers KV deja 1 000 escrituras y 100 000 lecturas al día para **todos** los que usen tu Ucoral. En un equipo, cada apunte que cambias y cierras son unas 2 escrituras, y cada revisión de cambios es una lectura por aparato del equipo. Para un grupo de amigos sobra; si mucha gente usa tu Ucoral, el plan de pago de Workers (5 dólares al mes) quita ese límite. Un equipo admite hasta 40 aparatos.
 
 ## Conectar con Google (una sola vez)
 
@@ -147,6 +150,7 @@ js/widget.js             lo que la app le pasa al widget «Hoy» de Android y lo
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
+js/equipo.js             materias en equipo: qué se comparte, cifrar, subir y bajar cambios, choques, invitar, unirse y salir
 js/horario-foto.js       leer el horario desde una foto
 js/escaner.js            escanear: encontrar la orilla, enderezar, limpiar la foto y sacar el texto
 js/ocr.js                el lector de texto (Tesseract), compartido por el escáner, el horario y la letra a mano
@@ -162,9 +166,9 @@ js/cuenta.js             tu cuenta: entrar, frase secreta y sincronizar
 js/nube.js               Google: permiso y Drive (carpeta oculta de la app)
 js/cifrado.js            cifrar y descifrar con tu frase (AES-GCM)
 js/fusion.js             juntar lo de este aparato con lo de la nube
-js/config.js             el Client ID de Google (público) y la dirección del servidor de enlaces
+js/config.js             el Client ID de Google (público) y la dirección de tu servidor de Cloudflare
 js/vendor/               código de otros incluido tal cual (lector de PDF, voz y perfect-freehand para el grosor del lápiz)
-servidor/                el Worker de Cloudflare: compartir por enlace y avisos push
+servidor/                el Worker de Cloudflare: compartir por enlace, materias en equipo y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
 scripts/ajustar-android.mjs permisos, versión, firma y widget «Hoy» del proyecto de Android
 scripts/android/         el widget «Hoy» de Android: su dibujo y botones (Java), colores y textos
@@ -175,7 +179,7 @@ pruebas/humo.mjs         prueba en un navegador de verdad (con un Google y un Dr
 pruebas/fusion.mjs       prueba de juntar versiones y cifrar
 pruebas/datos.mjs        prueba de entregas, fechas y horario
 pruebas/archivos.mjs     revisa que todo lo que carga la app esté en la caché de sw.js
-pruebas/servidor.mjs     prueba del Worker (compartir y avisos push)
+pruebas/servidor.mjs     prueba del Worker (compartir, equipos y avisos push)
 pruebas/avisos.mjs       recordatorios en el navegador: a su hora y con la app cerrada (Chromium completo)
 pruebas/grabadora.mjs    notas de voz con un micrófono de mentira: grabar, enlazar, escuchar, copia y borrar
 pruebas/escaner-calculos.mjs las cuentas del escáner: orillas, enderezar, filtros y limpiar el texto
@@ -186,6 +190,7 @@ pruebas/progreso-calculos.mjs las cuentas de Progreso: semana contra la pasada, 
 pruebas/progreso.mjs     Progreso en un navegador (gráficas, teclado, tabla, celular) y los colores de la app
 pruebas/huella.mjs       abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
 pruebas/dictado.mjs      dictar y pasar notas de voz a texto con un reconocedor de voz de mentira
+pruebas/equipo.mjs       materias en equipo con cuatro compañeros de mentira, el Worker de verdad y un KV en memoria
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 
