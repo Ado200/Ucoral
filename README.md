@@ -25,7 +25,8 @@ Funciona sin conexión y se instala en el celular o la computadora como una app.
 
 - **Entrar con Google** (botón ☁ arriba): tus apuntes se guardan en **tu propio Google Drive**, en la carpeta oculta de la app (`appDataFolder`). Ucoral no ve tus demás archivos.
 - **Cifrados con tu frase secreta** antes de salir del aparato (AES-GCM de 256 bits; la clave se saca de la frase con PBKDF2-SHA-256, 310 000 vueltas). Ni Google ni Ucoral pueden leerlos. **Si olvidas la frase, lo de la nube no se puede recuperar** (lo de tus aparatos sí se queda).
-- **Se sincronizan solos** entre celular y computadora: unos segundos después de cada cambio, al abrir la app, al volver el internet y cada 3 minutos. Si dos aparatos cambian el mismo apunte antes de sincronizarse, **se guardan las dos versiones**: el aparato que sincroniza al último conserva lo suyo y lo del otro llega como un apunte aparte, «(otra versión)», y te avisa (en el Diario, las dos versiones se juntan en la entrada de ese día). Si solo uno lo cambió, gana ese aunque su reloj vaya atrasado. En las materias gana lo último que se editó. Lo borrado para siempre no revive.
+- **Se sincronizan solos** entre celular y computadora: unos segundos después de cada cambio, al abrir la app, al volver el internet y cada 3 minutos. Si dos aparatos cambian el mismo apunte antes de sincronizarse, **se guardan las dos versiones**: el aparato que sincroniza al último conserva lo suyo y lo del otro llega como un apunte aparte, «(otra versión)», y te avisa (en el Diario, las dos versiones se juntan en la entrada de ese día). Si solo uno lo cambió, gana ese aunque su reloj vaya atrasado. Si dos aparatos guardan en el mismo segundo (Drive no avisa y lo que llega al último pisa lo otro), el que quedó pisado lo nota en su siguiente vuelta y vuelve a subir lo suyo: no se pierde. En las materias gana lo último que se editó. Lo borrado para siempre no revive.
+- **En la app de Android** todavía no se puede entrar con Google (Google no deja iniciar sesión en una ventana dentro de una app): usa la nube desde la página de Ucoral en el navegador.
 - **Sin internet** sigues usando todo; se sube al volver la conexión.
 - **Salir de esta cuenta:** eliges si dejar los apuntes en ese aparato o borrarlos (para computadoras de la uni o prestadas).
 - **Borrar mis apuntes de la nube** quita la copia de tu Drive.
@@ -126,7 +127,7 @@ Para que funcione «Entrar con Google» hace falta un **Client ID** de Google. *
 4. **Audience (Público):** tipo **Externo**. Mientras pruebas, en «Usuarios de prueba» agrega los correos que usarán la app (hasta 100). Cuando quieras abrirla a todos, toca **Publicar app**. Los permisos que pide Ucoral (`drive.appdata`, `openid`, `email`) no son «sensibles», así que no requieren la revisión larga de Google.
 5. **Data access (Acceso a datos):** agrega los permisos `.../auth/drive.appdata`, `openid` y `.../auth/userinfo.email`.
 6. **Clients (Clientes) → Crear cliente:** tipo **Aplicación web**, nombre «Ucoral web». En **Orígenes de JavaScript autorizados** agrega `https://ado200.github.io` (y `http://localhost:8080` si pruebas en tu compu). No hace falta «URI de redireccionamiento».
-7. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`) y ponlo en `js/config.js`.
+7. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`) y ponlo en `js/config.js`. (Ucoral ya tiene el suyo desde la versión 8.17.0; esto es para una copia propia.)
 
 ## Ucoral Plus (apoyo voluntario)
 

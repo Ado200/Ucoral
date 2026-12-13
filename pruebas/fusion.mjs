@@ -1,5 +1,5 @@
 // Prueba sin navegador de la parte delicada de la nube: juntar versiones y cifrar.
-import { fusionar, podarBajas, huella, versionesTras } from "../js/fusion.js";
+import { fusionar, podarBajas, huella, versionesTras, versionesLeidas, baseParaJuntar, hayQueSubir, conMarca, trasSubir, HISTORIAL } from "../js/fusion.js";
 import { nuevaSal, derivarClave, cifrar, descifrar } from "../js/cifrado.js";
 
 let fallos = 0, total = 0;
@@ -103,6 +103,84 @@ const n = (id, editada, extra = {}) => ({ id, editada, titulo: id + "@" + editad
   ok(v.a === 20 && v.d === 5, "Si este aparato quedó con lo que se juntó, esa es la base");
   ok(v.b === 10 && v.c === 25, "Si se quedó con otra cosa (abierto o cambiado mientras se sincronizaba), la base es lo que tenía al empezar");
   ok(!("e" in v) && Object.keys(versionesTras(unido, antes, { notas: [] })).length === 0, "Lo que ya no está en este aparato no deja base de más");
+}
+
+// Drive no avisa si dos aparatos suben al mismo tiempo: el último pisa al otro. Cada aparato deja su marca al subir y
+// recuerda la base de sus últimas subidas; si la nube trae una marca suya más vieja, otro subió encima sin ver lo suyo.
+{
+  const cuenta = { aparato: "A", marca: "a2", versiones: { x: 20 }, historial: [{ marca: "a2", versiones: { x: 20 } }, { marca: "a1", versiones: { x: 10 } }] };
+  ok(baseParaJuntar(cuenta, { notas: [], marcas: { A: "a2", B: "b1" } }).x === 20, "Si la nube trae mi última marca, la base es la de siempre");
+  ok(baseParaJuntar(cuenta, { notas: [], marcas: { A: "a1", B: "b2" } }).x === 10, "Si trae una marca mía más vieja (alguien subió encima), la base es la de esa subida");
+  ok(baseParaJuntar(cuenta, { notas: [], marcas: { A: "a0" } }) === null, "Si es una marca que ya no recuerdo, no hay base (gana lo más reciente)");
+  ok(baseParaJuntar(cuenta, { notas: [] }).x === 20 && baseParaJuntar(cuenta, { notas: [], marcas: { B: "b1" } }).x === 20, "Sin marca mía en la nube (una versión anterior de la app no las guarda), la base es la de siempre");
+  ok(baseParaJuntar({ aparato: "A", versiones: { x: 5 } }, { notas: [], marcas: { A: "a1" } }).x === 5 && baseParaJuntar({ aparato: "A" }, null) === null, "Antes de su primera subida, la base es la de siempre");
+  const unido = { notas: [n("x", 20)], materias: [], bajas: {} };
+  ok(!hayQueSubir(cuenta, { ...unido, marcas: { A: "a2" } }, unido), "No sube si la nube ya tiene todo y mi última marca");
+  ok(hayQueSubir(cuenta, { ...unido, marcas: { A: "a1" } }, unido) && hayQueSubir(cuenta, unido, unido) && hayQueSubir({ aparato: "A" }, { ...unido, marcas: {} }, unido), "Sube si a la nube le falta mi última marca, aunque lo demás sea igual");
+  ok(hayQueSubir(cuenta, { notas: [n("x", 10)], materias: [], bajas: {}, marcas: { A: "a2" } }, unido) && hayQueSubir(cuenta, null, unido), "Sube si algo cambió o si la nube está vacía");
+  const sube = conMarca(unido, { marcas: { A: "a1", B: "b2" } }, "A", "a3");
+  ok(sube.marcas.A === "a3" && sube.marcas.B === "b2" && sube.notas === unido.notas, "Al subir deja su marca nueva y conserva las de los demás");
+  const tras = trasSubir(cuenta, { notas: [], marcas: { A: "a2" } }, "a3", { x: 30 }, { x: 25 });
+  ok(tras.marca === "a3" && tras.versiones.x === 30, "Después de subir, la marca y la base son las nuevas");
+  ok(tras.historial[0].marca === "a2" && tras.historial[0].versiones.x === 25 && tras.historial.filter(h => h.marca === "a2").length === 1 && tras.historial[1].marca === "a1",
+    "Y recuerda la base respecto a lo que leyó, con la marca que traía la nube (por si alguien sube encima)");
+  ok(trasSubir(cuenta, { notas: [] }, "a3", { x: 30 }, { x: 25 }).historial.length === 2, "Si la nube no traía marca mía, no hay base que recordar");
+  let t = { aparato: "A" };
+  for (let i = 1; i <= HISTORIAL + 3; i++) t = { ...t, ...trasSubir(t, { marcas: { A: "a" + (i - 1) } }, "a" + i, { x: i }, { x: i - 1 }) };
+  ok(t.historial.length === HISTORIAL && t.historial[0].marca === "a" + (HISTORIAL + 2), "Recuerda solo las últimas subidas");
+  // La base respecto a lo que leyó: la versión de la nube si quedó con lo juntado; la de antes si se quedó con lo suyo
+  const leidas = versionesLeidas({ notas: [n("a", 5), n("b", 6), n("c", 7)] }, { notas: [n("a", 9), n("b", 6), n("c", 7), n("d", 1)] },
+    { notas: [n("a", 9), n("b", 6), n("c", 8), n("d", 1)] }, { a: 5, b: 4, c: 3 });
+  ok(leidas.a === 5 && leidas.b === 6 && leidas.c === 3 && !("d" in leidas), "La base respecto a lo leído: lo de la nube, o la de antes si se quedó con lo suyo");
+}
+
+// Dos aparatos que leen la nube y suben al mismo tiempo (el último pisa al otro): nada se pierde
+{
+  let nube = null;
+  const leer = () => nube && JSON.parse(JSON.stringify(nube));
+  const aparato = id => ({ local: { notas: [], materias: [], bajas: {} }, cuenta: { aparato: id } });
+  let k = 0;
+  // Una vuelta en dos partes, como en js/cuenta.js: juntar lo que leyó (y aplicarlo) y después subir
+  function juntar(a, remoto = leer()) {
+    const base = baseParaJuntar(a.cuenta, remoto);
+    const { conflictos, ...unido } = fusionar(a.local, remoto, base);
+    const antes = a.local;
+    a.local = { notas: unido.notas, materias: unido.materias, bajas: unido.bajas };
+    return { unido, remoto, conflictos, versiones: versionesTras(unido, antes, a.local), leidas: versionesLeidas(remoto, unido, a.local, base) };
+  }
+  function subir(a, j) {
+    if (hayQueSubir(a.cuenta, j.remoto, j.unido)) {
+      const marca = a.cuenta.aparato + ++k;
+      nube = conMarca(j.unido, j.remoto, a.cuenta.aparato, marca);
+      Object.assign(a.cuenta, trasSubir(a.cuenta, j.remoto, marca, j.versiones, j.leidas));
+    } else a.cuenta.versiones = j.versiones;
+    return j.conflictos;
+  }
+  const vuelta = a => subir(a, juntar(a));
+  const editar = (a, id, titulo, t) => { a.local.notas = a.local.notas.map(x => x.id === id ? { ...x, titulo, editada: t } : x); };
+  const titulosDe = a => a.local.notas.map(x => x.titulo).sort();
+
+  const compu = aparato("C"), celu = aparato("T");
+  compu.local.notas = [n("p", 1, { titulo: "Plan" }), n("q", 1, { titulo: "Química" }), n("r", 1, { titulo: "Repaso" })];
+  vuelta(compu); vuelta(celu); vuelta(compu);
+  ok(titulosDe(celu).join() === "Plan,Química,Repaso", "Los dos empiezan iguales");
+  // Antes, el celular cambia algo y la compu solo lo recibe (no sube nada: su marca en la nube sigue igual)
+  editar(celu, "q", "Química 2", 5); vuelta(celu); vuelta(compu);
+  ok(titulosDe(compu).join() === "Plan,Química 2,Repaso", "La compu recibe el cambio del celular");
+  // Cada uno cambia un apunte distinto y los dos cambian «Repaso»; leen la nube a la vez y suben a la vez
+  editar(compu, "p", "Plan (compu)", 10); editar(compu, "r", "Repaso (compu)", 11);
+  editar(celu, "q", "Química (celu)", 12); editar(celu, "r", "Repaso (celu)", 13);
+  const jc = juntar(compu), jt = juntar(celu);
+  subir(compu, jc); subir(celu, jt);   // lo del celular pisa lo de la compu en Drive
+  const conflictos = vuelta(compu); vuelta(celu); vuelta(compu); vuelta(celu);
+  ok(titulosDe(compu).includes("Plan (compu)") && titulosDe(celu).includes("Plan (compu)"), "El cambio de la compu en un apunte que el celular no tocó no se pierde");
+  ok(titulosDe(compu).includes("Química (celu)") && titulosDe(celu).includes("Química (celu)"), "El del celular tampoco");
+  ok(titulosDe(compu).includes("Repaso (compu)") && titulosDe(compu).includes("Repaso (celu) (otra versión)") && titulosDe(compu).length === 4 && conflictos === 1,
+    "En el apunte que cambiaron los dos se guardan las dos versiones: " + JSON.stringify(titulosDe(compu)));
+  ok(titulosDe(celu).join() === titulosDe(compu).join(), "Y los dos quedan iguales");
+  const antes = nube;
+  vuelta(compu); vuelta(celu);
+  ok(nube === antes, "Ya iguales, nadie vuelve a subir");
 }
 
 console.log(fallos ? `\n${fallos} de ${total} fallaron.` : `\nTodo en orden (${total} comprobaciones).`);

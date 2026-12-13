@@ -3,13 +3,13 @@
 import * as Nube from "./nube.js";
 import { Almacen } from "./almacen.js";
 import { ITERACIONES, nuevaSal, derivarClave, cifrar, descifrar } from "./cifrado.js";
-import { fusionar, podarBajas, huella, versionesTras } from "./fusion.js";
+import { fusionar, podarBajas, versionesTras, versionesLeidas, baseParaJuntar, hayQueSubir, conMarca, trasSubir } from "./fusion.js";
 
 const $ = id => document.getElementById(id);
 const MIN_FRASE = 8;
 
 let puente = null;
-let cuenta = null;           // { id:"cuenta", correo, sal, iteraciones, clave, archivo, ultima }
+let cuenta = null;           // { id:"cuenta", correo, sal, iteraciones, clave, archivo, ultima, versiones, aparato, marca, historial }
 let estado = "apagada";      // apagada · conectando · al-dia · sincronizando · pendiente · reconectar · sin-red · error · frase
 let enCurso = null, otraVez = false, espera = null;
 let remotoPendiente = null;  // { id, contenido } mientras se pide la frase
@@ -36,6 +36,9 @@ function ponerEstado(nuevo, detalle = "") {
   b.title = TEXTOS[nuevo][1];
   if ($("dlgCuenta").open) pintarDialogo(detalle);
 }
+
+// Para la marca de este aparato y de cada subida (ver js/fusion.js)
+const aleatorio = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
 
 // ---------- Lo guardado en el aparato ----------
 async function guardarCuenta() { await Almacen.guardar("meta", cuenta); }
@@ -83,21 +86,26 @@ export async function sincronizar({ conGesto = false } = {}) {
         try { remoto = await descifrar(cuenta.clave, contenido); }
         catch (e) { remotoPendiente = { id, contenido }; ponerEstado("frase"); return; }
       }
-      // «versiones»: lo que este aparato tenía de cada apunte la última vez; así se sabe qué cambió de cada lado
-      const local = puente.datos();
-      const { conflictos, ...unido } = fusionar(local, remoto, cuenta.versiones || null);
+      // «versiones»: lo que este aparato tenía de cada apunte la última vez; así se sabe qué cambió de cada lado.
+      // Si otro aparato subió encima de lo último mío sin verlo, la base es la de antes (ver js/fusion.js)
+      if (!cuenta.aparato) cuenta.aparato = aleatorio();
+      const local = puente.datos(), base = baseParaJuntar(cuenta, remoto);
+      const { conflictos, ...unido } = fusionar(local, remoto, base);
       unido.bajas = podarBajas(unido.bajas);
       await puente.aplicar(unido, local);
-      const versiones = versionesTras(unido, local, puente.datos());   // antes de subir: lo que cambies mientras, cuenta como cambio
-      if (!remoto || huella(unido) !== huella(remoto)) {
-        const cifrado = await cifrar(cuenta.clave, { app: "ucoral", version: 1, ...unido });
+      const ahora = puente.datos();   // antes de subir: lo que cambies mientras, cuenta como cambio
+      const versiones = versionesTras(unido, local, ahora);
+      let marca = null;
+      if (hayQueSubir(cuenta, remoto, unido)) {
+        marca = aleatorio();
+        const cifrado = await cifrar(cuenta.clave, { app: "ucoral", version: 1, ...conMarca(unido, remoto, cuenta.aparato, marca) });
         const sobre = { app: "ucoral", formato: 1, sal: cuenta.sal, iteraciones: cuenta.iteraciones, ...cifrado };
         if (id) await Nube.actualizar(id, sobre).catch(async e => { if (e.codigo === 404) id = await Nube.crear(sobre); else throw e; });
         else id = await Nube.crear(sobre);
       }
       cuenta.archivo = id;
       cuenta.ultima = Date.now();
-      cuenta.versiones = versiones;
+      Object.assign(cuenta, marca ? trasSubir(cuenta, remoto, marca, versiones, versionesLeidas(remoto, unido, ahora, base)) : { versiones });
       await guardarCuenta();
       ponerEstado("al-dia");
       if (conflictos) puente.avisar(conflictos === 1
@@ -125,8 +133,11 @@ function pintarDialogo(detalle = "") {
   $("cuError").textContent = "";
   if (!cuenta && !correoPendiente) {
     mostrarSeccion("intro");
-    $("cuEntrar").disabled = !Nube.configurado();
-    $("cuSinConfigurar").hidden = Nube.configurado();
+    // En la app de Android, Google no deja entrar en una ventana dentro de la app: falta su inicio de sesión del teléfono
+    const soloWeb = !!window.Capacitor?.isNativePlatform?.();
+    $("cuEntrar").disabled = !Nube.configurado() || soloWeb;
+    $("cuSinConfigurar").hidden = Nube.configurado() || soloWeb;
+    $("cuSoloWeb").hidden = !soloWeb;
     $("cuFraseCambio").hidden = estado !== "frase";
     return;
   }

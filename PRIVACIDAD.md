@@ -15,7 +15,7 @@ Si tocas **«Entrar con Google»**:
 - **Qué pedimos a Google:**
   - Permiso para guardar en la **carpeta oculta de Ucoral en tu Google Drive** (`drive.appdata`). Con ese permiso Ucoral **no puede ver, abrir ni cambiar tus demás archivos de Drive**.
   - Tu **correo**, solo para mostrarte con qué cuenta entraste.
-- **Qué se guarda en tu Drive:** un solo archivo con tus apuntes y materias, **cifrado en tu aparato con tu frase secreta** antes de subirse (AES-GCM de 256 bits). Sin tu frase nadie puede leerlo: ni Google, ni quien mantiene Ucoral. Junto al archivo cifrado van datos técnicos sin contenido: la «sal» del cifrado y la fecha de cambio.
+- **Qué se guarda en tu Drive:** un solo archivo con tus apuntes y materias, **cifrado en tu aparato con tu frase secreta** antes de subirse (AES-GCM de 256 bits). Sin tu frase nadie puede leerlo: ni Google, ni quien mantiene Ucoral. Junto al archivo cifrado van datos técnicos sin contenido: la «sal» del cifrado y la fecha de cambio. Dentro del archivo cifrado, cada aparato deja una marca al azar que no dice qué aparato es; sirve para notar si dos aparatos guardaron al mismo tiempo y que no se pierda lo de ninguno.
 - **Tu frase secreta nunca sale de tu aparato** y no se guarda en ningún lado. En cada aparato se guarda solo una clave derivada de ella, que el navegador no deja exportar.
 - **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para lo que tú decides compartir (ver «Compartir por enlace» y «Materias en equipo») y para los avisos con la app cerrada, si los activas (ver «Recordatorios»).
 - **Horario, calificaciones y entregas** viajan dentro del mismo archivo cifrado.
