@@ -249,6 +249,14 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .opciones label:has(input:checked) { border-color: var(--primario); background: var(--primario-suave); font-weight: 600; }
 .opciones input { accent-color: var(--primario); margin: 0; }
 .ajuste { padding: 14px 0; border-top: 1px solid var(--borde); }
+/* Copia de seguridad: la contraseña (si se cifra) y lo que dijo la revisión */
+.copia-claves { display: grid; gap: 10px; margin: 12px 0; }
+.copia-claves[hidden] { display: none; }
+.copia-claves .nota { margin: 0; }
+.ajuste .copia-estado { margin: 10px 0 0; font-weight: 600; }
+.ajuste .copia-estado:empty { display: none; }
+.ajuste .copia-estado[data-tono="bien"] { color: var(--ok-texto); }
+.ajuste .copia-estado[data-tono="mal"] { color: var(--peligro); }
 .fila-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .version { font-size: 13px; margin: 6px 0 0; color: var(--texto-2); }
 

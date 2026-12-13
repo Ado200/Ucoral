@@ -22,10 +22,11 @@ import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
 import { pintarAjusteApoyo } from "./apoyo.js";
+import { partesDeCopia, cifrarCopia, abrirCopia } from "./copia.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.15.0";
+export const VERSION = "8.16.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1261,28 +1262,76 @@ function pintarBarraSistema() {
   if (fondo) document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", fondo));
 }
 
+// ---------- Copia de seguridad (js/copia.js): normal o cifrada, revisada al hacerla y al abrirla ----------
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const resumenCopia = r => [plural(r.apuntes, "apunte", "apuntes"), r.materias && plural(r.materias, "materia", "materias"), r.notasDeVoz && plural(r.notasDeVoz, "nota de voz", "notas de voz")]
+  .filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1");
+const fechaCopia = f => f ? ", del " + new Date(f).toLocaleDateString("es-MX", { dateStyle: "medium" }) : "";
+function estadoCopia(texto, tono = "") {
+  $("copiaEstado").textContent = texto;
+  $("copiaEstado").dataset.tono = tono;
+}
+
 async function exportar() {
-  const copia = { app: "ucoral", version: 1, fecha: new Date().toISOString(), materias: [...estado.materias.values()], notas: estado.notas };
-  // Las notas de voz van dentro de la misma copia, una por una (así no se junta todo en memoria)
-  const grabaciones = await grabacionesParaCopia(estado.notas);
-  const partes = [JSON.stringify(copia, null, 2).replace(/\n}$/, "")];
-  if (grabaciones.length) partes.push(',\n  "grabaciones": {\n    ', ...grabaciones.flatMap((g, i) => i ? [",\n    ", g] : [g]), "\n  }");
-  partes.push("\n}\n");
-  const blob = new Blob(partes, { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "ucoral-copia-" + new Date().toISOString().slice(0, 10) + ".json";
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  avisar(grabaciones.length ? `Copia descargada, con ${grabaciones.length === 1 ? "1 nota de voz" : grabaciones.length + " notas de voz"}.` : "Copia descargada.");
+  const cifrada = $("copiaCifrar").checked, clave = $("copiaClave1").value;
+  if (cifrada && clave.length < 8) return estadoCopia("La contraseña necesita al menos 8 caracteres.", "mal");
+  if (cifrada && clave !== $("copiaClave2").value) return estadoCopia("Las dos contraseñas no son iguales.", "mal");
+  const boton = $("btnExportar");
+  boton.disabled = true;
+  estadoCopia(cifrada ? "Cifrando y revisando la copia…" : "Preparando y revisando la copia…");
+  try {
+    const datos = { materias: [...estado.materias.values()], notas: estado.notas, grabaciones: await grabacionesParaCopia(estado.notas) };
+    const blob = new Blob(cifrada ? [JSON.stringify(await cifrarCopia(datos, clave))] : (await partesDeCopia(datos)).partes, { type: "application/json" });
+    // Antes de guardarla se abre como se abriría después: si algo no cuadra, no se descarga
+    const r = await abrirCopia(await blob.text(), async intento => intento === 1 ? clave : null);
+    if (!r.ok || !r.verificada) throw new Error("La copia no pasó la revisión: " + (r.motivo || "sin verificación"));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ucoral-copia${cifrada ? "-cifrada" : ""}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    estadoCopia(`${cifrada ? "Copia cifrada lista" : "Copia lista"} y revisada: ${resumenCopia(r.resumen)}.`, "bien");
+    if (cifrada) $("copiaClave1").value = $("copiaClave2").value = "";
+  } catch (e) {
+    console.error(e);
+    estadoCopia("No pude hacer la copia. Revisa el espacio libre y vuelve a intentar.", "mal");
+  } finally { boton.disabled = false; }
+}
+
+// Pide la contraseña de una copia cifrada; si la anterior no la abrió, lo dice
+function pedirClaveCopia(intento, fecha) {
+  const d = $("dlgClaveCopia");
+  $("ccFecha").textContent = fechaCopia(fecha);
+  $("ccError").textContent = intento > 1 ? "Esa contraseña no abre la copia. Revisa mayúsculas, acentos y espacios." : "";
+  $("ccClave").value = "";
+  d.returnValue = "";
+  d.showModal();
+  $("ccClave").focus();
+  return new Promise(resolver => d.addEventListener("close", () => resolver(d.returnValue === "abrir" ? $("ccClave").value : null), { once: true }));
+}
+
+const MOTIVOS_COPIA = {
+  "no-es-copia": "Ese archivo no es una copia de Ucoral.",
+  danada: "Esa copia está dañada: algo en el archivo cambió desde que se hizo.",
+  cancelada: ""
+};
+
+// Revisa una copia sin cargar nada
+async function revisarCopia(archivo) {
+  estadoCopia("Revisando la copia…");
+  const r = await abrirCopia(await archivo.text(), pedirClaveCopia);
+  if (!r.ok) return estadoCopia(MOTIVOS_COPIA[r.motivo] || "", r.motivo === "cancelada" ? "" : "mal");
+  estadoCopia(r.verificada
+    ? `Esta copia está completa: ${resumenCopia(r.resumen)}${fechaCopia(r.resumen.fecha)}${r.cifrada ? ". Va cifrada" : ""}.`
+    : `Esta copia se puede cargar (${resumenCopia(r.resumen)}), pero es de una versión anterior de Ucoral y no trae con qué revisarla.`, r.verificada ? "bien" : "");
 }
 
 async function importar(archivo) {
-  let datos;
-  try { datos = JSON.parse(await archivo.text()); } catch (e) { avisar("Ese archivo no es una copia de Ucoral."); return; }
-  if (!datos || datos.app !== "ucoral" || !Array.isArray(datos.notas)) { avisar("Ese archivo no es una copia de Ucoral."); return; }
+  const r = await abrirCopia(await archivo.text(), pedirClaveCopia);
+  if (!r.ok) { if (r.motivo !== "cancelada") avisar(MOTIVOS_COPIA[r.motivo] + (r.motivo === "danada" ? " No cargué nada." : "")); return; }
+  const datos = r.datos;
   let nuevas = 0, actualizadas = 0;
   for (const m of datos.materias || []) {
     if (!m || !m.id || !m.nombre) continue;
@@ -1580,6 +1629,17 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     e.target.value = "";
     if (f) { $("dlgAjustes").close(); await importar(f); }
   });
+  $("archivoRevisar").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) await revisarCopia(f);
+  });
+  $("copiaCifrar").addEventListener("change", () => {
+    $("copiaClaves").hidden = !$("copiaCifrar").checked;
+    estadoCopia("");
+    if ($("copiaCifrar").checked) $("copiaClave1").focus();
+  });
+  $("ccCancelar").addEventListener("click", () => $("dlgClaveCopia").close());
 
   // Atajos de teclado: «/» busca y «n» crea un apunte
   document.addEventListener("keydown", e => {
@@ -1682,7 +1742,7 @@ async function iniciar() {
   iniciarCaptura({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, escanear: (n, i) => abrirEscaner(n, n.fotos[i], i) });
   iniciarEscaner({ actualizar: () => actual, avisar, agregarFoto: agregarFotoEscaneada, agregarTexto: agregarTextoEscaneado, esLista: n => !(TIPOS[n.tipo] || TIPOS.apunte).texto, nativa: esNativa() });
   iniciarMano({ avisar, guardar: guardarHojas, alLeer: n => guardarHojas(n), alEmpezar: n => { if (actual === n && !$("dlgMano").open) pintarHojas(n); }, alCerrar: n => { if (actual === n) { pintarHojas(n); $("edMano").focus(); } } });
-  iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
+  iniciarGrabadora({ actualizar: () => actual, cambiar: cambio, avisar, confirmar, notas: () => estado.notas, guardar: n => { n.editada = Date.now(); return guardarNota(n); } });
   iniciarAvisosNativos({ notas: () => estado.notas, materias: () => estado.materias });
   iniciarResumen({ actualizar: () => actual, cambiar: cambio, avisar });
   iniciarCompartir({ actualizar: () => actual, cambiar: cambio, avisar, materiaDe: n => { const m = estado.materias.get(n.materia); return m ? m.nombre : ""; } });

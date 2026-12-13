@@ -376,13 +376,22 @@ async function descargar(a, i) {
   setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
 }
 
+// Las dos versiones de un apunte que se cambió en dos aparatos comparten la misma grabación: ¿otro apunte la usa?
+const usaAudio = (n, id) => (n.audios || []).some(x => x.id === id);
+const otraQueLaUsa = (id, menos) => ((deps.notas && deps.notas()) || []).find(n => n.id !== menos && usaAudio(n, id));
+
 async function quitar(a, i) {
   const n = notaAbierta;
   if (!n || !(await deps.confirmar(`¿Quitar la grabación ${i + 1}?`, "El audio se borrará de este aparato. El texto del apunte se queda igual.", "Quitar grabación"))) return;
   if (transcripcion && transcripcion.audio === a) { detenerTranscripcion(); await transcripcion.motor.terminado; }
   if (reproductor.id === a.id) soltarAudios();
   n.audios = (n.audios || []).filter(x => x.id !== a.id);
-  await borrarAudios(a.id).catch(() => {});
+  const otra = otraQueLaUsa(a.id, n.id);
+  if (!otra) await borrarAudios(a.id).catch(() => {});
+  else {   // la otra versión del apunte la sigue usando: ahora es suya (así se borra cuando se borre esa)
+    const blob = await leerAudio(a.id).catch(() => null);
+    if (blob) await guardarAudio(a.id, otra.id, blob).catch(() => {});
+  }
   deps.cambiar();
   pintarAudios(n);
 }
@@ -541,14 +550,16 @@ function resaltar(id, t) {
 // ----- Copia de seguridad: las grabaciones viajan dentro del archivo, como texto (base64) -----
 const aTexto = blob => new Promise((ok, mal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => mal(f.error); f.readAsDataURL(blob); });
 
-// Partes listas para el archivo de copia (cada grabación por separado, para no juntar todo en memoria)
+// Las grabaciones para el archivo de copia: [[id, audio como texto], …] (js/copia.js las escribe una por una)
 export async function grabacionesParaCopia(notas) {
-  const partes = [];
+  const pares = [], vistas = new Set();
   for (const n of notas) for (const a of n.audios || []) {
+    if (vistas.has(a.id)) continue;   // la comparten las dos versiones de un apunte: va una vez
+    vistas.add(a.id);
     const blob = await leerAudio(a.id).catch(() => null);
-    if (blob) partes.push(JSON.stringify(a.id) + ": " + JSON.stringify(await aTexto(blob)));
+    if (blob) pares.push([a.id, await aTexto(blob)]);
   }
-  return partes;
+  return pares;
 }
 
 export async function restaurarGrabaciones(grabaciones, notas) {
@@ -568,19 +579,18 @@ export async function restaurarGrabaciones(grabaciones, notas) {
   return k;
 }
 
-// Borra los audios de apuntes que ya no existen (los borraste para siempre aquí o en otro aparato)
-export async function borrarGrabacionesDe(notas) {
-  await borrarAudios(notas.flatMap(n => (n.audios || []).map(a => a.id))).catch(() => {});
-}
+// Borra los audios de apuntes que ya no existen (los borraste para siempre aquí o en otro aparato),
+// salvo los que otro apunte sigue usando (la otra versión de un apunte que se cambió en dos aparatos)
 export async function limpiarGrabacionesSueltas(notas) {
   const existen = new Set(notas.map(n => n.id));
-  const sueltas = (await audiosGuardados().catch(() => [])).filter(x => x.nota && !existen.has(x.nota)).map(x => x.id);
+  const enUso = new Set(notas.flatMap(n => (n.audios || []).map(a => a.id)));
+  const sueltas = (await audiosGuardados().catch(() => [])).filter(x => x.nota && !existen.has(x.nota) && !enUso.has(x.id)).map(x => x.id);
   if (sueltas.length) await borrarAudios(sueltas).catch(() => {});
   return sueltas.length;
 }
 
 // deps: { actualizar (la nota abierta), cambiar (guarda la nota abierta), guardar (guarda cualquier nota),
-//         avisar (muestra un aviso), confirmar (pregunta sí o no) }
+//         avisar (muestra un aviso), confirmar (pregunta sí o no), notas (todos los apuntes) }
 export function iniciarGrabadora(d) {
   deps = d;
   const boton = $("edGrabar"), menu = document.querySelector('#menuNuevo [data-nuevo="voz"]');

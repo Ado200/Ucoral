@@ -7,6 +7,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { textoDeCopia } from "../js/copia.js";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "/Ucoral/";
@@ -37,7 +38,7 @@ p.on("pageerror", e => errores.push(e.message));
 
 // Lo que hay guardado (apuntes y audios), leído directo de la base del navegador
 const notas = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open("ucoral"); r.onsuccess = () => { const q = r.result.transaction("notas").objectStore("notas").getAll(); q.onsuccess = () => ok(q.result); }; }));
-const audios = () => p.evaluate(() => new Promise(ok => {
+const audios = (pagina = p) => pagina.evaluate(() => new Promise(ok => {
   const r = indexedDB.open("ucoral-audio");
   r.onupgradeneeded = () => r.result.createObjectStore("audios");
   r.onsuccess = () => {
@@ -198,6 +199,53 @@ await q.click("#edGrabar");
 await q.waitForFunction(() => /micrófono/.test(document.querySelector("#aviso")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
 ok(/permiso para usar el micrófono/.test(await q.locator("#aviso").textContent().catch(() => "")) && await q.locator("#edGrabando").isHidden() && (await q.textContent("#edGrabar")) === "Grabar voz",
   "Si no das permiso al micrófono, lo dice claro y no se queda grabando");
+
+// ---------- 7. Una nota de voz que comparten dos versiones de un apunte ----------
+// Si un apunte con nota de voz se cambió en dos aparatos, su «(otra versión)» lleva la misma grabación (el audio se queda
+// en el aparato donde se grabó). Borrar una versión o quitarle el audio no debe dejar a la otra sin él, y cuando ya
+// ninguna lo usa, se borra.
+const ctx3 = await navegador.newContext({ viewport: { width: 1200, height: 900 } });
+const s = await ctx3.newPage();
+s.on("pageerror", e => errores.push(e.message));
+await s.goto(APP);
+await s.waitForFunction(() => document.querySelector("#version") && document.querySelector("#version").textContent);
+const version = (id, titulo, audio) => ({ id, tipo: "apunte", titulo, cuerpo: "Fotosíntesis: luz, agua y CO2", creada: 1, editada: 2, audios: [{ id: audio, dur: 2, tipo: "audio/webm", marcas: [] }] });
+const sonido = "data:audio/webm;base64,GkXfo0AgQoaBAUL3gQFC8oEEQvOBCEKChHdlYm0=";
+const copiaCompartida = await textoDeCopia({ materias: [], fecha: new Date().toISOString(),
+  notas: [version("otra-1", "Biología (otra versión)", "a-uno"), version("n-uno", "Biología", "a-uno"), version("otra-2", "Química (otra versión)", "a-dos"), version("n-dos", "Química", "a-dos")],
+  grabaciones: [["a-uno", sonido], ["a-dos", sonido]] });
+await s.setInputFiles("#archivoImportar", { name: "copia.json", mimeType: "application/json", buffer: Buffer.from(copiaCompartida) });
+await s.waitForFunction(() => /Listo/.test(document.querySelector("#aviso")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
+const duenaDe = async id => ((await audios(s)).find(a => a.id === id) || {}).nota || null;
+ok(await duenaDe("a-uno") === "n-uno" && await duenaDe("a-dos") === "n-dos" && (await audios(s)).length === 2, "Cada apunte y su «(otra versión)» comparten una sola grabación");
+const abrirEnS = async id => { await s.$eval(`[data-abrir="${id}"]`, b => b.click()); await s.waitForTimeout(400); };
+const borrarParaSiempre = async id => {
+  await abrirEnS(id);
+  await s.click("#edBorrar");
+  await s.waitForTimeout(300);
+  await s.evaluate(() => document.querySelector('#filtros [data-vista="papelera"]').click());
+  await s.waitForTimeout(300);
+  await s.click(`[data-eliminar="${id}"]`);
+  await s.click("#dcSi");
+  await s.waitForTimeout(600);
+  await s.evaluate(() => document.querySelector('#filtros [data-vista="todo"]').click());
+  await s.waitForTimeout(300);
+};
+await borrarParaSiempre("n-uno");
+ok(await duenaDe("a-uno"), "Borrar para siempre una versión no le quita la nota de voz a la otra");
+await borrarParaSiempre("otra-1");
+ok(!(await duenaDe("a-uno")), "Al borrar también la otra versión, la grabación se borra del aparato");
+await abrirEnS("n-dos");
+await s.click("[data-audio-quitar]");
+await s.click("#dcSi");
+await s.waitForTimeout(600);
+await s.click("#edCerrar");
+await s.waitForTimeout(300);
+ok(await duenaDe("a-dos") === "otra-2", "Quitar la grabación de una versión no se la quita a la otra (ahora es de la otra)");
+await borrarParaSiempre("otra-2");
+ok(!(await duenaDe("a-dos")), "Cuando ya ningún apunte la usa, la grabación se borra del aparato");
+await ctx3.close();
+ok(!errores.length, "Sin errores en la página (versiones con la misma nota de voz)" + (errores.length ? ": " + errores.join(" | ") : ""));
 await navegador.close();
 
 servidor.close();
