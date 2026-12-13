@@ -195,16 +195,37 @@
       if (textoDe(rico) !== v) { ultimo = v; render(v); contar(v); }
       return rico.innerHTML;
     },
-    // Agrega renglones al final sin tocar el formato de lo que ya hay (texto escaneado de una foto)
-    agregar(texto) {
+    // Agrega renglones al final sin tocar el formato de lo que ya hay (texto escaneado de una foto,
+    // una grabación pasada a texto). titulo: un subtítulo antes de los renglones.
+    agregar(texto, { titulo = "" } = {}) {
       const renglones = String(texto || "").replace(/\r/g, "").split("\n");
       if (!renglones.join("").trim()) return;
       if (!textoDe(rico).trim()) rico.innerHTML = "";   // nota vacía: sin el renglón vacío del principio
+      if (titulo) {
+        const h = document.createElement("h3");
+        h.textContent = titulo;
+        rico.appendChild(h);
+      }
       for (const l of renglones) {
         const p = document.createElement("p");
         if (l) p.textContent = l; else p.appendChild(document.createElement("br"));
         rico.appendChild(p);
       }
+      sincronizar();
+    },
+    // Lo que dictas sigue el último renglón (o empieza uno si la nota está vacía): se ve al momento,
+    // no mueve tu cursor y no le quita el formato a lo que ya escribiste
+    seguir(texto) {
+      texto = String(texto || "").replace(/\s+/g, " ").trim();
+      if (!texto) return;
+      if (!textoDe(rico).trim()) rico.innerHTML = "";
+      const fin = rico.lastChild;
+      let b = fin && fin.nodeType === 3 && fin.nodeValue.trim() ? rico : [...rico.querySelectorAll("p,div,h1,h2,h3,li,blockquote")].pop();
+      if (!b) { b = document.createElement("p"); rico.appendChild(b); }
+      const ultimo = b.lastChild;
+      if (ultimo && ultimo.nodeName === "BR") ultimo.remove();   // el salto que deja un renglón vacío
+      const antes = b.textContent;
+      b.appendChild(document.createTextNode((antes.trim() && !/\s$/.test(antes) ? " " : "") + texto));
       sincronizar();
     }
   };

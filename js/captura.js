@@ -1,6 +1,7 @@
 // Captura: compartir hacia Ucoral, fotos dentro de la nota (comprimidas) y dictado por voz.
 // Las fotos viven dentro de la nota: viajan con tus apuntes, cifrados, al sincronizar.
 import { escapar } from "./datos.js";
+import { puedeDictar, puedeEnAparato, comoEscuchar, reconocedor, quienEscucha, servicioAceptado, aceptarServicio, apartar, liberar, seguirTexto } from "./escucha.js";
 
 // Lo que llega desde «Compartir» de otra app (share_target en manifest.webmanifest)
 export function leerCompartido() {
@@ -39,53 +40,100 @@ export function pintarFotos(n) {
   caja.innerHTML = fotos.map((src, i) => `<figure class="ed-foto"><img src="${escapar(src)}" alt="Foto ${i + 1} de la nota"><button type="button" class="ed-foto-quitar" data-foto-quitar="${i}" aria-label="Quitar foto ${i + 1}">×</button><button type="button" class="ed-foto-escanear" data-foto-escanear="${i}" aria-label="Escanear la foto ${i + 1} (recortarla o sacar su texto)" title="Escanear"><svg class="ic" aria-hidden="true"><use href="#i-escaner"/></svg></button></figure>`).join("");
 }
 
-// Dictado: el navegador escucha y el texto se agrega al final de la nota (Chrome, Edge y Safari)
-const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
-let dictando = null;
+// Dictado: lo que dices se agrega al final de la nota. Dentro del aparato si el navegador sabe (js/escucha.js);
+// si no, con el servicio de voz del navegador, pero solo después de preguntarte una vez.
+let dictando = null, preparando = false, bajando = false;
 
-function pintarDictado(activo) {
+const ERRORES = {
+  "not-allowed": "Ucoral necesita permiso para usar el micrófono.",
+  "audio-capture": "No encontré un micrófono en este aparato.",
+  "network": "Sin internet este navegador no puede dictar.",
+  "language-not-supported": "Tu navegador no sabe dictar en español."
+};
+
+function pintarDictado() {
   const b = document.getElementById("edDictar");
   if (!b) return;
-  b.setAttribute("aria-pressed", String(activo));
-  b.textContent = activo ? "Escuchando… (toca para parar)" : "Dictar";
+  b.setAttribute("aria-pressed", String(!!dictando));
+  b.disabled = bajando;
+  b.textContent = dictando ? (dictando.local ? "Escuchando en tu aparato… (toca para parar)" : "Escuchando… (toca para parar)")
+    : bajando ? "Bajando el español…" : "Dictar";
 }
 
 function detenerDictado() {
-  const r = dictando;
+  const d = dictando;
   dictando = null;
-  if (r) r.stop();
-  pintarDictado(false);
+  if (d) { try { d.r.stop(); } catch (e) { /* ya estaba parado */ } }
+  liberar("dictado");
+  pintarDictado();
 }
 
-function alternarDictado(n, deps) {
-  if (dictando) return detenerDictado();
-  const r = new Reconocer();
-  r.lang = "es-MX";
-  r.continuous = true;
-  r.interimResults = false;
+// Se ve al momento en el editor y no le quita el formato a lo que ya escribiste
+function agregarDictado(dicho) {
+  const caja = document.getElementById("edTexto"), base = caja.value, texto = seguirTexto(base, dicho);
+  if (window.ucoralRico && window.ucoralRico.seguir) return window.ucoralRico.seguir(texto);
+  caja.value = (base.trim() ? base.trimEnd() + " " : "") + texto;
+  caja.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function empezarDictado(n, deps, { lang, local }) {
+  const r = reconocedor({ lang, local });
+  const d = { r, local, reinicios: [] };
   r.onresult = e => {
     let nuevo = "";
     for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) nuevo += e.results[i][0].transcript;
-    if (!nuevo.trim() || deps.actualizar() !== n) return;
-    const caja = document.getElementById("edTexto"), base = caja.value;
-    n.cuerpo = (base.trim() ? base.trimEnd() + " " : "") + nuevo.trim();
-    caja.value = n.cuerpo;
-    deps.cambiar();
+    if (dictando !== d || !nuevo.trim() || deps.actualizar() !== n) return;
+    agregarDictado(nuevo.trim());
   };
   r.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      deps.avisar("Ucoral necesita permiso para usar el micrófono.");
-      detenerDictado();
-    }
+    if (dictando !== d || e.error === "no-speech" || e.error === "aborted") return;
+    const texto = e.error === "service-not-allowed"
+      ? (local ? "Falta el español en tu aparato. Toca «Dictar» para bajarlo otra vez." : "Tu navegador no dejó usar su servicio de voz.")
+      : ERRORES[e.error] || "El dictado se detuvo. Toca «Dictar» para seguir.";
+    detenerDictado();
+    deps.avisar(texto);
   };
-  // El navegador corta tras un silencio: si sigues dictando, se vuelve a encender
-  r.onend = () => { if (dictando === r) r.start(); };
-  dictando = r;
-  pintarDictado(true);
-  r.start();
+  // El navegador corta tras un silencio: si sigues dictando, se vuelve a encender (pero no en un ciclo sin fin)
+  r.onend = () => {
+    if (dictando !== d) return;
+    const t = Date.now();
+    d.reinicios = d.reinicios.filter(x => t - x < 10000).concat(t);
+    if (d.reinicios.length > 5) { detenerDictado(); return deps.avisar("El dictado se detuvo. Toca «Dictar» para seguir."); }
+    try { r.start(); } catch (err) { detenerDictado(); }
+  };
+  dictando = d;
+  pintarDictado();
+  try { r.start(); } catch (err) { detenerDictado(); deps.avisar("No pude empezar a dictar. Inténtalo otra vez."); }
 }
 
-// deps: { actualizar (devuelve la nota abierta), cambiar (guarda), avisar (muestra un aviso), escanear (nota, número de foto) }
+async function alternarDictado(n, deps) {
+  if (dictando) return detenerDictado();
+  if (preparando || bajando) return;
+  if (!apartar("dictado")) return deps.avisar("Espera a que termine de pasar la grabación a texto.");
+  preparando = true;
+  let como = null;
+  try { como = await comoEscuchar({ ...deps, alBajar: b => { bajando = b; pintarDictado(); } }, "dictar"); }
+  finally { preparando = false; }
+  if (!como || deps.actualizar() !== n || !document.getElementById("editor").open) { liberar("dictado"); return pintarDictado(); }
+  empezarDictado(n, deps, como);
+}
+
+// Ajustes › Dictado: cómo dicta este navegador y, si hace falta, el permiso de usar su servicio de voz
+export function pintarAjusteDictado() {
+  const sec = document.getElementById("ajDictado");
+  if (!sec) return;
+  sec.hidden = !puedeDictar();
+  if (sec.hidden) return;
+  const quien = quienEscucha(), casilla = document.getElementById("ajDictadoServicio");
+  document.getElementById("ajDictadoTexto").textContent = puedeEnAparato()
+    ? "Tu navegador pasa tu voz a texto aquí mismo: no sale de tu aparato y funciona sin internet. La primera vez baja el español (unos 60 MB)."
+    : `Este navegador no puede pasar tu voz a texto dentro de tu aparato: la manda a su servicio de voz${quien ? ` (de ${quien})` : ""}. Ucoral te pregunta antes de usarlo.`;
+  casilla.checked = servicioAceptado();
+  casilla.closest("label").hidden = puedeEnAparato() && !casilla.checked;
+}
+
+// deps: { actualizar (devuelve la nota abierta), cambiar (guarda), avisar (muestra un aviso), confirmar (pregunta sí o no),
+//         escanear (nota, número de foto) }
 export function iniciarCaptura(deps) {
   const archivo = document.getElementById("edArchivoFoto");
   document.getElementById("edFoto").addEventListener("click", () => archivo.click());
@@ -110,7 +158,10 @@ export function iniciarCaptura(deps) {
     deps.cambiar();
   });
   const dictar = document.getElementById("edDictar");
-  dictar.hidden = !Reconocer; // si el navegador no puede dictar, el botón no aparece
+  dictar.hidden = !puedeDictar(); // si el navegador no puede dictar, el botón no aparece
   dictar.addEventListener("click", () => { const n = deps.actualizar(); if (n) alternarDictado(n, deps); });
   document.getElementById("editor").addEventListener("close", detenerDictado);
+  const casilla = document.getElementById("ajDictadoServicio");
+  if (casilla) casilla.addEventListener("change", () => { aceptarServicio(casilla.checked); pintarAjusteDictado(); });
+  pintarAjusteDictado();
 }
