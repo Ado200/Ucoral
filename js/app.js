@@ -21,7 +21,7 @@ import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js"
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.7.0";
+export const VERSION = "8.8.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

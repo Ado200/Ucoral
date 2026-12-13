@@ -36,6 +36,7 @@ Solo si tocas **«Compartir»** en una nota:
 - Las **fotos** se quedan dentro de la nota, comprimidas en tu aparato. Si tienes cuenta, viajan con ella, cifradas.
 - Al **escanear** o **leer tu horario desde una foto**, recortar, enderezar y leer el texto pasa en tu aparato: la foto no sale de él. La primera vez, Ucoral descarga el lector de texto (unos 6 MB) desde jsDelivr y lo guarda para usarlo sin internet. Esa descarga no lleva tu foto ni tu texto. El escaneo se guarda en la nota como cualquier otra foto.
 - Las **hojas a mano** se guardan dentro de la nota (los trazos, no una foto) y, si tienes cuenta, viajan con ella, cifradas. Leer tu letra pasa en tu aparato: con el reconocedor de letra del navegador, si lo trae (funciona sin internet), o con el mismo lector de texto del escáner. Tu letra no sale de tu aparato para leerse.
+- La **huella** (o la cara) para abrir el Diario la revisa tu aparato: Ucoral nunca la ve ni la guarda. En la app de Android, el teléfono solo le contesta si fuiste tú. En el navegador, tu aparato crea una llave solo para Ucoral y Ucoral guarda únicamente el número de esa llave, en ese aparato. No se sincroniza ni sale de ahí.
 
 ## Lo que no hacemos
 

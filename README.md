@@ -49,10 +49,10 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 1. **Fase 1 · Base:** ✅
 2. **Fase 2 · Cuenta y nube:** ✅ entrar con Google, guardar en tu propio Drive, cifrado y sincronizar entre aparatos.
 3. **Fase 3 · Entregas y recordatorios:** ✅ entregas con fecha límite, recordatorios, horario de clases, calificaciones y archivar semestres.
-4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN.
+4. **Fase 4 · Diario:** ✅ una entrada por día con ánimo, calendario, racha, gráfica del mes, «Hace un año» y bloqueo con PIN o con tu huella.
 5. **Fase 5 · Captura:** ✅ compartir desde otras apps (Android, con la app instalada), fotos dentro de la nota, dictado por voz, notas de voz con cada renglón enlazado al audio, leer el horario desde una foto, escanear hojas y pizarrones (recorte automático y su texto) y escribir a mano con lápiz y buscar dentro de tu letra.
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare) y exportar a PDF. Faltan las notas en equipo y las materias compartidas.
-7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Faltan la huella o Face ID, el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
+7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella. Faltan el widget, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
 ### Lectura y estudio
 
@@ -65,6 +65,7 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Buscar dentro de tu letra:** Ucoral lee lo que escribes en tu aparato (con el reconocedor de letra del navegador si lo trae, si no con el mismo lector del escáner) cuando haces una pausa y al cerrar la hoja. Buscar una palabra encuentra el apunte y la resalta en tu letra, en la lista, en el apunte y en la hoja, aunque el lector se haya equivocado en una letra. Lo leído sale debajo de la hoja y lo puedes corregir en «Texto de tu letra». La letra de molde se lee bien; la letra corrida, a medias.
 - **Progreso:** en las vistas (o con «Ver tu progreso» en Hoy) ves tu semana: cuánto estudiaste y cuánto más o menos que la semana pasada a la misma hora, tu racha, tus entregas de la semana, tus tarjetas por repasar, una gráfica de minutos por día (la semana pasada y esta), cuánto estudiaste cada materia en los últimos 30 días, el promedio de cada materia junto a lo mínimo para aprobar y lo que hiciste en la semana. El estudio sale del cronómetro de «Estudiar», que también está ahí. Cada gráfica se puede ver como tabla y se recorre con el teclado. Todo se calcula en tu aparato.
 - **Colores:** en Ajustes → Color eliges entre Arrecife (el de siempre), Océano, Bosque, Lavanda, Atardecer y Grafito. Cada uno trae su versión clara y oscura, y sigue el tema que elijas. Se guarda solo en ese aparato, como el tema. Los colores de tus materias no cambian.
+- **Huella en el Diario:** con el PIN puesto, en Diario → Protección toca «Abrir también con tu huella». En la app de Android usa el lector del teléfono (solo las huellas o la cara registradas; el PIN o el patrón del teléfono no abren el diario) y la pide sola cuando vuelves al Diario. En el navegador usa el lector del aparato (huella de Android, Windows Hello, Touch ID o Face ID) y la pide al tocar «Abrir con tu huella». El PIN siempre sigue sirviendo y quitar el PIN quita la huella. Como el PIN, protege la pantalla: no cifra lo que hay en el aparato.
 
 ## Bitácora y capturas
 
@@ -81,7 +82,7 @@ La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambi
 **Armarla en tu compu (para Google Play):**
 
 1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega el permiso de avisos a la hora exacta).
+2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella).
 3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
 4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
 5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
@@ -132,6 +133,7 @@ css/progreso.css         la pantalla de Progreso y sus gráficas
 js/app.js                pantalla: lista, filtros, editor, materias, papelera, ajustes
 js/rico.js               el editor con formato (limpia el HTML antes de mostrarlo)
 js/diario.js             el diario
+js/huella.js             abrir el Diario con la huella (lector del teléfono en Android, WebAuthn en el navegador)
 js/progreso.js           Progreso: las cifras de tu semana y sus gráficas (se calculan en el aparato)
 js/captura.js            fotos, dictado y compartir desde otras apps
 js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su momento y escucharlo
@@ -173,6 +175,7 @@ pruebas/trazos.mjs       las cuentas de las hojas a mano: guardar, simplificar, 
 pruebas/mano.mjs         escribir a mano en un navegador (lápiz con presión, mouse y dedo) y buscar en la letra
 pruebas/progreso-calculos.mjs las cuentas de Progreso: semana contra la pasada, racha, materias y calificaciones
 pruebas/progreso.mjs     Progreso en un navegador (gráficas, teclado, tabla, celular) y los colores de la app
+pruebas/huella.mjs       abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 
