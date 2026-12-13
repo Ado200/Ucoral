@@ -59,6 +59,8 @@ jobs:
         run: node pruebas/dictado.mjs
       - name: Resumir el apunte y sugerir tarjetas de repaso (con una IA del navegador de mentira)
         run: node pruebas/resumen.mjs
+      - name: Widget «Hoy» de Android (lo que le pasa la app y sus botones, con el plugin de mentira)
+        run: node pruebas/widget.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4

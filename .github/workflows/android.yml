@@ -15,6 +15,7 @@ on:
       - "package-lock.json"
       - "js/nativo.js"
       - "js/huella.js"
+      - "js/widget.js"
       - "scripts/**"
 
 permissions:

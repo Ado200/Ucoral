@@ -4,10 +4,14 @@
 // - Número de versión: el de js/app.js y, si existe, el número de la compilación de GitHub (para que cada APK actualice al anterior).
 // - Firma fija si hay una llave (variable UCORAL_FIRMA con la ruta del archivo .p12): así cada APK nuevo se instala encima
 //   del anterior sin borrar tus apuntes. Sin llave, cada APK sale con una firma distinta.
-import { readFile, writeFile } from "node:fs/promises";
+// - El widget «Hoy» para la pantalla de inicio (scripts/android/): su dibujo y sus botones en Java, sus colores y textos,
+//   y el plugin que lo une con la app (MainActivity lo registra).
+import { readFile, writeFile, readdir, mkdir, cp } from "node:fs/promises";
 
 const MANIFIESTO = "android/app/src/main/AndroidManifest.xml";
 const GRADLE = "android/app/build.gradle";
+const APP_ID = JSON.parse(await readFile("capacitor.config.json", "utf8")).appId;
+const PAQUETE = "android/app/src/main/java/" + APP_ID.replaceAll(".", "/");
 
 let m = await readFile(MANIFIESTO, "utf8");
 // RECORD_AUDIO y MODIFY_AUDIO_SETTINGS: las notas de voz (la app pide permiso la primera vez que grabas)
@@ -15,7 +19,23 @@ let m = await readFile(MANIFIESTO, "utf8");
 for (const permiso of ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.USE_BIOMETRIC"]) {
   if (!m.includes(`"${permiso}"`)) m = m.replace("</manifest>", `    <uses-permission android:name="${permiso}" />\n</manifest>`);
 }
+// El widget «Hoy»: Android lo encuentra por este receptor (no se abre a otras apps)
+if (!m.includes(".UcoralWidget\"")) m = m.replace("</application>", `    <receiver android:name="${APP_ID}.UcoralWidget" android:exported="false" android:label="@string/uw_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ucoral_widget_info" />
+        </receiver>
+    </application>`);
 await writeFile(MANIFIESTO, m);
+
+// El código del widget va en el paquete de la app (MainActivity.java reemplaza a la que crea Capacitor)
+await mkdir(PAQUETE, { recursive: true });
+for (const archivo of await readdir("scripts/android/java")) {
+  const java = await readFile(`scripts/android/java/${archivo}`, "utf8");
+  await writeFile(`${PAQUETE}/${archivo}`, java.replace(/^package [\w.]+;/m, `package ${APP_ID};`));
+}
+await cp("scripts/android/res", "android/app/src/main/res", { recursive: true });
 
 const version = ((await readFile("js/app.js", "utf8")).match(/VERSION = "([\d.]+)"/) || [])[1] || "1.0.0";
 const compilacion = Number(process.env.GITHUB_RUN_NUMBER || 1);
@@ -41,4 +61,4 @@ android {
 }
 `;
 await writeFile(GRADLE, g);
-console.log(`Android listo: versión ${version} (${compilacion}), avisos a la hora exacta${process.env.UCORAL_FIRMA ? ", firma fija" : ", sin firma fija"}.`);
+console.log(`Android listo: versión ${version} (${compilacion}), avisos a la hora exacta, widget «Hoy»${process.env.UCORAL_FIRMA ? ", firma fija" : ", sin firma fija"}.`);

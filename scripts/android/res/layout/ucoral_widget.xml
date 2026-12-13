@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El widget «Hoy» de Ucoral. Lo llena UcoralWidget.java; los textos de aquí son los de la vista previa al elegir el widget. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/uw_fondo"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/uw_fecha"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/uw_ej_fecha"
+            android:textColor="@color/uw_texto_2"
+            android:textSize="13sp" />
+
+        <ImageView
+            android:id="@+id/uw_voz"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/uw_boton_redondo"
+            android:contentDescription="@string/uw_voz"
+            android:padding="8dp"
+            android:src="@drawable/uw_ic_voz"
+            android:tint="@color/uw_texto" />
+
+        <ImageView
+            android:id="@+id/uw_nuevo"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/uw_boton_primario"
+            android:contentDescription="@string/uw_nuevo"
+            android:padding="8dp"
+            android:src="@drawable/uw_ic_mas"
+            android:tint="@color/uw_sobre_primario" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/uw_clase_caja"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/uw_clase_etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.06"
+                android:maxLines="1"
+                android:text="@string/uw_ej_etiqueta"
+                android:textColor="@color/uw_primario"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <!-- Solo en el widget chico (sin el renglón de la hora): la hora junto a «SIGUE» -->
+            <TextView
+                android:id="@+id/uw_clase_hora"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/uw_texto_2"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/uw_clase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/uw_ej_clase"
+            android:textColor="@color/uw_texto"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/uw_clase_detalle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/uw_ej_detalle"
+            android:textColor="@color/uw_texto_2"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/uw_entregas_caja"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/uw_vencidas"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="@color/uw_peligro"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/uw_entregas_cuenta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/uw_ej_entregas"
+                android:textColor="@color/uw_texto"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/uw_entrega"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/uw_ej_entrega"
+            android:textColor="@color/uw_texto_2"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/uw_repasar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/uw_boton"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:maxLines="1"
+        android:minHeight="32dp"
+        android:paddingStart="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="6dp"
+        android:text="@string/uw_ej_repasar"
+        android:textColor="@color/uw_texto"
+        android:textSize="13sp" />
+</LinearLayout>

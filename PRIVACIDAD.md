@@ -44,6 +44,11 @@ Solo si tocas **«Compartir»** en una nota:
 - **Resumir** y las **tarjetas sugeridas** se hacen en tu aparato: Ucoral elige las frases y arma las tarjetas sin mandar tu apunte a ningún lado.
 - Si tu navegador trae su propia IA (Chrome 138 o más nuevo en computadora) y tocas «Resumir con la IA de tu navegador», el resumen también se hace dentro de tu aparato. La primera vez, el navegador baja esa IA (varios GB) de su propio servidor; esa descarga no lleva tu apunte. Ucoral no usa ninguna IA en internet.
 
+## Widget «Hoy» (app de Android)
+
+- Si pones el widget en tu pantalla de inicio, ahí se ve tu próxima clase (materia, hora y salón), cuántas entregas tienes, el título de la siguiente y cuántas tarjetas te tocan. Quien vea tu pantalla de inicio también lo ve: si no quieres, no lo pongas o quítalo (mantenlo presionado → Quitar).
+- Para dibujarlo con la app cerrada, Ucoral guarda esos datos dentro del teléfono, en su espacio privado. No salen del teléfono ni se suben a ningún lado. Nunca lleva el Diario ni el texto de tus apuntes.
+
 ## Lo que no hacemos
 
 - No usamos analítica, anuncios ni rastreadores. Las cifras y gráficas de «Progreso» (cuánto estudias, tu racha, tus promedios) se calculan en tu aparato con lo que ya anotaste y no se envían a ningún lado. El color y el tema que eliges se guardan solo en ese aparato.
