@@ -113,8 +113,12 @@ const caja = (p, sel) => p.$eval(sel, el => { const r = el.getBoundingClientRect
   await irA(p, "progreso");
   await p.click(".tb-cifra[data-repasar]");
   await ok(await p.isVisible("#dlgRepaso[open]"), "Tocar «Tarjetas» abre el repaso");
+  // Al cerrar el repaso la vista se vuelve a dibujar (con las tarjetas que quedan), un momento después de que la ventana
+  // se esconde: se espera a la vista nueva para no medir la que está por quitarse
+  await p.$eval(".tablero", t => { t.dataset.antes = "1"; });
   await p.keyboard.press("Escape");
   await p.waitForSelector("#dlgRepaso", { state: "hidden" });
+  await p.waitForFunction(() => document.querySelector(".tablero") && !document.querySelector(".tablero[data-antes]"));
 
   // ---------- 2. Estudio por día ----------
   await ok(await p.$$eval(".tb-col[role='img']", cs => cs.length) === 10 && await p.$$eval(".tb-col.futuro", cs => cs.length) === 4, "14 días: 10 con su barra y los 4 que faltan de esta semana vacíos");
