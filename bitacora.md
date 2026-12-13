@@ -1,5 +1,13 @@
 # Bitácora de Ucoral
 
+## 2026-12-13 · Ucoral Plus: apoyo voluntario (versión 8.13.0)
+- **Todo sigue gratis:** Ucoral Plus no bloquea nada. Es una forma de apoyar a quien hace Ucoral: si pone su enlace (GitHub Sponsors, Ko-fi…) en `js/config.js` (`APOYO_URL`), Ajustes muestra «Ucoral Plus» con el botón «Apoyar a Ucoral». Mientras esté vacío, no aparece nada.
+- **Dice a dónde lleva:** debajo del botón dice qué página se abre («Se abre Ko-fi en tu navegador») y que Ucoral no sabe si apoyaste. Se abre en otra pestaña, sin decirle a esa página desde dónde vienes (`noopener` y `noreferrer`), y Ucoral se queda donde estaba.
+- **Solo enlaces https:** un enlace sin `https://`, con `javascript:` o con usuario y contraseña no se muestra.
+- **Solo en la web:** en la app de Android no aparece, porque Google Play no deja llevar a pagos fuera de su sistema (solo a donaciones deducibles de impuestos).
+- **Un `js/config.js` de antes no rompe nada:** si alguien actualiza Ucoral y se queda con su `js/config.js` viejo (sin `APOYO_URL`), la app abre igual y no muestra Plus.
+- Pruebas: `pruebas/apoyo.mjs` (21 comprobaciones: qué enlaces acepta y cómo nombra cada sitio; en Chromium, sin enlace, con un `js/config.js` de antes, con Ko-fi y GitHub Sponsors, abrirlo en otra pestaña sin referer ni opener, enlaces raros, la app de Android, y el teléfono en claro y oscuro).
+
 ## 2026-12-13 · Materias en equipo (versión 8.12.0)
 - **Compartir una materia con tu equipo:** en el panel de la materia, «Compartir» → «Compartir con mi equipo» da un enlace de invitación. Quien lo abre (o lo pega en Ajustes → Materias en equipo) ve qué materia es y cuántos apuntes trae, y entra con «Unirme». Desde ahí todos ven y editan los apuntes, pendientes y entregas de esa materia (con fotos y hojas a mano), su horario y su profesor. La materia muestra «En equipo» y el editor lo dice al elegirla.
 - **Lo tuyo sigue siendo tuyo:** si ya entregaste, tus recordatorios, lo fijado, las tarjetas de repaso, las notas de voz, los subrayados, las calificaciones, la meta y el color no se comparten. El Diario nunca. A una entrega que te llega de otro le pone el aviso de un día antes, como a las tuyas (lo cambias si quieres).

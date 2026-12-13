@@ -75,6 +75,7 @@ Solo si tocas **«Compartir»** en una materia, o abres el enlace de invitación
 - **jsDelivr**, solo la primera vez que sacas texto de una foto, lees tu horario desde una foto o Ucoral lee tu letra a mano: de ahí se descarga el lector de texto. Como cualquier página, puede registrar datos técnicos de la descarga (por ejemplo, la dirección IP). No recibe tus fotos, tu letra ni tus apuntes.
 - **Cloudflare**, solo si compartes una nota por enlace, compartes una materia o entras al equipo de alguien, o activas «Avisarme aunque Ucoral esté cerrada» (ver «Recordatorios»). Como cualquier servidor, puede registrar datos técnicos de la conexión (por ejemplo, la dirección IP). No puede leer tus apuntes.
 - **El servicio de push de tu navegador** (Google, Mozilla, Apple o Microsoft), solo si activas esos avisos: entrega el «despierta» a tu aparato. No lleva ningún texto.
+- **La página de apoyo de Ucoral Plus** (por ejemplo GitHub Sponsors o Ko-fi), solo si tocas «Apoyar a Ucoral» en Ajustes: se abre en otra pestaña, fuera de Ucoral, sin decirle desde dónde vienes, y aplican sus políticas. Ucoral no sabe si apoyaste y no le manda nada.
 
 ## Copias de seguridad
 

@@ -54,6 +54,8 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 6. **Fase 6 · Compartir:** ✅ notas por enlace de solo lectura (con el servidor de Cloudflare), exportar a PDF y materias en equipo (cifradas de punta a punta).
 7. **Fase 7 · Tiendas:** ✅ versión de Android lista para generar (Capacitor) con avisos del sistema, y textos y formularios de privacidad. Ya abre el Diario con la huella y tiene el widget «Hoy». Faltan dictar dentro del teléfono en la app de Android, el inicio de sesión con Google dentro de la app, la versión de iPhone y las capturas.
 
+**Ucoral Plus** ✅ es apoyo voluntario: todo sigue gratis y Ajustes muestra «Apoyar a Ucoral» con tu enlace (ver [Ucoral Plus](#ucoral-plus-apoyo-voluntario)).
+
 ### Lectura y estudio
 
 - **Editor con formato** (negritas, títulos, listas, colores, buscar y reemplazar). El texto simple se sigue guardando aparte, así que buscar, dictar y compartir funcionan igual.
@@ -126,6 +128,12 @@ Para que funcione «Entrar con Google» hace falta un **Client ID** de Google. *
 6. **Clients (Clientes) → Crear cliente:** tipo **Aplicación web**, nombre «Ucoral web». En **Orígenes de JavaScript autorizados** agrega `https://ado200.github.io` (y `http://localhost:8080` si pruebas en tu compu). No hace falta «URI de redireccionamiento».
 7. Copia el **ID de cliente** (termina en `.apps.googleusercontent.com`) y ponlo en `js/config.js`.
 
+## Ucoral Plus (apoyo voluntario)
+
+Ucoral es gratis y nada se bloquea: Plus es solo una forma de que quien quiera te apoye. Pon tu enlace (GitHub Sponsors, Ko-fi, Buy Me a Coffee, PayPal…) en `js/config.js`, en `APOYO_URL`, empezando con `https://`. Entonces Ajustes muestra «Ucoral Plus» con el botón «Apoyar a Ucoral», que abre tu página en otra pestaña (sin decirle desde dónde vienen). Mientras esté vacío, no aparece nada.
+
+En la app de Android no aparece: Google Play no deja llevar a pagos fuera de su sistema (solo a donaciones deducibles de impuestos), así que se queda en la versión web.
+
 ## Cómo está hecha
 
 No necesita instalar nada para funcionar: es HTML, CSS y JavaScript (módulos), servidos tal cual por GitHub Pages.
@@ -151,6 +159,7 @@ js/grabadora.js          notas de voz: grabar, enlazar cada renglón a su moment
 js/audio-db.js           el audio de las notas de voz (aparte de los apuntes, solo en este aparato)
 js/compartir.js          enlaces de solo lectura (cifrados) y PDF
 js/equipo.js             materias en equipo: qué se comparte, cifrar, subir y bajar cambios, choques, invitar, unirse y salir
+js/apoyo.js              Ucoral Plus: el enlace para apoyar, en Ajustes (solo en la web)
 js/horario-foto.js       leer el horario desde una foto
 js/escaner.js            escanear: encontrar la orilla, enderezar, limpiar la foto y sacar el texto
 js/ocr.js                el lector de texto (Tesseract), compartido por el escáner, el horario y la letra a mano
@@ -166,7 +175,7 @@ js/cuenta.js             tu cuenta: entrar, frase secreta y sincronizar
 js/nube.js               Google: permiso y Drive (carpeta oculta de la app)
 js/cifrado.js            cifrar y descifrar con tu frase (AES-GCM)
 js/fusion.js             juntar lo de este aparato con lo de la nube
-js/config.js             el Client ID de Google (público) y la dirección de tu servidor de Cloudflare
+js/config.js             el Client ID de Google (público), la dirección de tu servidor de Cloudflare y tu enlace de apoyo
 js/vendor/               código de otros incluido tal cual (lector de PDF, voz y perfect-freehand para el grosor del lápiz)
 servidor/                el Worker de Cloudflare: compartir por enlace, materias en equipo y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
@@ -191,6 +200,7 @@ pruebas/progreso.mjs     Progreso en un navegador (gráficas, teclado, tabla, ce
 pruebas/huella.mjs       abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
 pruebas/dictado.mjs      dictar y pasar notas de voz a texto con un reconocedor de voz de mentira
 pruebas/equipo.mjs       materias en equipo con cuatro compañeros de mentira, el Worker de verdad y un KV en memoria
+pruebas/apoyo.mjs        Ucoral Plus: qué enlaces se aceptan, cuándo aparece y cómo se abre
 pruebas/progreso-datos.mjs los datos de mentira que usan las dos pruebas de Progreso
 ```
 

@@ -21,10 +21,11 @@ import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js"
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
 import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
+import { pintarAjusteApoyo } from "./apoyo.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "8.12.0";
+export const VERSION = "8.13.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1508,6 +1509,7 @@ $("lista").addEventListener("change", e => { if (e.target.id === "cronoMateria")
     pintarAvisosAjustes();
     pintarAjusteDictado();
     pintarAjusteWidget();
+    pintarAjusteApoyo();
     $("dlgAjustes").showModal();
   });
   $("dlgAjustes").addEventListener("change", e => {
