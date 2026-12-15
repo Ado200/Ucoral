@@ -19,6 +19,7 @@ import { iniciarEscaner, abrirEscaner, elegirFotoParaEscanear, renglonesAPendien
 import { iniciarMano, abrirMano, guardarMano, leerEnFondo, puedeLeerseYa, seEstaLeyendo } from "./mano.js";
 import { imagenDeHoja, cajasQueCoinciden, descripcionDeHoja } from "./trazos.js";
 import { iniciarCompartir, pintarCompartir } from "./compartir.js";
+import { limpiarRecibido } from "./con-clave.js";
 import { iniciarResumen, abrirTarjetas } from "./resumen.js";
 import { iniciarWidget, avisarWidget, pintarAjusteWidget } from "./widget.js";
 import { pintarAjusteApoyo } from "./apoyo.js";
@@ -1737,6 +1738,27 @@ const puente = {
   confirmar: (...a) => confirmar(...a)
 };
 
+// ---------- Una nota que te compartieron (ver.html → «Guardar en mis apuntes») ----------
+// Llega por IndexedDB (no cabe en la dirección y no debe pasar por ningún servidor). Va a la materia con el mismo nombre, si la tienes.
+async function recibirNota() {
+  const r = await Almacen.obtener("meta", "recibida").catch(() => null);
+  if (!r) return;
+  await Almacen.borrar("meta", "recibida").catch(() => {});
+  if (!r.nota || !(Date.now() - r.hora < 30 * 60000)) return;
+  const x = limpiarRecibido(r.nota);
+  const m = x.materia ? [...estado.materias.values()].find(m => !m.archivada && sinAcentos(m.nombre).trim() === sinAcentos(x.materia).trim()) : null;
+  const extra = { titulo: x.titulo, cuerpo: x.cuerpo, fotos: x.fotos, hojas: x.hojas, fecha: x.fecha, clase: x.clase, materia: m ? m.id : null, etiquetas: [] };
+  if (x.formato) extra.formato = x.formato;
+  if (x.items.length) extra.items = x.items.map(i => ({ id: nuevoId(), texto: i.texto, hecho: i.hecho, fecha: i.fecha }));
+  if (!extra.fotos.length) delete extra.fotos;
+  if (!extra.hojas.length) delete extra.hojas;
+  const nota = crear(x.tipo, extra);
+  await guardarNota(nota);
+  pintar();
+  abrirEditor(nota);
+  avisar(m ? `Guardé la nota que te compartieron en «${m.nombre}».` : "Guardé la nota que te compartieron en tus apuntes.");
+}
+
 // ---------- Arranque ----------
 async function iniciar() {
   $("version").textContent = "versión " + VERSION;
@@ -1757,6 +1779,8 @@ async function iniciar() {
   if (pedido && TIPOS[pedido] && !TIPOS[pedido].oculto) { history.replaceState(null, "", location.pathname); abrirEditor(crear(pedido), true); }
   const compartido = leerCompartido();
   if (compartido) { const nota = crear("apunte", compartido); guardarNota(nota); abrirEditor(nota, true); }
+  // Una nota que te compartieron con clave: «Guardar en mis apuntes» en ver.html la deja aquí
+  if (new URLSearchParams(location.search).has("recibir")) { history.replaceState(null, "", location.pathname); recibirNota().catch(e => console.error(e)); }
   // Materias en equipo: lo de tus compañeros llega al abrir Ucoral, al volver a ella y cada 5 minutos
   iniciarEquipo({
     notas: () => estado.notas, materias: () => estado.materias, bajas: () => estado.bajas, abierta: () => actual ? actual.id : null,
