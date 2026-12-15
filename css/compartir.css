@@ -4,11 +4,39 @@
 .ed-enlace-texto { margin: 0 0 10px; font-size: 14px; color: var(--texto-2); }
 .ed-enlace-campo { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 14px; }
 
+/* Con clave, sin servidor (prefijo cc-): la clave, el enlace y el aviso; abajo, el enlace del servidor si lo hay */
+.cc-clave { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--texto-2); }
+.ed-enlace .cc-campo { font-weight: 600; letter-spacing: .02em; }
+.cc-estado { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--texto-2); }
+.cc-estado:empty { display: none; }
+.cc-estado[data-tono="mal"] { color: var(--peligro); font-weight: 600; }
+.cc-estado[data-tono="aviso"] { color: var(--texto); }
+.cc-servidor { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.cc-titulo { margin: 0 0 6px; font-size: 14px; }
+
+.ver-marca { margin: 8px auto 0; max-width: 680px; font-size: 13px; font-weight: 600; color: var(--texto-2); }
 .ver-nota { max-width: 680px; margin: 12px auto; }
+.ver-nota h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; }
+.ver-nota > p { line-height: 1.5; }
+.ver-forma { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 14px 0 0; }
+.ver-forma .campo { flex: 1 1 220px; }
+.ver-estado { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--texto-2); }
+.ver-estado:empty { display: none; }
+.ver-estado[data-tono="mal"] { color: var(--peligro); font-weight: 600; }
+.ver-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+.ver-aviso { margin: 16px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--superficie-2); font-size: 14px; line-height: 1.45; }
+/* El texto de la nota, con su formato (lo arma js/exportar.js igual que el PDF) */
+.ver-cuerpo { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.ver-cuerpo p { margin: 0 0 10px; }
+.ver-cuerpo h4, .ver-cuerpo h5, .ver-cuerpo h6 { margin: 18px 0 6px; font-size: 18px; line-height: 1.3; }
+.ver-cuerpo ul, .ver-cuerpo ol { margin: 0 0 10px; padding-left: 24px; }
+.ver-cuerpo .ex-tareas { padding-left: 0; list-style: none; }
+.ver-cuerpo .ex-tarea.hecha { color: var(--texto-2); }
+.ver-cuerpo blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--borde); color: var(--texto-2); font-style: italic; }
+.ver-cuerpo hr { border: 0; border-top: 1px solid var(--borde); margin: 14px 0; }
 .ver-nota .pie { margin: 0 0 12px; font-size: 13px; color: var(--texto-2); }
 .ver-nota .texto { white-space: pre-wrap; font-size: 16px; line-height: 1.6; }
-.ver-nota ul { list-style: none; padding: 0; }
-.ver-nota li { margin: 6px 0; }
+.ver-nota li { margin: 4px 0; }
 .ver-nota img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 16px; }
 
 #imprimible { display: none; }
