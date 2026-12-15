@@ -17,13 +17,22 @@ Si tocas **«Entrar con Google»**:
   - Tu **correo**, solo para mostrarte con qué cuenta entraste.
 - **Qué se guarda en tu Drive:** un solo archivo con tus apuntes y materias, **cifrado en tu aparato con tu frase secreta** antes de subirse (AES-GCM de 256 bits). Sin tu frase nadie puede leerlo: ni Google, ni quien mantiene Ucoral. Junto al archivo cifrado van datos técnicos sin contenido: la «sal» del cifrado y la fecha de cambio. Dentro del archivo cifrado, cada aparato deja una marca al azar que no dice qué aparato es; sirve para notar si dos aparatos guardaron al mismo tiempo y que no se pierda lo de ninguno.
 - **Tu frase secreta nunca sale de tu aparato** y no se guarda en ningún lado. En cada aparato se guarda solo una clave derivada de ella, que el navegador no deja exportar.
-- **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para lo que tú decides compartir (ver «Compartir por enlace» y «Materias en equipo») y para los avisos con la app cerrada, si los activas (ver «Recordatorios»).
+- **Ucoral no tiene servidor para tus apuntes**: van directo de tu aparato a tu Drive. El único servidor que existe sirve para lo que tú decides compartir (ver «Compartir por enlace con tu servidor» y «Materias en equipo»; compartir con clave no lo usa) y para los avisos con la app cerrada, si los activas (ver «Recordatorios»).
 - **Horario, calificaciones y entregas** viajan dentro del mismo archivo cifrado.
 - **El permiso de Google** dura poco y se renueva mientras usas la app. No se guarda tu contraseña de Google.
 
-## Compartir por enlace (opcional)
+## Compartir con clave (sin servidor)
 
-Solo si tocas **«Compartir»** en una nota:
+Solo si tocas **«Compartir»** en una nota y copias el enlace o guardas el archivo:
+
+- La nota se cifra en tu aparato con la clave que ves (AES-GCM de 256 bits; la llave sale de la clave con PBKDF2-SHA-256 y 600 000 vueltas) y va completa **dentro del enlace**, después del `#`, o dentro del archivo `.ucoral`. No pasa por ningún servidor: el navegador nunca manda lo que va después del `#`.
+- La clave no va en el enlace ni en el archivo. Sin ella nadie puede leer la nota, ni quien vea el enlace en un chat, ni GitHub, que sirve la página.
+- Van el título, el texto con su formato, los pendientes, la fecha de una entrega, el nombre de la materia y (en el archivo, o en el enlace si caben) las fotos y hojas a mano. **No van** tus etiquetas, recordatorios, tarjetas, notas de voz, subrayados ni si ya entregaste.
+- Es una copia: lo que cambies después no le llega a quien la recibió, y no se puede quitar. Quien la abre puede guardarla en su Ucoral; se queda solo en su aparato.
+
+## Compartir por enlace con tu servidor (opcional)
+
+Si conectaste tu servidor de Cloudflare, también aparece un enlace que se puede actualizar o quitar:
 
 - La nota se cifra en tu aparato con una llave nueva que solo existe en el enlace. El enlace lleva la llave después del `#`, y el navegador no la envía a ningún servidor.
 - Lo que se guarda en el servidor de Cloudflare es el texto cifrado, sin llave. Nadie, tampoco quien mantiene Ucoral, puede leerlo sin el enlace.

@@ -184,6 +184,20 @@ function bloquesDeCalificaciones(m) {
   return bloques;
 }
 
+// Una nota como parte de un documento: su título, sus datos y sus bloques (texto, pendientes, imágenes y notas de voz)
+function notaComoDocumento(n, { bloquesDe = x => bloquesDeTexto(x.cuerpo), imagenesDe = () => [], conImagenes = true, renumerar = b => b } = {}) {
+  const t = TIPOS[n.tipo] || TIPOS.apunte, bloques = [];
+  if (t.texto) bloques.push(...renumerar(sinRenglonDelTitulo(n, bloquesDe(n))));
+  if (t.lista) for (const i of n.items || []) {
+    const texto = String(i.texto || "").trim();
+    if (texto) bloques.push({ tipo: "tarea", hecha: !!i.hecho, partes: [{ texto: texto + (i.fecha ? ` (para el ${fechaLarga(i.fecha)})` : "") }] });
+  }
+  if (conImagenes) for (const im of imagenesDe(n) || []) bloques.push({ ...im, tipo: "imagen" });
+  const audios = (n.audios || []).filter(Boolean);
+  if (audios.length) bloques.push({ tipo: "parrafo", partes: [{ texto: textoAudios(audios), i: true }] });
+  return { titulo: tituloDe(n), datos: datosDe(n), bloques };
+}
+
 // opciones: bloquesDe(nota) → bloques del texto; imagenesDe(nota) → [{ mime, datos, ancho, alto, src, nombre }];
 // conImagenes; encabezado (profesor, horario…); ahora
 export function documentoDeMateria(materia, notas, { bloquesDe = n => bloquesDeTexto(n.cuerpo), imagenesDe = () => [], conImagenes = true, encabezado = [], ahora = Date.now() } = {}) {
@@ -198,18 +212,7 @@ export function documentoDeMateria(materia, notas, { bloquesDe = n => bloquesDeT
       return previo = { ...b, lista: mapa.get(b.lista), nivel: Math.min(b.nivel || 0, previo ? previo.nivel + 1 : 0) };
     });
   };
-  const comoDocumento = n => {
-    const t = TIPOS[n.tipo], bloques = [];
-    if (t.texto) bloques.push(...renumerar(sinRenglonDelTitulo(n, bloquesDe(n))));
-    if (t.lista) for (const i of n.items || []) {
-      const texto = String(i.texto || "").trim();
-      if (texto) bloques.push({ tipo: "tarea", hecha: !!i.hecho, partes: [{ texto: texto + (i.fecha ? ` (para el ${fechaLarga(i.fecha)})` : "") }] });
-    }
-    if (conImagenes) for (const im of imagenesDe(n) || []) bloques.push({ ...im, tipo: "imagen" });
-    const audios = (n.audios || []).filter(Boolean);
-    if (audios.length) bloques.push({ tipo: "parrafo", partes: [{ texto: textoAudios(audios), i: true }] });
-    return { titulo: tituloDe(n), datos: datosDe(n), bloques };
-  };
+  const comoDocumento = n => notaComoDocumento(n, { bloquesDe, imagenesDe, conImagenes, renumerar });
   const lista = notasParaExportar(materia, notas), secciones = [];
   for (const [tipo, titulo] of SECCIONES) {
     const deTipo = lista.filter(n => n.tipo === tipo);
@@ -524,6 +527,13 @@ export function aHtmlImprimible(doc) {
   }
   if (doc.pie) h += `<p class="pie">${esc(doc.pie)}</p>`;
   return h;
+}
+
+// Una sola nota en HTML, como queda en el PDF (la vista de una nota compartida, ver.html). En el navegador: lee el formato.
+export function htmlDeNota(n, imagenes = fuentesDeImagenes(n)) {
+  const x = { ...n, tipo: TIPOS[n.tipo] && !TIPOS[n.tipo].oculto ? n.tipo : "apunte" };
+  const d = notaComoDocumento(x, { bloquesDe: bloquesDeNota, imagenesDe: () => imagenes });
+  return { titulo: d.titulo, datos: d.datos, html: bloquesHtml(d.bloques) };
 }
 
 // Un nombre que sirve en Windows, Mac, Linux y Android

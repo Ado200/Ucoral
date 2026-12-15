@@ -43,6 +43,8 @@ jobs:
         run: node pruebas/copia-calculos.mjs
       - name: Exportar por materia por dentro (Word, Markdown, ZIP y la hoja para imprimir)
         run: node pruebas/exportar-calculos.mjs
+      - name: Compartir con clave por dentro (cifrar, abrir, enlace cortado, clave equivocada; también con node:crypto)
+        run: node pruebas/con-clave-calculos.mjs
       - name: Revisar que la app funcione sin conexión (todo lo que carga está guardado)
         run: node pruebas/archivos.mjs
       - name: Prueba del servidor de enlaces para compartir
@@ -79,6 +81,8 @@ jobs:
         run: node pruebas/copia.mjs
       - name: Exportar una materia a Word, PDF y Markdown (y guardarla en la app de Android con el plugin de mentira)
         run: node pruebas/exportar.mjs
+      - name: Compartir una nota con clave, sin servidor (el panel, abrirla con la clave, guardarla en otro Ucoral, el archivo y la app de Android)
+        run: node pruebas/compartir.mjs
       - name: Guardar capturas si algo falló
         if: failure()
         uses: actions/upload-artifact@v4
