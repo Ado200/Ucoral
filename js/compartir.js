@@ -3,6 +3,7 @@
 import { SERVIDOR_COMPARTIR } from "./config.js";
 import { escapar } from "./datos.js";
 import { imagenCompleta, esImagenSegura } from "./trazos.js";
+import { imprimirPagina, SIN_PDF } from "./guardar.js";
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const aTexto = bytes => { const u = new Uint8Array(bytes); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -52,8 +53,8 @@ export async function abrirEnlace(fragmento) {
   return descifrar(await llaveDe(decodeURIComponent(llave), ["decrypt"]), await r.json());
 }
 
-// Exportar a PDF: llena una hoja para imprimir y abre el diálogo del navegador («Guardar como PDF»)
-export function imprimirNota(n, materia) {
+// Exportar a PDF: llena una hoja para imprimir y abre el diálogo del navegador («Guardar como PDF»; en la app, el de Android)
+export async function imprimirNota(n, materia) {
   const caja = document.getElementById("imprimible");
   const pie = [materia, n.fecha ? new Date(n.fecha).toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" }) : ""].filter(Boolean).join(" · ");
   const items = (n.items || []).filter(i => i.texto.trim());
@@ -63,7 +64,8 @@ export function imprimirNota(n, materia) {
     ${items.length ? `<ul>${items.map(i => `<li>${i.hecho ? "☑" : "☐"} ${escapar(i.texto)}</li>`).join("")}</ul>` : ""}
     ${imagenesDe(n).map(f => `<img src="${escapar(f)}" alt="">`).join("")}
     <p class="pie">Ucoral · ${new Date().toLocaleDateString("es-MX")}</p>`;
-  window.print();
+  await Promise.all([...caja.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  return imprimirPagina(n.titulo || "Apunte");
 }
 
 // Panel «Compartir» del editor
@@ -94,9 +96,11 @@ export function iniciarCompartir(deps) {
     const n = dep.actualizar();
     if (n) pintarCompartir(n, panel().hidden);
   });
-  document.getElementById("edPdf").addEventListener("click", () => {
+  document.getElementById("edPdf").addEventListener("click", async () => {
     const n = dep.actualizar();
-    if (n) imprimirNota(n, dep.materiaDe(n));
+    if (!n) return;
+    try { if (!(await imprimirNota(n, dep.materiaDe(n))).ok) dep.avisar(SIN_PDF); }
+    catch (e) { console.error(e); dep.avisar("No se pudo abrir la ventana de imprimir."); }
   });
   panel().addEventListener("click", async e => {
     const accion = e.target.closest("[data-compartir]")?.dataset.compartir, n = dep.actualizar();

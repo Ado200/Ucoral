@@ -81,6 +81,10 @@ Solo si tocas **«Compartir»** en una materia, o abres el enlace de invitación
 
 «Descargar copia» (en Ajustes) crea un archivo en tu aparato, con tus notas de voz incluidas. Se hace todo en tu aparato: la copia no pasa por ningún servidor. Si no la cifras, va **sin cifrar**: quien tenga el archivo puede leerlo y, si tienes materias en equipo, también lleva sus enlaces (con la llave), así que podría entrar a esos equipos. Si marcas «Cifrarla con una contraseña», el archivo va cifrado (AES-GCM de 256 bits; la clave sale de tu contraseña con PBKDF2-SHA-256, 310 000 vueltas) y sin la contraseña nadie puede abrirlo, ni Ucoral; solo la fecha de la copia queda a la vista. La contraseña no se guarda en ningún lado. Cada copia trae una verificación (cuántos apuntes, materias y notas de voz y una huella SHA-256) para saber si el archivo cambió o se dañó. Ese archivo es tuyo: cuídalo.
 
+## Exportar una materia
+
+«Exportar» (en cada materia) arma un archivo de Word, Markdown o PDF **en tu aparato**: no pasa por ningún servidor ni usa internet. Lleva los apuntes, entregas, pendientes e ideas de esa materia (con sus fotos y hojas a mano, si lo eliges) y tus calificaciones. **El Diario nunca va**, ni lo que está en la papelera, ni los apuntes de otras materias; las notas de voz solo se mencionan (el audio no va). El archivo va **sin cifrar**: quien lo tenga puede leerlo. El PDF sale de la ventana de imprimir de tu navegador o de tu teléfono. En la app de Android, ese archivo, la copia de seguridad, las notas de voz y las hojas a mano se guardan donde tú eliges con el «Guardar como» de Android.
+
 ## Cómo borrar tus datos
 
 - **En este aparato:** «Salir de esta cuenta → Borrarlos de aquí», o borra los datos del sitio en tu navegador.

@@ -13,6 +13,9 @@
 
 #imprimible { display: none; }
 @media print {
+  /* En papel, sin el fondo ni los adornos de la app (si no, «Gráficos de fondo» los imprime en cada hoja) */
+  html, body { background: #fff !important; }
+  html::before, html::after, body::before, body::after { display: none !important; }
   body > *:not(#imprimible) { display: none !important; }
   #imprimible { display: block; padding: 24px; color: #000; background: #fff; font-family: system-ui, sans-serif; }
   #imprimible h1 { margin: 0 0 4px; font-size: 24px; }
@@ -21,6 +24,35 @@
   #imprimible ul { list-style: none; padding: 0; font-size: 14px; }
   #imprimible li { margin: 4px 0; }
   #imprimible img { display: block; max-width: 100%; margin: 14px 0; page-break-inside: avoid; }
+}
+
+/* Exportar una materia (js/exportar.js): la ventana y la hoja para imprimir de toda la materia (PDF) */
+.caja.exportar { max-width: 480px; }
+.ex-formatos { display: grid; gap: 8px; margin: 14px 0 10px; }
+.ex-formato { display: grid; gap: 2px; min-height: 48px; padding: 11px 14px; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.ex-formato b { font-size: 16px; }
+.ex-formato span { font-size: 13px; color: var(--texto-2); }
+.ex-formato:hover:not(:disabled) { border-color: var(--primario); background: var(--primario-suave); }
+.ex-formato:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+.ex-formato:disabled { opacity: .55; cursor: default; }
+.ex-estado { margin: 8px 0 0; font-weight: 600; }
+.ex-estado:empty { display: none; }
+.ex-estado[data-tono="bien"] { color: var(--ok-texto); }
+.ex-estado[data-tono="mal"] { color: var(--peligro); }
+@media print {
+  #imprimible .ex-materia { font-size: 14px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #imprimible .ex-materia h1 { font-size: 26px; }
+  #imprimible .ex-materia h2 { margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #bbb; font-size: 20px; break-after: avoid; }
+  #imprimible .ex-materia h3 { margin: 18px 0 2px; font-size: 16px; break-after: avoid; }
+  #imprimible .ex-materia h4, #imprimible .ex-materia h5, #imprimible .ex-materia h6 { margin: 12px 0 4px; font-size: 15px; break-after: avoid; }
+  #imprimible .ex-materia p { margin: 0 0 8px; }
+  #imprimible .ex-materia .pie { margin: 0 0 10px; }
+  #imprimible .ex-materia ul, #imprimible .ex-materia ol { margin: 0 0 8px; padding-left: 24px; list-style: revert; font-size: inherit; }
+  #imprimible .ex-materia ul.ex-tareas { padding-left: 0; list-style: none; }
+  #imprimible .ex-materia li { margin: 2px 0; }
+  #imprimible .ex-materia blockquote { margin: 0 0 8px; padding-left: 12px; border-left: 3px solid #bbb; color: #444; font-style: italic; }
+  #imprimible .ex-materia hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0; }
+  #imprimible .ex-materia img { max-height: 8.5in; object-fit: contain; }
 }
 
 /* Materias en equipo (js/equipo.js): el panel de la materia, la ventana de equipo y unirse con un enlace */

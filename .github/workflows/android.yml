@@ -16,6 +16,7 @@ on:
       - "js/nativo.js"
       - "js/huella.js"
       - "js/widget.js"
+      - "js/guardar.js"
       - "scripts/**"
 
 permissions:

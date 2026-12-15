@@ -6,6 +6,8 @@
 //   del anterior sin borrar tus apuntes. Sin llave, cada APK sale con una firma distinta.
 // - El widget «Hoy» para la pantalla de inicio (scripts/android/): su dibujo y sus botones en Java, sus colores y textos,
 //   y el plugin que lo une con la app (MainActivity lo registra).
+// - El plugin para guardar archivos e imprimir (ArchivosPlugin.java): el WebView de Android no descarga ni imprime,
+//   así que la copia, exportar, las notas de voz, las hojas a mano y los PDF pasan por «Guardar como» y la ventana de imprimir de Android.
 import { readFile, writeFile, readdir, mkdir, cp } from "node:fs/promises";
 
 const MANIFIESTO = "android/app/src/main/AndroidManifest.xml";
