@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ucoral · tus apuntes de la uni</title>
   <meta name="description" content="Apuntes, pendientes e ideas de la uni en un solo lugar. Funciona sin conexión y se instala como app.">
-  <meta name="theme-color" content="#f4ede1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#041419" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1312" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="iconos/ucoral.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="iconos/apple-180.png">
@@ -14,28 +14,8 @@
   <link rel="stylesheet" href="css/ucoral.css">
   <link rel="stylesheet" href="css/diario.css">
   <link rel="stylesheet" href="css/progreso.css">
-  <link rel="stylesheet" href="css/renovacion.css">
   <link rel="stylesheet" href="css/captura.css">
   <link rel="stylesheet" href="css/compartir.css">
-  <link rel="stylesheet" href="css/barra.css">
-  <link rel="stylesheet" href="css/rediseno.css">
-  <link rel="stylesheet" href="css/pulido.css">
-  <link rel="stylesheet" href="css/alma.css">
-  <link rel="stylesheet" href="css/liquido.css">
-  <link rel="stylesheet" href="css/perfecto.css">
-  <link rel="stylesheet" href="css/sistema.css">
-  <link rel="stylesheet" href="css/leyes.css">
-  <link rel="stylesheet" href="css/arreglos.css">
-  <link rel="stylesheet" href="css/limpio.css">
-  <link rel="stylesheet" href="css/movil.css">
-  <link rel="stylesheet" href="css/apple.css">
-  <link rel="stylesheet" href="css/final.css">
-  <link rel="stylesheet" href="css/cierre.css">
-  <link rel="stylesheet" href="css/menu-crear.css">
-  <link rel="stylesheet" href="css/riel.css">
-  <link rel="stylesheet" href="css/afinado.css">
-  <link rel="stylesheet" href="css/editor.css">
-  <link rel="stylesheet" href="css/editor-final.css">
   <link rel="stylesheet" href="css/rico.css">
   <script type="importmap">
 { "imports": { "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }
@@ -610,7 +590,7 @@
       </fieldset>
       <fieldset class="opciones">
         <legend>Color</legend>
-        <label><input type="radio" name="color" value="arrecife"><span class="muestra-color" style="--p:#0a7c77;--a:#e9583f" aria-hidden="true"></span>Arrecife</label>
+        <label><input type="radio" name="color" value="arrecife"><span class="muestra-color" style="--p:#0b6f66;--a:#d9472f" aria-hidden="true"></span>Arrecife</label>
         <label><input type="radio" name="color" value="oceano"><span class="muestra-color" style="--p:#1f5fbf;--a:#c24f16" aria-hidden="true"></span>Océano</label>
         <label><input type="radio" name="color" value="bosque"><span class="muestra-color" style="--p:#2d7a3a;--a:#bb4f27" aria-hidden="true"></span>Bosque</label>
         <label><input type="radio" name="color" value="lavanda"><span class="muestra-color" style="--p:#6a4cc2;--a:#cc3f6b" aria-hidden="true"></span>Lavanda</label>
@@ -698,42 +678,8 @@
   <div id="aviso" class="aviso" role="status" aria-live="polite" hidden><span id="avisoTexto"></span><button id="avisoAccion" class="boton-texto" type="button" hidden></button></div>
   <script type="module" src="js/barra.js"></script>
 <script>
-/* Brillo que sigue el cursor sobre las tarjetas (solo con ratón; no toca la lógica de la app) */
-if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  document.addEventListener("pointermove", (e) => {
-    const t = e.target.closest?.(".tarjeta, .rapida, .entrega");
-    if (!t) return;
-    const r = t.getBoundingClientRect();
-    t.style.setProperty("--mx", (e.clientX - r.left) + "px");
-    t.style.setProperty("--my", (e.clientY - r.top) + "px");
-  }, { passive: true });
-}
-</script>
-<script>
-/* Saludo breve según la hora: solo texto, no cambia la lógica de la app */
+/* Cristal: control en Ajustes para elegir qué tan transparentes se ven la cabecera y la barra de abajo */
 (() => {
-  const h = new Date().getHours();
-  const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
-  const rapida = document.getElementById("rapida");
-  if (!rapida || document.querySelector(".saludo-alma")) return;
-  const p = document.createElement("p");
-  p.className = "saludo-alma";
-  p.textContent = saludo + ". Lo que anotes hoy se queda contigo.";
-  rapida.before(p);
-})();
-</script>
-<script>
-/* Liquid Glass: luz que sigue al cursor sobre el vidrio y control de cristal en Ajustes (como el deslizador de iOS 27) */
-(() => {
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    document.addEventListener("pointermove", (e) => {
-      const t = e.target.closest?.(".barra, .barra-inferior");
-      if (!t) return;
-      const r = t.getBoundingClientRect();
-      t.style.setProperty("--mx", (e.clientX - r.left) + "px");
-      t.style.setProperty("--my", (e.clientY - r.top) + "px");
-    }, { passive: true });
-  }
   const ajustes = document.getElementById("dlgAjustes");
   const primera = ajustes && ajustes.querySelector(".ajuste");
   if (!primera || document.getElementById("cristalNiveles")) return;
@@ -756,38 +702,35 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
 })();
 </script>
 <script>
-/* Profundidad: el fondo y la cuadrícula se mueven un poco con el cursor (solo con ratón y sin reducir movimiento) */
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(pointer: fine)").matches) return;
-  const raiz = document.documentElement;
-  let pendiente = 0, x = "0", y = "0";
-  addEventListener("pointermove", (e) => {
-    x = (e.clientX / innerWidth - 0.5).toFixed(3);
-    y = (e.clientY / innerHeight - 0.5).toFixed(3);
-    if (pendiente) return;
-    pendiente = requestAnimationFrame(() => {
-      raiz.style.setProperty("--px", x);
-      raiz.style.setProperty("--py", y);
-      pendiente = 0;
-    });
-  }, { passive: true });
-})();
-</script>
-<script>
-/* Título de la vista actual, grande y claro, como en las apps nativas (se actualiza al cambiar de vista) */
+/* Título grande de la vista. En «Todo» saluda según la hora y debajo pone la fecha de hoy */
 (() => {
   const nav = document.getElementById("filtros");
   const main = document.querySelector(".principal");
+  const buscar = document.getElementById("buscar");
   if (!nav || !main || document.querySelector(".titulo-vista")) return;
   const t = document.createElement("h1");
   t.className = "titulo-vista";
-  main.prepend(t);
+  const sub = document.createElement("p");
+  sub.className = "saludo-alma";
+  main.prepend(t, sub);
   const texto = (el) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+  const fecha = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
   const actualizar = () => {
-    const activa = nav.querySelector('[aria-current="true"]');
-    if (activa) t.textContent = texto(activa) || "Ucoral";
+    const activa = nav.querySelector('[data-etiqueta][aria-current="true"], [data-materia][aria-current="true"]') || nav.querySelector('[aria-current="true"]');
+    if (!activa) return;
+    const busca = buscar && buscar.value.trim();
+    if (activa.dataset.vista === "todo" && !busca) {
+      const h = new Date().getHours();
+      t.textContent = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+      const f = fecha.format(new Date()).replace(",", "");
+      sub.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+    } else {
+      t.textContent = busca ? "Resultados" : texto(activa) || "Ucoral";
+      sub.textContent = "";
+    }
   };
   new MutationObserver(actualizar).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-current"] });
+  if (buscar) buscar.addEventListener("input", actualizar);
   actualizar();
 })();
 </script>
@@ -891,32 +834,6 @@ if (matchMedia("(max-width: 899px)").matches) {
   };
   pista();
   new MutationObserver(pista).observe(nav, { childList: true, subtree: true });
-})();
-</script>
-<script>
-/* Escritorio: la cabecera se alinea con el borde izquierdo del riel y con el borde derecho del contenido */
-(() => {
-  const barra = document.querySelector(".barra");
-  const riel = document.getElementById("filtros");
-  const lista = document.getElementById("lista");
-  const escritorio = matchMedia("(min-width: 900px)");
-  if (!barra || !riel || !lista) return;
-  const alinear = () => {
-    barra.style.width = "";
-    barra.style.marginLeft = "";
-    barra.style.marginRight = "";
-    if (!escritorio.matches) return;
-    const padre = barra.parentElement;
-    const inicio = padre.getBoundingClientRect().left + (parseFloat(getComputedStyle(padre).paddingLeft) || 0);
-    const izquierda = riel.getBoundingClientRect().left;
-    const derecha = lista.getBoundingClientRect().right;
-    barra.style.marginLeft = (izquierda - inicio) + "px";
-    barra.style.marginRight = "0px";
-    barra.style.width = (derecha - izquierda) + "px";
-  };
-  alinear();
-  addEventListener("resize", alinear);
-  escritorio.addEventListener("change", alinear);
 })();
 </script>
 <script>

@@ -77,12 +77,11 @@ async function abrir({ ancho = 1280, alto = 900, oscuro = false, conDatos = true
 }
 
 // Toca algo de los filtros como lo haría una persona: en el celular, desde la fila de arriba; en la computadora,
-// desde el riel de la izquierda (se abre al pasar el cursor; luego se aparta el cursor para que se cierre)
+// desde la barra lateral de la izquierda (siempre a la vista)
 async function tocarFiltro(p, selector) {
   const { width } = p.viewportSize();
   if (width < 900) await p.evaluate(sel => { window.scrollTo(0, 0); const f = document.getElementById("filtros"), b = f.querySelector(sel); f.classList.remove("oculto"); f.scrollLeft = Math.max(0, b.offsetLeft - f.clientWidth / 2); }, selector);
   await p.click(`#filtros ${selector}`);
-  if (width >= 900) { await p.mouse.move(width - 4, 140); await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100); }
 }
 async function irA(p, vista) {
   await tocarFiltro(p, `[data-vista="${vista}"]`);
@@ -238,20 +237,20 @@ const variables = p => p.evaluate(() => { const c = getComputedStyle(document.do
   await p.click('#dlgAjustes label:has(input[value="oceano"])');
   let v = await variables(p);
   await ok(v.color === "oceano" && v.primario === "#1f5fbf" && await p.evaluate(() => localStorage.getItem("ucoral.color")) === "oceano", "Elegir «Océano» cambia el color principal al momento y lo guarda en el aparato");
-  await ok(v.barra === v.fondo && v.fondo === "#f4ede1", "La barra del sistema toma el fondo de la app");
+  await ok(v.barra === v.fondo && v.fondo === "#f7f5f0", "La barra del sistema toma el fondo de la app");
   await p.click('#dlgAjustes label:has(input[value="oscuro"])');
   v = await variables(p);
-  await ok(v.fondo === "#06101f" && v.primario === "#8ec5ff" && v.barra === "#06101f", "En oscuro, el fondo y el color principal toman el tono de «Océano» (y la barra del sistema también)");
+  await ok(v.fondo === "#0a1220" && v.primario === "#8ec5ff" && v.barra === "#0a1220", "En oscuro, el fondo y el color principal toman el tono de «Océano» (y la barra del sistema también)");
   await p.reload();
   await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
   v = await variables(p);
-  await ok(v.color === "oceano" && v.fondo === "#06101f", "Al volver a abrir la app sigue con «Océano» en oscuro");
+  await ok(v.color === "oceano" && v.fondo === "#0a1220", "Al volver a abrir la app sigue con «Océano» en oscuro");
   await p.click("#btnAjustes");
   await ok(await p.$eval('#dlgAjustes input[value="oceano"]', r => r.checked), "Ajustes muestra el color elegido");
   await p.click('#dlgAjustes label:has(input[value="arrecife"])');
   await p.click('#dlgAjustes label:has(input[value="auto"])');
   v = await variables(p);
-  await ok(v.color === "" && v.primario === "#0a7c77" && v.fondo === "#f4ede1", "«Arrecife» vuelve a los colores de siempre");
+  await ok(v.color === "" && v.primario === "#0b6f66" && v.fondo === "#f7f5f0", "«Arrecife» vuelve a los colores de siempre");
   await p.keyboard.press("Escape");
 
   // Cada color se lee bien: texto sobre el botón principal, el color sobre la tarjeta y el texto sobre el fondo
@@ -278,12 +277,12 @@ const variables = p => p.evaluate(() => { const c = getComputedStyle(document.do
   // Un valor raro guardado no rompe nada; y con el sistema en oscuro, el color sigue al sistema
   const { ctx, p } = await abrir({ conDatos: false, oscuro: true, antes: () => { if (!sessionStorage.getItem("ya")) { sessionStorage.setItem("ya", "1"); localStorage.setItem("ucoral.color", "rojo\"><script>"); } } });
   let v = await variables(p);
-  await ok(v.color === "" && v.primario === "#5ff0dc", "Un color guardado que no existe se ignora");
+  await ok(v.color === "" && v.primario === "#5ad3c3", "Un color guardado que no existe se ignora");
   await p.evaluate(() => localStorage.setItem("ucoral.color", "lavanda"));
   await p.reload();
   await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
   v = await variables(p);
-  await ok(v.color === "lavanda" && v.fondo === "#0e0b1a" && v.primario === "#c7b3ff", "Con el sistema en oscuro, «Lavanda» usa su versión oscura");
+  await ok(v.color === "lavanda" && v.fondo === "#110e1b" && v.primario === "#c7b3ff", "Con el sistema en oscuro, «Lavanda» usa su versión oscura");
   await captura(p, "colores-lavanda-oscuro");
   await ctx.close();
 }

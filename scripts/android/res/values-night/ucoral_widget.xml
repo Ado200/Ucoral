@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El widget «Hoy» con el tema oscuro del teléfono (los colores oscuros de css/rediseno.css) -->
+<!-- El widget «Hoy» con el tema oscuro del teléfono (los colores oscuros de css/ucoral.css) -->
 <resources>
-    <color name="uw_superficie">#FF0A1F26</color>
-    <color name="uw_superficie_2">#FF112D36</color>
-    <color name="uw_texto">#FFE9FBF7</color>
-    <color name="uw_texto_2">#FF8FB3AF</color>
-    <color name="uw_primario">#FF5FF0DC</color>
-    <color name="uw_primario_suave">#FF0C3A3C</color>
-    <color name="uw_sobre_primario">#FF03221F</color>
+    <color name="uw_superficie">#FF161D1C</color>
+    <color name="uw_superficie_2">#FF1E2726</color>
+    <color name="uw_texto">#FFE8EEEC</color>
+    <color name="uw_texto_2">#FF9AA6A3</color>
+    <color name="uw_primario">#FF5AD3C3</color>
+    <color name="uw_primario_suave">#FF12332F</color>
+    <color name="uw_sobre_primario">#FF032420</color>
     <color name="uw_peligro">#FFFF9B90</color>
 </resources>

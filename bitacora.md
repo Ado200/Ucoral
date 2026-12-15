@@ -1,5 +1,14 @@
 # Bitácora de Ucoral
 
+## 2026-12-15 · Ucoral 9: un diseño nuevo, desde cero (versión 9.0.0)
+- **Un solo diseño en vez de 25 capas:** los estilos se habían ido acumulando en 25 archivos que se pisaban unos a otros. Ahora todo el diseño vive en `css/ucoral.css` (más diario, progreso, captura, compartir y rico, cada uno con lo suyo). Se quitaron 20 archivos de CSS y los scripts de adorno de index.html (brillos que seguían el cursor, el fondo que se movía y el que medía la cabecera a mano).
+- **Cuaderno cálido:** fondo de papel claro, títulos con la letra Fraunces y el texto con Geist (las dos incluidas, funcionan sin internet). Las ideas parecen notas adhesivas y cada tarjeta muestra su materia como una pastilla de color.
+- **Computadora:** la barra de la izquierda queda siempre abierta, con Vistas, Materias, Etiquetas y la Papelera al pie; la cabecera se alinea sola con el contenido y el botón «Crear» vive arriba a la derecha.
+- **«Todo» saluda:** «Buenos días / Buenas tardes / Buenas noches» con la fecha de hoy, y abajo tres tarjetas: la clase de ahora (la protagonista), las entregas y el botón para estudiar.
+- **Celular:** barra de abajo con el botón de crear al centro, diálogos que suben desde abajo como hojas y las herramientas del editor en una fila que se desliza de lado.
+- Los 6 colores de Ajustes, el modo claro/oscuro y el control «Cristal» siguen igual; los colores del widget de Android también se pusieron al día. Caché nueva: `ucoral-v51`.
+- Pruebas: humo y progreso ya no esperan el riel que se abría con el cursor; progreso revisa los colores nuevos (Arrecife `#0b6f66` sobre `#f7f5f0`) y calificaciones espera a que la materia quede guardada antes de recargar.
+
 ## 2026-12-13 · Exportar una materia a Word, PDF y Markdown (versión 8.18.0)
 - **«Exportar» en cada materia:** junto a «Compartir» y «Editar». Dice qué lleva («7 apuntes y tus calificaciones, con 3 fotos y hojas a mano») y deja elegir si van las fotos. Todo se arma en tu aparato, sin internet; nada se sube.
 - **Word (.docx):** título de la materia con su profesor y horario, y una sección por tipo: Apuntes (del más viejo al más nuevo), Entregas (por fecha, con qué son y en qué van), Pendientes (con sus casillas) e Ideas. Respeta el formato del editor: títulos, negritas, cursivas, subrayado, tachado, colores y resaltado, listas (también una dentro de otra), citas, sangrías, centrado, líneas y x² o H₂O. Las fotos y las hojas a mano van como imágenes. Al final, tus calificaciones y su promedio (ponderado o simple, como en la app). Una idea sin título toma de título su primer renglón, sin repetirlo abajo. Es un .docx estándar (se probó abriéndolo en LibreOffice).

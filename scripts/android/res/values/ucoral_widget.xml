@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El widget «Hoy»: colores de Ucoral (los mismos de css/rediseno.css) y sus textos -->
+<!-- El widget «Hoy»: colores de Ucoral (los mismos de css/ucoral.css) y sus textos -->
 <resources>
-    <color name="uw_superficie">#FFFFFAF3</color>
-    <color name="uw_superficie_2">#FFEBE0CC</color>
-    <color name="uw_texto">#FF0D2A2E</color>
-    <color name="uw_texto_2">#FF5B7072</color>
-    <color name="uw_primario">#FF0A7C77</color>
-    <color name="uw_primario_suave">#FFD3ECE8</color>
+    <color name="uw_superficie">#FFFFFFFF</color>
+    <color name="uw_superficie_2">#FFF1EEE7</color>
+    <color name="uw_texto">#FF172120</color>
+    <color name="uw_texto_2">#FF5A6563</color>
+    <color name="uw_primario">#FF0B6F66</color>
+    <color name="uw_primario_suave">#FFDDEFEA</color>
     <color name="uw_sobre_primario">#FFFFFFFF</color>
-    <color name="uw_peligro">#FFC02F29</color>
+    <color name="uw_peligro">#FFBC2F26</color>
     <dimen name="uw_radio">22dp</dimen>
 
     <string name="uw_nombre">Ucoral · Hoy</string>

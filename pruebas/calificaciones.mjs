@@ -114,6 +114,11 @@ try {
     "Lo que necesitas cuenta lo que falta de cada categoría (el final y los proyectos)");
 
   // Al volver a abrirla siguen ahí; sin categorías vuelve lo que valía cada una
+  // (el diálogo se cierra antes de que termine de guardarse: se espera a que quede en el aparato antes de recargar)
+  await p.waitForFunction(async () => {
+    const { Almacen } = await import("./js/almacen.js");
+    return (await Almacen.todas("materias")).some(m => m.nombre === "Cálculo" && (m.categorias || []).length === 3);
+  });
   await p.reload();
   await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
   await p.click('#filtros [data-materia]:has-text("Cálculo")');

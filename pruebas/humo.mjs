@@ -118,13 +118,13 @@ const width4 = p => p.viewportSize().width - 4;
 const tarjetas = p => p.$$eval(".tarjeta", ts => ts.map(t => t.querySelector("h3").textContent.trim()));
 
 // Cambia de vista como lo haría una persona: en el celular, Todo, Entregas, Horario y Diario están en la barra de abajo;
-// en la computadora, en el riel de la izquierda (se abre al pasar el cursor; luego se aparta el cursor para que se cierre).
+// en la computadora, en la barra lateral de la izquierda (siempre a la vista).
 async function irA(p, vista) {
   const pestana = { todo: "hoy", entregas: "entregas", horario: "horario", diario: "diario" }[vista];
   if (pestana && await p.isVisible(`#barraInferior [data-ir="${pestana}"]`)) return p.click(`#barraInferior [data-ir="${pestana}"]`);
   await tocarFiltro(p, `[data-vista="${vista}"]`);
 }
-// Toca algo de la fila de filtros (celular) o del riel (computadora), como alguien que la tiene a la vista:
+// Toca algo de la fila de filtros (celular) o de la barra lateral (computadora), como alguien que la tiene a la vista:
 // en el celular, arriba de la página (la fila se esconde al bajar) y con la fila desplazada para que se vea.
 async function tocarFiltro(p, selector) {
   const { width } = p.viewportSize();
@@ -138,7 +138,6 @@ async function tocarFiltro(p, selector) {
     }, [css, texto]);
   }
   await p.click(`#filtros ${selector}`);
-  if (width >= 900) { await p.mouse.move(width - 4, 140); await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100); }
 }
 
 // Escribe un apunte completo desde el botón +
@@ -407,15 +406,10 @@ try {
     await p.waitForTimeout(200);
     const lateral = await p.$eval("#filtros", f => getComputedStyle(f).flexDirection);
     await ok(lateral === "column", "En computadora, los filtros van a un costado (" + tema + ")", p);
-    const etiquetasVisibles = () => p.$$eval('#filtros [data-etiqueta]', es => es.filter(e => e.offsetParent).length);
-    await p.mouse.move(width4(p), 140);
-    await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100);
-    const cerrado = await etiquetasVisibles();
-    await p.hover('#filtros [data-vista="todo"]');
-    await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width > 200);
-    const abierto = await etiquetasVisibles();
-    await ok(cerrado === 0 && abierto === 2, "En computadora, las etiquetas se ven al abrir el riel y no se asoman cortadas con el riel cerrado (" + tema + ") " + JSON.stringify({ cerrado, abierto }), p);
-    await p.mouse.move(width4(p), 140);
+    const etiquetasVisibles = () => p.$$eval('#filtros [data-etiqueta]', es => es.filter(e => e.offsetParent && e.getBoundingClientRect().width > 150).length);
+    const ancho = await p.$eval("#filtros", f => f.getBoundingClientRect().width);
+    const visibles = await etiquetasVisibles();
+    await ok(ancho > 200 && visibles === 2, "En computadora, la barra lateral queda abierta y muestra las etiquetas completas (" + tema + ") " + JSON.stringify({ ancho, visibles }), p);
     await captura(p, "compu-" + tema + "-1-lista");
     await p.click('.tarjeta-abrir:text("Clase 12: arreglos")');
     await captura(p, "compu-" + tema + "-2-editor");

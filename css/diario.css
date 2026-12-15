@@ -1,7 +1,7 @@
 /* Diario (js/diario.js). Todo va dentro de .diario y usa las mismas variables que ucoral.css, así que sigue el tema claro y oscuro. */
-.diario { display: grid; gap: 14px; max-width: 680px; margin: 0 auto; }
+.diario { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 680px; margin: 0 auto; }
 .diario-cabecera { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.diario-cabecera h2 { margin: 2px 0 0; font-size: 26px; line-height: 1.2; }
+.diario-cabecera h2 { margin: 2px 0 0; font-family: var(--fuente-titular); font-size: clamp(30px, 3.6vw, 40px); font-weight: 550; line-height: 1.1; letter-spacing: -.02em; }
 .diario-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--primario); }
 .diario .tarjeta { cursor: default; }
 .diario .tarjeta:hover { transform: none; }
