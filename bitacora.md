@@ -1,13 +1,15 @@
 # Bitácora de Ucoral
 
-## 2026-12-15 · Ucoral 9: un diseño nuevo, desde cero (versión 9.0.0)
+## 2026-12-19 · Ucoral 9: el Ucoral de siempre, pulido y renovado (versión 9.0.0)
 - **Un solo diseño en vez de 25 capas:** los estilos se habían ido acumulando en 25 archivos que se pisaban unos a otros. Ahora todo el diseño vive en `css/ucoral.css` (más diario, progreso, captura, compartir y rico, cada uno con lo suyo). Se quitaron 20 archivos de CSS y los scripts de adorno de index.html (brillos que seguían el cursor, el fondo que se movía y el que medía la cabecera a mano).
-- **Cuaderno cálido:** fondo de papel claro, títulos con la letra Fraunces y el texto con Geist (las dos incluidas, funcionan sin internet). Las ideas parecen notas adhesivas y cada tarjeta muestra su materia como una pastilla de color.
-- **Computadora:** la barra de la izquierda queda siempre abierta, con Vistas, Materias, Etiquetas y la Papelera al pie; la cabecera se alinea sola con el contenido y el botón «Crear» vive arriba a la derecha.
-- **«Todo» saluda:** «Buenos días / Buenas tardes / Buenas noches» con la fecha de hoy, y abajo tres tarjetas: la clase de ahora (la protagonista), las entregas y el botón para estudiar.
-- **Celular:** barra de abajo con el botón de crear al centro, diálogos que suben desde abajo como hojas y las herramientas del editor en una fila que se desliza de lado.
-- Los 6 colores de Ajustes, el modo claro/oscuro y el control «Cristal» siguen igual; los colores del widget de Android también se pusieron al día. Caché nueva: `ucoral-v52`.
-- Pruebas: humo y progreso ya no esperan el riel que se abría con el cursor; progreso revisa los colores nuevos (Arrecife `#0b6f66` sobre `#f7f5f0`) y calificaciones espera a que la materia quede guardada antes de recargar.
+- **La misma esencia:** arena cálida, turquesa del arrecife y coral, la letra Bricolage Grotesque y el cristal. Los colores de siempre no cambian (Arrecife y los otros 5 de Ajustes); detrás de todo hay luces suaves de turquesa, coral y sol que no se mueven al bajar.
+- **Más pulido:** la cabecera y la barra de abajo son píldoras de cristal que flotan, con el botón de crear redondo y al centro. Las tarjetas «Ahora» y «Entregas» son de agua turquesa, y «1 vencida» se lee en una pastilla blanca. Los títulos de sección llevan su punto de sol.
+- **«Todo» saluda:** «Buenos días / Buenas tardes / Buenas noches» con la fecha de hoy (✦), en vez de repetir el saludo en cada vista.
+- **Computadora:** la barra de la izquierda es un panel de cristal siempre abierto, con nombres (Vistas, Materias, Etiquetas y la Papelera al pie); la cabecera se alinea sola con el contenido y «Crear» vive arriba a la derecha.
+- **Celular:** diálogos que suben desde abajo como hojas y las herramientas del editor en una fila que se desliza de lado.
+- Caché nueva: `ucoral-v52`.
+- Pruebas: humo y progreso ya no esperan el riel que se abría con el cursor, y calificaciones espera a que la materia quede guardada antes de recargar.
+
 ## 2026-12-14 · Compartir una nota con clave, sin servidor (versión 8.19.0)
 - **Compartir ya funciona sin nada que configurar:** antes, «Compartir» pedía conectar el servidor de Cloudflare. Ahora la nota va cifrada **dentro del mismo enlace** (después del `#`, que el navegador no manda a nadie) y solo se abre con una clave. Nada pasa por un servidor.
 - **La clave:** Ucoral sugiere una fácil de dictar, tres palabras y un número (`mango-tren-luna-472`; las palabras no se prestan a escribirse de dos formas: sin b/v, h, ll/y, z ni acentos). La puedes cambiar (al menos 6 letras o números). Al abrir no importan mayúsculas, espacios, guiones ni acentos. Cada nota guarda su clave sugerida mientras Ucoral está abierta.

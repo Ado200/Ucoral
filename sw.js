@@ -10,8 +10,8 @@ const ARCHIVOS = [
   "js/app.js", "js/rico.js", "js/barra.js", "js/datos.js", "js/calculos.js", "js/horario-foto.js", "js/diario.js", "js/huella.js", "js/progreso.js", "js/captura.js", "js/escucha.js", "js/resumen.js", "js/widget.js", "js/equipo.js", "js/apoyo.js", "js/copia.js", "js/exportar.js", "js/guardar.js", "js/con-clave.js",
   "js/compartir.js", "js/nativo.js", "js/almacen.js", "js/cuenta.js", "js/nube.js", "js/cifrado.js", "js/fusion.js",
   "js/recordatorios.js", "js/avisos-db.js", "js/push.js", "js/grabadora.js", "js/audio-db.js", "js/ocr.js", "js/lector-worker.js", "js/escaner.js", "js/trazos.js", "js/mano.js", "js/vendor/perfect-freehand.js", "js/config.js", "js/voz.js", "js/voz-worker.js", "js/vendor/piper-tts-web.js", "js/ver.js",
-  // Fuentes e íconos
-  "fuentes/geist-latin.woff2", "fuentes/geist-latin-ext.woff2", "fuentes/geist-latin-italica.woff2", "fuentes/geist-latin-ext-italica.woff2", "fuentes/fraunces-latin.woff2",
+  // Fuente e íconos
+  "fuentes/bricolage-latin.woff2", "fuentes/bricolage-latin-ext.woff2",
   "iconos/ucoral.svg", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/mascara-512.png", "iconos/apple-180.png"
 ];
 // El lector de PDF (js/vendor/pdfjs/) pesa casi 2 MB: no se guarda de entrada, solo la primera vez que lo usas.

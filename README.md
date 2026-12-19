@@ -147,7 +147,7 @@ No necesita instalar nada para funcionar: es HTML, CSS y JavaScript (módulos), 
 index.html               la página
 ver.html                 la página que abre las notas compartidas (con clave, del servidor o de un archivo)
 css/                     estilos (claro y oscuro). Se cargan en el orden de index.html: no uses @import
-css/fuentes.css          las letras Fraunces (títulos) y Geist (texto), incluidas en fuentes/ (funcionan sin internet)
+css/fuentes.css          la letra Bricolage Grotesque, incluida en fuentes/ (funciona sin internet)
 css/ucoral.css           el diseño de toda la app en un solo archivo: colores (Arrecife y los otros 5 de Ajustes),
                          letras, botones, barra lateral, barra de abajo, tarjetas, diálogos y editor
 css/diario.css           el Diario
