@@ -77,12 +77,11 @@ async function abrir({ ancho = 1280, alto = 900, oscuro = false, conDatos = true
 }
 
 // Toca algo de los filtros como lo haría una persona: en el celular, desde la fila de arriba; en la computadora,
-// desde el riel de la izquierda (se abre al pasar el cursor; luego se aparta el cursor para que se cierre)
+// desde la barra lateral de la izquierda (siempre a la vista)
 async function tocarFiltro(p, selector) {
   const { width } = p.viewportSize();
   if (width < 900) await p.evaluate(sel => { window.scrollTo(0, 0); const f = document.getElementById("filtros"), b = f.querySelector(sel); f.classList.remove("oculto"); f.scrollLeft = Math.max(0, b.offsetLeft - f.clientWidth / 2); }, selector);
   await p.click(`#filtros ${selector}`);
-  if (width >= 900) { await p.mouse.move(width - 4, 140); await p.waitForFunction(() => document.getElementById("filtros").getBoundingClientRect().width < 100); }
 }
 async function irA(p, vista) {
   await tocarFiltro(p, `[data-vista="${vista}"]`);

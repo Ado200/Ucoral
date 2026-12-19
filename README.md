@@ -146,11 +146,15 @@ No necesita instalar nada para funcionar: es HTML, CSS y JavaScript (módulos), 
 ```
 index.html               la página
 ver.html                 la página que abre las notas compartidas (con clave, del servidor o de un archivo)
-css/                     estilos (arena, turquesa y coral; claro y oscuro). Se cargan en el orden
-                         de index.html y cada archivo corrige al anterior: no uses @import
+css/                     estilos (claro y oscuro). Se cargan en el orden de index.html: no uses @import
 css/fuentes.css          la letra Bricolage Grotesque, incluida en fuentes/ (funciona sin internet)
-css/rediseno.css         los colores de la app: Arrecife (claro y oscuro) y los otros 5 colores de Ajustes
+css/ucoral.css           el diseño de toda la app en un solo archivo: colores (Arrecife y los otros 5 de Ajustes),
+                         letras, botones, barra lateral, barra de abajo, tarjetas, diálogos y editor
+css/diario.css           el Diario
 css/progreso.css         la pantalla de Progreso y sus gráficas
+css/captura.css          fotos, dictado y las herramientas del editor
+css/compartir.css        enlaces de solo lectura y la página ver.html
+css/rico.css             el formato del editor (títulos, listas, colores)
 js/app.js                pantalla: lista, filtros, editor, materias, papelera, ajustes
 js/rico.js               el editor con formato (limpia el HTML antes de mostrarlo)
 js/diario.js             el diario

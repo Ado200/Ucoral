@@ -1,6 +1,12 @@
 /* Captura (js/captura.js): barra de foto y dictado en el editor, y miniaturas de las fotos */
 .ed-captura { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.ed-captura .boton { min-height: 40px; }
+.ed-captura .boton { min-height: 40px; border-radius: 999px; padding-inline: 15px; font-size: 14px; white-space: nowrap; }
+/* En el celular, las herramientas de la nota van en una sola fila que se desliza de lado */
+@media (max-width: 599.98px) {
+  .ed-captura:has(#edFoto) { flex: none; flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .ed-captura:has(#edFoto)::-webkit-scrollbar { display: none; }
+  .ed-captura:has(#edFoto) .boton { flex: none; min-height: 44px; }
+}
 .ed-captura #edDictar[aria-pressed="true"] { background: var(--primario); color: var(--sobre-primario); }
 .ed-captura #edGrabar[aria-pressed="true"] { background: var(--peligro); color: var(--superficie); }
 

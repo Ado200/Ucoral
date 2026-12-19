@@ -115,7 +115,7 @@ async function abrir({ ancho = 1280, alto = 860, lector = false, telefono = null
   return { ctx, p, errores, fuera, cdp, autenticador };
 }
 
-// Al Diario como lo haría una persona: en el celular desde la barra de abajo; en la computadora, desde el riel
+// Al Diario como lo haría una persona: en el celular desde la barra de abajo; en la computadora, desde la barra lateral
 async function irAlDiario(p) {
   if (await p.isVisible('#barraInferior [data-ir="diario"]')) await p.click('#barraInferior [data-ir="diario"]');
   else { await p.click('#filtros [data-vista="diario"]'); await p.mouse.move(p.viewportSize().width - 4, 140); }
