@@ -8,6 +8,7 @@
 //   y el plugin que lo une con la app (MainActivity lo registra).
 // - El plugin para guardar archivos e imprimir (ArchivosPlugin.java): el WebView de Android no descarga ni imprime,
 //   así que la copia, exportar, las notas de voz, las hojas a mano y los PDF pasan por «Guardar como» y la ventana de imprimir de Android.
+// - El plugin para dictar (DictadoPlugin.java): el WebView no reconoce la voz; lo hace el teléfono, dentro del aparato si puede.
 import { readFile, writeFile, readdir, mkdir, cp } from "node:fs/promises";
 
 const MANIFIESTO = "android/app/src/main/AndroidManifest.xml";
@@ -16,7 +17,7 @@ const APP_ID = JSON.parse(await readFile("capacitor.config.json", "utf8")).appId
 const PAQUETE = "android/app/src/main/java/" + APP_ID.replaceAll(".", "/");
 
 let m = await readFile(MANIFIESTO, "utf8");
-// RECORD_AUDIO y MODIFY_AUDIO_SETTINGS: las notas de voz (la app pide permiso la primera vez que grabas)
+// RECORD_AUDIO y MODIFY_AUDIO_SETTINGS: las notas de voz y dictar (la app pide permiso la primera vez que grabas o dictas)
 // USE_BIOMETRIC: abrir el Diario con tu huella (no pide nada: Android lo da al instalar)
 for (const permiso of ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.USE_BIOMETRIC"]) {
   if (!m.includes(`"${permiso}"`)) m = m.replace("</manifest>", `    <uses-permission android:name="${permiso}" />\n</manifest>`);
@@ -29,6 +30,13 @@ if (!m.includes(".UcoralWidget\"")) m = m.replace("</application>", `    <receiv
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/ucoral_widget_info" />
         </receiver>
     </application>`);
+// Dictar: desde Android 11, una app solo ve los servicios de voz del teléfono si dice que los va a buscar
+if (!m.includes("android.speech.RecognitionService")) m = m.replace("</manifest>", `    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+</manifest>`);
 await writeFile(MANIFIESTO, m);
 
 // El código del widget va en el paquete de la app (MainActivity.java reemplaza a la que crea Capacitor)

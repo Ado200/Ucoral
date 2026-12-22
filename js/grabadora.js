@@ -3,7 +3,7 @@
 // El audio se queda en este aparato (js/audio-db.js); el apunte solo guarda la lista y los momentos.
 import { guardarAudio, leerAudio, borrarAudios, audiosGuardados } from "./audio-db.js";
 import { nuevoId, sinAcentos } from "./datos.js";
-import { guardarArchivo, SIN_PLUGIN } from "./guardar.js";
+import { guardarArchivo, SIN_PLUGIN, enApp } from "./guardar.js";
 import { puedeTranscribir, comoEscuchar, escucharGrabacion, parrafos, pulir, apartar, liberar } from "./escucha.js";
 
 export const ANTES = 2;              // al tocar un renglón se escucha desde 2 s antes de que lo escribieras
@@ -79,6 +79,8 @@ export const grabando = () => !!rec;
 export async function grabarEn(n) {
   if (rec || !n) return false;
   if (!puedeGrabar()) { deps.avisar("Este navegador no puede grabar audio."); return false; }
+  // En la app el teléfono le da el micrófono a uno solo: si dictas al mismo tiempo, la grabación sale en silencio
+  if (enApp() && !apartar("grabar")) { deps.avisar("Primero detén el dictado: tu teléfono usa el micrófono para una cosa a la vez."); return false; }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -88,9 +90,10 @@ export async function grabarEn(n) {
       : nombre === "NotFoundError" || nombre === "OverconstrainedError" ? "No encontré un micrófono en este aparato."
       : nombre === "NotReadableError" ? "El micrófono lo está usando otra app. Ciérrala e inténtalo otra vez."
       : "No pude usar el micrófono.");
+    liberar("grabar");
     return false;
   }
-  if (rec || deps.actualizar() !== n) { stream.getTracks().forEach(t => t.stop()); return false; }   // cerraste el apunte mientras pedía permiso
+  if (rec || deps.actualizar() !== n) { stream.getTracks().forEach(t => t.stop()); if (!rec) liberar("grabar"); return false; }   // cerraste el apunte mientras pedía permiso
   const tipo = tipoGrabacion();
   let grabadora;
   try { grabadora = new MediaRecorder(stream, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }); }
@@ -182,6 +185,7 @@ export async function detenerGrabacion() {
   if (r.grabadora.state !== "inactive") { try { r.grabadora.stop(); } catch (e) { /* ya estaba parada */ } }
   await Promise.race([r.terminado, new Promise(ok => setTimeout(ok, 4000))]);
   r.stream.getTracks().forEach(t => t.stop());
+  liberar("grabar");
   if (r.medidor) r.medidor.close().catch(() => {});
   pintarGrabando();
   const blob = new Blob(r.partes, { type: r.audio.tipo });

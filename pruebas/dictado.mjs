@@ -2,7 +2,7 @@
 // pantalla no sirve: preguntarle si tiene el español lo tumba). Revisa que la voz se quede en el aparato cuando
 // el navegador puede, que se baje el español solo si dices que sí, que se pregunte antes de usar el servicio
 // del navegador, que lo dictado se vea al momento sin perder el formato y que cada párrafo de una grabación
-// pasada a texto quede enlazado a su momento del audio.
+// pasada a texto quede enlazado a su momento del audio. Al final, lo mismo en la app de Android con un teléfono de mentira.
 // Uso: node pruebas/dictado.mjs
 import { chromium } from "playwright";
 import http from "node:http";
@@ -394,6 +394,189 @@ const pa = await abrir({ tipo: "aparato", estado: "available" });
   await hasta(async () => (await notas(p)).some(x => x.audios && x.audios.length === 3));
   [n] = (await notas(p)).filter(x => x.audios && x.audios.length === 3);
   ok(n && !n.audios[2].transcrito, "…y esa grabación queda lista para pasarla a texto después");
+}
+
+// ---------- 6. La app de Android: reconoce el teléfono (js/dictado-app.js y el plugin UcoralDictado) ----------
+// El plugin de mentira tiene la misma forma que el de verdad: contesta promesas y avisa con «texto» y «fin».
+function telefonoDeMentira({ capacidades, estado, bajar }) {
+  delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+  const t = window.__tel = { estado, bajar, permiso: true, consultas: [], bajadas: [], arranques: [], paradas: [], activa: 0, oyentes: {} };
+  t.avisar = (evento, datos) => (t.oyentes[evento] || []).forEach(f => f(datos));
+  t.decir = (texto, sesion = t.activa) => t.avisar("texto", { sesion, texto });
+  t.fin = (error, sesion = t.activa) => { t.activa = 0; t.avisar("fin", { sesion, ...(error ? { error } : {}) }); };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", Plugins: capacidades ? { UcoralDictado: {
+    addListener: (evento, f) => { (t.oyentes[evento] ||= []).push(f); return { remove: async () => {} }; },
+    capacidades: async () => capacidades,
+    consultar: async o => { t.consultas.push(o); return { estado: t.estado, ...(t.estado === "unavailable" ? {} : { idioma: "es-US" }) }; },
+    bajar: async o => {
+      t.bajadas.push(o);
+      await new Promise(r => setTimeout(r, 300));
+      if (t.bajar === "error") throw new Error("El teléfono no pudo bajar el idioma");
+      if (t.bajar === "listo") t.estado = "available";
+      if (t.bajar === "programado") t.estado = "downloading";
+      if (t.bajar === "ventana") setTimeout(() => { t.estado = "available"; }, 2500);
+      return { estado: t.bajar };
+    },
+    empezar: async o => {
+      if (!t.permiso) throw Object.assign(new Error("Sin permiso para usar el micrófono"), { code: "not-allowed" });
+      t.arranques.push(o); t.activa = o.sesion;
+    },
+    parar: async o => { t.paradas.push(o); }
+  } } : {} };
+}
+const tel = (p, f, ...a) => p.evaluate(([f, a]) => new Function("t", "...a", "return (" + f + ")(t, ...a)")(window.__tel, ...a), [f.toString(), a]);
+async function abrirApp(opciones) {
+  const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "es-MX", serviceWorkers: "block" });
+  await ctx.addInitScript(telefonoDeMentira, opciones);
+  const p = await ctx.newPage();
+  p.on("pageerror", e => errores.push("app: " + e.message));
+  await p.goto(APP);
+  await p.waitForFunction(() => document.documentElement.dataset.listo === "1");
+  return p;
+}
+const oyendo = (p, k) => p.waitForFunction(k => window.__tel.arranques.length === k, k, { timeout: 3000 }).then(() => true).catch(() => false);
+const TODO = { dicta: true, enAparato: true, conServicio: true, servicio: "Google" };
+const esperarTexto = (p, t) => hasta(async () => (await texto(p)) === t, 2000);
+
+{
+  const p = await abrirApp({ capacidades: null });
+  await nuevoApunte(p);
+  ok(await p.locator("#edDictar").isHidden(), "App: si es una versión sin el plugin, no aparece «Dictar»");
+  await p.context().close();
+}
+
+{   // Con el español ya en el teléfono
+  const p = await abrirApp({ capacidades: TODO, estado: "available" });
+  await abrirAjustes(p);
+  ok(/^Tu teléfono pasa tu voz a texto aquí mismo: no sale de tu aparato/.test(await p.textContent("#ajDictadoTexto")) && await p.locator("#ajDictadoServicio").isHidden(),
+    "App: Ajustes dice que el teléfono dicta aquí mismo");
+  ok((await tel(p, t => t.consultas.length + t.bajadas.length + t.arranques.length)) === 0, "App: abrirla no prende el micrófono ni baja nada");
+  await cerrarAjustes(p);
+  await nuevoApunte(p);
+  await p.click("#edDictar");
+  ok(await oyendo(p, 1) && !(await dialogo(p)), "App: «Dictar» empieza sin preguntar");
+  const a = await tel(p, t => ({ ...t.arranques[0], pide: t.consultas[0].idiomas }));
+  ok(a.enAparato === true && a.idioma === "es-US" && a.pide[0] === "es-MX", "App: escucha dentro del teléfono, con el español que tiene (pide primero el de México)");
+  ok((await dictar(p)) === "Escuchando en tu aparato… (toca para parar)", "App: el botón dice que escucha en tu aparato");
+  ok(await p.evaluate(() => { const b = document.querySelector("#edDictar").getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }), "App: en el celular se ve el botón completo («toca para parar»)");
+  await tel(p, t => t.decir("La mitocondria produce energía."));
+  await tel(p, t => t.decir("siguiente tema"));
+  ok(await esperarTexto(p, "La mitocondria produce energía. Siguiente tema"), "App: cada frase aparece en el apunte");
+  await tel(p, t => t.decir("de otra vez", 99));
+  await p.waitForTimeout(100);
+  ok(!/de otra vez/.test(await texto(p)), "App: lo que llega de otra sesión no se escribe");
+
+  await p.click("#edDictar");
+  ok((await dictar(p)) === "Dictar" && (await tel(p, t => t.paradas.length)) === 1, "App: tocar otra vez lo detiene");
+  await tel(p, t => t.decir("es la célula"));
+  await tel(p, t => t.fin());
+  ok(await esperarTexto(p, "La mitocondria produce energía. Siguiente tema es la célula"), "App: la frase que ibas diciendo al parar no se pierde");
+  await p.waitForTimeout(200);
+  ok((await tel(p, t => t.arranques.length)) === 1 && (await dictar(p)) === "Dictar", "App: y no se vuelve a encender solo");
+
+  const fallos = [["pausa", /al salir de Ucoral/], ["silencio", /no oí nada/], ["audio-capture", /Quizá lo está usando otra app/], ["se-detuvo", /El dictado se detuvo/], ["service-not-allowed", /Falta el español en tu aparato/]];
+  for (const [error, re] of fallos) {
+    const k = await tel(p, t => t.arranques.length);
+    await p.click("#edDictar");
+    await oyendo(p, k + 1);
+    await tel(p, (t, e) => t.fin(e), error);
+    ok(await esperarAviso(p, re) && (await dictar(p)) === "Dictar" && (await tel(p, t => t.arranques.length)) === k + 1, `App: si el teléfono deja de escuchar («${error}»), lo dice y no insiste`);
+  }
+  await tel(p, t => { t.permiso = false; });
+  await p.click("#edDictar");
+  ok(await esperarAviso(p, /necesita permiso para usar el micrófono/) && (await dictar(p)) === "Dictar", "App: sin permiso del micrófono, lo dice");
+  await tel(p, t => { t.permiso = true; });
+
+  // El micrófono es para una cosa a la vez: grabar con el dictado encendido guardaría silencio
+  const k = await tel(p, t => t.arranques.length);
+  await p.click("#edDictar");
+  await oyendo(p, k + 1);
+  await p.click("#edGrabar");
+  ok(await esperarAviso(p, /Primero detén el dictado/) && await p.locator("#edGrabando").isHidden(), "App: mientras dictas no se puede grabar (la grabación saldría en silencio)");
+  await p.click("#edDictar");
+  await tel(p, t => t.fin());
+  await p.click("#edGrabar");
+  await p.waitForSelector("#edGrabando:not([hidden])", { timeout: 5000 }).catch(() => {});
+  await p.click("#edDictar");
+  ok(await esperarAviso(p, /Primero detén la grabación/) && (await tel(p, t => t.arranques.length)) === k + 1, "App: y mientras grabas no se puede dictar");
+  await p.waitForTimeout(1200);
+  await p.click("#edGrabandoParar");
+  await p.waitForSelector("[data-audio-play]:not([disabled])", { timeout: 8000 }).catch(() => {});
+  ok(await p.locator("[data-audio-texto]").count() === 0, "App: no ofrece pasar grabaciones a texto (el teléfono todavía no lo hace)");
+  await p.click("#edDictar");
+  ok(await oyendo(p, k + 2), "App: al terminar la grabación, se puede dictar otra vez");
+  await p.context().close();
+}
+
+{   // Falta bajar el español
+  const p = await abrirApp({ capacidades: TODO, estado: "downloadable", bajar: "listo" });
+  await nuevoApunte(p);
+  await p.click("#edDictar");
+  await esperarDialogo(p);
+  const d = await dialogo(p);
+  ok(d && d.titulo === "¿Bajar el español a tu aparato?" && /Wi‑Fi/.test(d.texto) && !/60 MB/.test(d.texto), "App: pregunta antes de bajar el español (sin inventar cuánto pesa en tu teléfono)");
+  await p.click("#dcSi");
+  ok(await esperarAviso(p, /Listo: el español ya está en tu aparato/) && (await tel(p, t => t.bajadas[0].idioma)) === "es-US", "App: lo baja y avisa cuando está listo");
+  await p.click("#edDictar");
+  ok(await oyendo(p, 1) && (await tel(p, t => t.arranques[0].enAparato)) === true, "App: después ya dicta dentro del teléfono");
+  await p.context().close();
+}
+{   // Android 13: su propia ventana, sin avisar cómo terminó
+  const p = await abrirApp({ capacidades: TODO, estado: "downloadable", bajar: "ventana" });
+  await nuevoApunte(p);
+  await p.click("#edDictar");
+  await esperarDialogo(p);
+  await p.click("#dcSi");
+  ok(await esperarAviso(p, /Listo: el español ya está en tu aparato/, 9000), "App: si Android baja el español por su cuenta, Ucoral le pregunta hasta que esté listo");
+  await p.context().close();
+}
+{   // Lo deja para después: mientras, el servicio de voz con tu permiso
+  const p = await abrirApp({ capacidades: TODO, estado: "downloadable", bajar: "programado" });
+  await nuevoApunte(p);
+  await p.click("#edDictar");
+  await esperarDialogo(p);
+  await p.click("#dcSi");
+  ok(await esperarAviso(p, /Tu teléfono bajará el español en cuanto pueda.*servicio de voz/), "App: si el teléfono deja la descarga para después, lo dice");
+  await p.click("#edDictar");
+  await esperarDialogo(p);
+  const d = await dialogo(p);
+  ok(d && d.titulo === "Tu voz saldría de tu aparato" && /El español todavía no está en tu teléfono/.test(d.texto) && /\(de Google\)/.test(d.texto) && (await tel(p, t => t.arranques.length)) === 0,
+    "App: mientras, ofrece el servicio de voz y antes dice a quién le llega tu voz");
+  await p.click("#dcSi");
+  ok(await oyendo(p, 1) && (await tel(p, t => t.arranques[0].enAparato)) === false && (await dictar(p)) === "Escuchando… (toca para parar)", "App: si dices que sí, dicta con el servicio (y el botón no dice «en tu aparato»)");
+  await p.click("#edDictar");
+  await tel(p, t => { t.fin(); t.estado = "available"; });
+  await p.click("#edDictar");
+  ok(await oyendo(p, 2) && (await tel(p, t => t.arranques[1].enAparato)) === true, "App: en cuanto el español está en el teléfono, tu voz ya no sale");
+  await p.context().close();
+}
+{   // No se pudo bajar
+  const p = await abrirApp({ capacidades: { ...TODO, conServicio: false }, estado: "downloadable", bajar: "error" });
+  await nuevoApunte(p);
+  for (const vez of [1, 2]) {
+    await p.click("#edDictar");
+    await esperarDialogo(p);
+    await p.click("#dcSi");
+    ok(await esperarAviso(p, /No se pudo bajar el español/) && (await tel(p, t => t.bajadas.length)) === vez, vez === 1 ? "App: si no se pudo bajar, lo dice" : "App: sin servicio de voz, vuelve a ofrecer bajarlo");
+    await p.evaluate(() => { document.querySelector("#avisoTexto").textContent = ""; });
+  }
+  await p.context().close();
+}
+{   // Android 12 o más viejo: solo el servicio
+  const p = await abrirApp({ capacidades: { ...TODO, enAparato: false, servicio: "Samsung" }, estado: "unavailable" });
+  await abrirAjustes(p);
+  ok(/hace falta Android 13.*\(de Samsung\)/.test(await p.textContent("#ajDictadoTexto")) && (await p.textContent("#ajDictadoQuien")) === "Dejar que mi teléfono pase mi voz a texto en su servicio",
+    "App: en un Android más viejo, Ajustes dice de quién es el servicio de voz");
+  await cerrarAjustes(p);
+  await nuevoApunte(p);
+  await p.click("#edDictar");
+  await esperarDialogo(p);
+  ok(/^Tu teléfono no puede pasar tu voz a texto aquí mismo: la manda a su servicio de voz \(de Samsung\)/.test((await dialogo(p))?.texto || ""), "App: y pregunta antes de usarlo");
+  await p.click("#dcSi");
+  await oyendo(p, 1);
+  await tel(p, t => t.fin("network"));
+  ok(await esperarAviso(p, /Sin internet, el servicio de voz de tu teléfono/), "App: sin internet, el servicio no puede y lo dice");
+  await p.context().close();
 }
 
 ok(errores.length === 0, "Sin errores en la página" + (errores.length ? ": " + errores.join(" | ") : ""));
