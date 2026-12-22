@@ -1,5 +1,15 @@
 # Bitácora de Ucoral
 
+## 2026-12-22 · Dictar en la app de Android (versión 9.1.0)
+- **«Dictar» ya funciona en la app:** el navegador de la app (WebView) no reconoce la voz, así que ahora lo hace el teléfono con un plugin propio: `scripts/android/java/Dictado.java` escucha (solo usa Android, se puede llevar a otra app) y `DictadoPlugin.java` y `js/dictado-app.js` lo unen con esta. No se agregó ninguna dependencia: los plugins que hay para esto piden una versión más nueva de Capacitor.
+- **Dentro del teléfono si se puede:** con Android 13 o más nuevo, tu voz no sale del aparato y funciona sin internet. La primera vez pregunta si baja el español. Escucha de corrido, sin el pitido de cada frase, y pone puntos y comas si el reconocedor sabe.
+- **Si no se puede** (Android más viejo, o el español todavía no llega), ofrece el servicio de voz del teléfono; antes dice de quién es y pide permiso. En cuanto el español está en el teléfono, vuelve a dictar ahí.
+- **Una cosa a la vez:** en la app no se puede dictar y grabar una nota de voz al mismo tiempo; el teléfono le da el micrófono a uno solo y la grabación saldría en silencio. Al salir de la app o apagar la pantalla deja de escuchar, y mientras dictas la pantalla no se apaga sola.
+- **La última frase ya no se pierde** (también en la web): lo que ibas diciendo al tocar para parar ahora sí llega al apunte.
+- «Pasar a texto» en las notas de voz sigue siendo solo para la computadora.
+- Caché nueva: `ucoral-v53`.
+- Pruebas: 35 comprobaciones más en `pruebas/dictado.mjs` con un teléfono de mentira.
+
 ## 2026-12-19 · Ucoral 9: el Ucoral de siempre, pulido y renovado (versión 9.0.0)
 - **Un solo diseño en vez de 25 capas:** los estilos se habían ido acumulando en 25 archivos que se pisaban unos a otros. Ahora todo el diseño vive en `css/ucoral.css` (más diario, progreso, captura, compartir y rico, cada uno con lo suyo). Se quitaron 20 archivos de CSS y los scripts de adorno de index.html (brillos que seguían el cursor, el fondo que se movía y el que medía la cabecera a mano).
 - **La misma esencia:** arena cálida, turquesa del arrecife y coral, la letra Bricolage Grotesque y el cristal. Los colores de siempre no cambian (Arrecife y los otros 5 de Ajustes); detrás de todo hay luces suaves de turquesa, coral y sol que no se mueven al bajar.

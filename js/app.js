@@ -29,7 +29,7 @@ import { guardarArchivo } from "./guardar.js";
 import { iniciarEquipo, abrirEquipo, abrirInvitacion, leerInvitacion, avisarEquipo, salir as salirDelEquipo } from "./equipo.js";
 import { iniciarAvisosNativos, avisarCambio as avisarCambioNativo, esNativa, avisosExactos, pedirAvisosExactos } from "./nativo.js";
 
-export const VERSION = "9.0.0";
+export const VERSION = "9.1.0";
 const $ = id => document.getElementById(id);
 const icono = (id, clase = "ic") => `<svg class="${clase}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

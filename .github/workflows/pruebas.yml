@@ -63,7 +63,7 @@ jobs:
         run: node pruebas/progreso.mjs
       - name: Abrir el Diario con la huella (lector de mentira en el navegador y en la app de Android)
         run: node pruebas/huella.mjs
-      - name: Dictar y pasar notas de voz a texto dentro del aparato (reconocedor de voz de mentira)
+      - name: Dictar y pasar notas de voz a texto dentro del aparato (reconocedor de voz de mentira, también en la app de Android)
         run: node pruebas/dictado.mjs
       - name: Resumir el apunte y sugerir tarjetas de repaso (con una IA del navegador de mentira)
         run: node pruebas/resumen.mjs

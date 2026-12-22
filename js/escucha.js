@@ -4,18 +4,23 @@
 // usar su servicio de voz (en Chrome y Android es de Google; en Safari y en el iPhone, de Apple).
 // Pasar una grabación a texto solo se hace dentro del aparato: una clase entera nunca se manda a otro lado.
 // Ojo: el navegador solo se consulta cuando tocas un botón (al abrir la app no se le pregunta nada).
+// En la app de Android reconoce el teléfono, no el navegador (js/dictado-app.js): solo dictar, no pasar grabaciones a texto.
+import { enApp } from "./guardar.js";
+import { telefono, espanolEnTelefono, bajarEnTelefono, ReconocedorApp } from "./dictado-app.js";
 
 const Reconocer = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const IDIOMAS = ["es-MX", "es-US", "es-ES", "es"];
 const CLAVE = "ucoral.dictado.servicio";   // "si": aceptaste que el navegador use su servicio de voz para dictar
 
-export const puedeDictar = () => !!Reconocer;
-export const puedeEnAparato = () => !!Reconocer && typeof Reconocer.available === "function" && typeof Reconocer.install === "function";
+const navegadorEnAparato = () => !enApp() && !!Reconocer && typeof Reconocer.available === "function" && typeof Reconocer.install === "function";
+export const puedeDictar = () => enApp() ? telefono().dicta : !!Reconocer;
+export const puedeEnAparato = () => enApp() ? telefono().enAparato : navegadorEnAparato();
 // Para pasar una grabación a texto, el reconocedor escucha el audio en lugar del micrófono
-export const puedeTranscribir = () => puedeEnAparato() && typeof globalThis.AudioContext === "function"
+export const puedeTranscribir = () => navegadorEnAparato() && typeof globalThis.AudioContext === "function"
   && typeof AudioContext.prototype.createMediaStreamDestination === "function";
 
-// ¿De quién es el servicio de voz del navegador? (para decírtelo antes de usarlo)
+// ¿De quién es el servicio de voz? (para decírtelo antes de usarlo)
+export const quienRecibe = () => enApp() ? telefono().servicio : quienEscucha();
 export function quienEscucha(ua = navigator.userAgent, toques = navigator.maxTouchPoints || 0) {
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && toques > 1)) return "Apple";   // en el iPhone todos usan el de Safari
   if (/Edg\//.test(ua)) return "Microsoft";
@@ -44,6 +49,7 @@ async function consultar(e) {
 // para dictar; si no la hay, la normal (en Chrome es la misma voz de los subtítulos en vivo).
 export async function enAparato() {
   if (!puedeEnAparato()) return { estado: "unavailable" };
+  if (enApp()) return espanolEnTelefono(IDIOMAS);
   if (elegido) {
     const estado = await consultar(elegido);
     if (estado !== "unavailable") return { ...elegido, estado };
@@ -59,14 +65,16 @@ export async function enAparato() {
   return otro || { estado: "unavailable" };
 }
 
-// El navegador solo deja bajarlo justo después de que tocas un botón
+// El navegador solo deja bajarlo justo después de que tocas un botón. En la app puede contestar "despues":
+// el teléfono lo bajará cuando pueda.
 export async function bajarEspanol(e = elegido) {
   if (!e || !puedeEnAparato()) return false;
+  if (enApp()) return bajarEnTelefono(e.lang);
   try { return (await Reconocer.install(opciones(e))) === true; } catch (err) { return false; }
 }
 
 export function reconocedor({ lang = "es-MX", local = false, parciales = false } = {}) {
-  const r = new Reconocer();
+  const r = enApp() ? new ReconocedorApp() : new Reconocer();
   r.lang = lang;
   r.continuous = true;
   r.interimResults = parciales;
@@ -74,7 +82,8 @@ export function reconocedor({ lang = "es-MX", local = false, parciales = false }
   return r;
 }
 
-// Dictar y pasar una grabación a texto no pueden ir al mismo tiempo (el navegador escucha una cosa a la vez)
+// Dictar y pasar una grabación a texto no pueden ir al mismo tiempo (el navegador escucha una cosa a la vez).
+// En la app tampoco dictar y grabar: el teléfono le da el micrófono a uno solo y la grabación saldría en silencio.
 let ocupado = "";
 export function apartar(quien) {
   if (ocupado && ocupado !== quien) return false;
@@ -82,30 +91,39 @@ export function apartar(quien) {
   return true;
 }
 export function liberar(quien) { if (ocupado === quien) ocupado = ""; }
+export const quienOcupa = () => ocupado;
+
+// En la app, después de ofrecerte bajar el español (y no quedar listo) se puede dictar con el servicio de voz del
+// teléfono: algunos teléfonos lo bajan mucho después, o nunca
+let yaOfrecido = false;
 
 // Decide cómo escuchar. Devuelve { lang, local } o null si todavía no se puede (falta bajar el español,
 // se está bajando o dijiste que no).
 // para: "dictar" (puede usar el servicio del navegador si aceptas) o "transcribir" (solo dentro del aparato).
 // deps: { confirmar(titulo, texto, boton, estilo), avisar(texto, accion, alTocar, duracion), alBajar(bajando) }
 export async function comoEscuchar(deps, para = "dictar") {
-  const boton = para === "dictar" ? "Dictar" : "Pasar a texto";
+  const boton = para === "dictar" ? "Dictar" : "Pasar a texto", app = enApp();
   const e = await enAparato();
   if (e.estado === "available") return { lang: e.lang, local: true };
-  if (e.estado === "downloading") {
+  const otroCamino = app && telefono().conServicio && (yaOfrecido || servicioAceptado());
+  if (e.estado === "downloading" && !otroCamino) {
+    yaOfrecido = true;
     deps.avisar("El español se está bajando a tu aparato. Espera un momento y vuelve a intentarlo.");
     return null;
   }
-  if (e.estado === "downloadable") {
+  if (e.estado === "downloadable" && !otroCamino) {
+    yaOfrecido = true;
     const si = await deps.confirmar("¿Bajar el español a tu aparato?",
       (para === "dictar" ? "Así tu voz se pasa a texto aquí mismo: no sale de tu aparato y puedes dictar aunque no tengas internet."
-        : "Así tus grabaciones se pasan a texto aquí mismo, sin salir de tu aparato.") + " Se baja una sola vez (unos 60 MB).",
+        : "Así tus grabaciones se pasan a texto aquí mismo, sin salir de tu aparato.") + (app ? " Se baja una sola vez; mejor con Wi‑Fi." : " Se baja una sola vez (unos 60 MB)."),
       "Bajar español", "normal");
     if (!si) return null;
     if (deps.alBajar) deps.alBajar(true);
     deps.avisar("Bajando el español a tu aparato… Te aviso cuando esté listo.", "", null, 15000);
     const listo = await bajarEspanol(e);
     if (deps.alBajar) deps.alBajar(false);
-    deps.avisar(listo ? `Listo: el español ya está en tu aparato. Toca «${boton}» para empezar.`
+    deps.avisar(listo === "despues" ? "Tu teléfono bajará el español en cuanto pueda (casi siempre con Wi‑Fi)." + (telefono().conServicio ? " Mientras, toca «Dictar» para usar su servicio de voz." : "")
+      : listo ? `Listo: el español ya está en tu aparato. Toca «${boton}» para empezar.`
       : "No se pudo bajar el español. Revisa tu internet y el espacio libre, e inténtalo más tarde.", "", null, 6000);
     return null;
   }
@@ -113,10 +131,17 @@ export async function comoEscuchar(deps, para = "dictar") {
     deps.avisar("Este navegador no puede pasar grabaciones a texto dentro de tu aparato. Funciona en Chrome o Edge en una computadora.", "", null, 6000);
     return null;
   }
+  if (app && !telefono().conServicio) {
+    deps.avisar("Tu teléfono no puede pasar tu voz a texto en español.", "", null, 6000);
+    return null;
+  }
   if (!servicioAceptado()) {
-    const quien = quienEscucha();
+    const quien = quienRecibe(), de = quien ? ` (de ${quien})` : "";
     const si = await deps.confirmar("Tu voz saldría de tu aparato",
-      `Este navegador no puede pasar tu voz a texto aquí mismo: la manda a su servicio de voz${quien ? ` (de ${quien})` : ""} y te regresa el texto. Ucoral no guarda el audio. Puedes cambiarlo en Ajustes.`,
+      (!app ? `Este navegador no puede pasar tu voz a texto aquí mismo: la manda a su servicio de voz${de} y te regresa el texto.`
+        : otroCamino && e.estado !== "unavailable" ? `El español todavía no está en tu teléfono. Mientras, tu voz se puede mandar a su servicio de voz${de}, que regresa el texto.`
+        : `Tu teléfono no puede pasar tu voz a texto aquí mismo: la manda a su servicio de voz${de} y te regresa el texto.`)
+        + " Ucoral no guarda el audio. Puedes cambiarlo en Ajustes.",
       "Dictar así", "normal");
     if (!si) return null;
     aceptarServicio(true);
