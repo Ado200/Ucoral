@@ -161,7 +161,7 @@ async function crearMateria(p, nombre, color) {
   if (await p.isVisible('#lista [data-accion="nueva-materia"]')) await p.click('#lista [data-accion="nueva-materia"]');
   else await tocarFiltro(p, '[data-accion="nueva-materia"]');
   await p.fill("#dmNombre", nombre);
-  if (color) await p.check(`#dmColores input[value="${color}"]`, { force: true });
+  if (color) await p.check(`#dmColores input[value="${color}"]`);
   await p.click('#formMateria button[type="submit"]');
   await p.waitForSelector("#dlgMateria", { state: "hidden" });
 }
@@ -175,7 +175,7 @@ const diaCampo = (dias, h = "23:59") => { const d = new Date(MARTES.getTime() - 
 async function materiaConHorario(p, nombre, color, clases, profesor = "") {
   await tocarFiltro(p, '[data-accion="nueva-materia"]');
   await p.fill("#dmNombre", nombre);
-  await p.check(`#dmColores input[value="${color}"]`, { force: true });
+  await p.check(`#dmColores input[value="${color}"]`);
   if (profesor) await p.fill("#dmProfesor", profesor);
   for (const [k, c] of clases.entries()) {
     await p.click("#dmAgregarClase");
@@ -213,7 +213,7 @@ async function semestre(p) {
   await nuevaEntrega(p, { titulo: "Segundo parcial", fecha: diaCampo(8, "09:00"), materia: "Cálculo diferencial", clase: "examen" });
   await cerrarEditor(p);
   await nuevaEntrega(p, { titulo: "Avance del proyecto final", fecha: diaCampo(3, "13:00"), materia: "Programación", clase: "proyecto" });
-  await p.check('#edAvance input[value="proceso"]', { force: true });
+  await p.check('#edAvance input[value="proceso"]');
   await cerrarEditor(p);
 }
 
