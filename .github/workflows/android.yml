@@ -96,3 +96,58 @@ jobs:
           Para instalarla: abre esta página en tu teléfono, descarga Ucoral.apk y ábrelo. Android te pedirá permitir instalar apps de tu navegador.
           La primera vez que abras Ucoral, permite las notificaciones y «Alarmas y recordatorios» para que los avisos lleguen a la hora exacta.
           Tus apuntes de la versión web no pasan solos a la app: en la web usa Ajustes → Descargar copia y en la app, Cargar copia."
+
+  # El proyecto suelto para Android Studio (scripts/proyecto-android-studio.mjs): que compile tal como se abre en una compu,
+  # sin node_modules, con los dos Java que ha traído Android Studio (21 y 25). Arma el APK de prueba y el paquete para Google Play.
+  proyecto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [21, 25]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - run: npm ci --no-audit --no-fund
+      - name: Armar el proyecto fuera del repositorio, con una llave de prueba
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/prueba.p12" -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 30 -storepass ucoral -dname "CN=Ucoral de prueba"
+          UCORAL_FIRMA="$RUNNER_TEMP/prueba.p12" node scripts/proyecto-android-studio.mjs "$RUNNER_TEMP/Ucoral"
+      # Maven Central rechaza a ratos a las máquinas de GitHub («429 Too Many Requests»). Aquí se descarga de la copia
+      # que mantiene Google. Es solo para esta revisión: el proyecto que se entrega no cambia.
+      - name: Descargar de la copia de Google de Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/espejo.gradle <<'FIN'
+          def usarEspejo = { repositorios ->
+              repositorios.withType(MavenArtifactRepository).configureEach {
+                  if (it.url.host == 'repo.maven.apache.org') it.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              }
+          }
+          allprojects {
+              usarEspejo(buildscript.repositories)
+              usarEspejo(repositories)
+          }
+          FIN
+      - name: Compilarlo
+        working-directory: ${{ runner.temp }}/Ucoral
+        run: ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
+      - name: Lo que salió
+        working-directory: ${{ runner.temp }}/Ucoral
+        run: |
+          ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab
+          # Los dos salen firmados con la llave de firma/, no con la de prueba de Android
+          # (el APK lleva la firma nueva de Android, que keytool no lee: para ese, apksigner)
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > apk.txt
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab > aab.txt
+          cat apk.txt aab.txt
+          grep -q "CN=Ucoral de prueba" apk.txt
+          grep -q "CN=Ucoral de prueba" aab.txt
