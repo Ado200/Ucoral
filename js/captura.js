@@ -1,7 +1,9 @@
 // Captura: compartir hacia Ucoral, fotos dentro de la nota (comprimidas) y dictado por voz.
 // Las fotos viven dentro de la nota: viajan con tus apuntes, cifrados, al sincronizar.
 import { escapar } from "./datos.js";
-import { puedeDictar, puedeEnAparato, comoEscuchar, reconocedor, quienEscucha, servicioAceptado, aceptarServicio, apartar, liberar, seguirTexto } from "./escucha.js";
+import { puedeDictar, puedeEnAparato, comoEscuchar, reconocedor, quienRecibe, servicioAceptado, aceptarServicio, apartar, liberar, quienOcupa, seguirTexto } from "./escucha.js";
+import { enApp } from "./guardar.js";
+import { conocerTelefono } from "./dictado-app.js";
 
 // Lo que llega desde «Compartir» de otra app (share_target en manifest.webmanifest)
 export function leerCompartido() {
@@ -41,14 +43,22 @@ export function pintarFotos(n) {
 }
 
 // Dictado: lo que dices se agrega al final de la nota. Dentro del aparato si el navegador sabe (js/escucha.js);
-// si no, con el servicio de voz del navegador, pero solo después de preguntarte una vez.
-let dictando = null, preparando = false, bajando = false;
+// si no, con el servicio de voz del navegador (o del teléfono, en la app de Android), pero solo después de preguntarte una vez.
+let dictando = null, cerrando = null, preparando = false, bajando = false;
 
 const ERRORES = {
   "not-allowed": "Ucoral necesita permiso para usar el micrófono.",
   "audio-capture": "No encontré un micrófono en este aparato.",
   "network": "Sin internet este navegador no puede dictar.",
   "language-not-supported": "Tu navegador no sabe dictar en español."
+};
+const ERRORES_APP = {
+  "audio-capture": "No pude usar el micrófono. Quizá lo está usando otra app: ciérrala e inténtalo otra vez.",
+  "network": "Sin internet, el servicio de voz de tu teléfono no puede dictar.",
+  "language-not-supported": "El servicio de voz de tu teléfono no sabe dictar en español.",
+  "servicio-sin-permiso": "El servicio de voz de tu teléfono no tiene permiso para usar el micrófono. Dáselo en los ajustes del teléfono.",
+  "silencio": "Dejé de escuchar porque no oí nada. Toca «Dictar» para seguir.",
+  "pausa": "Dejé de escuchar al salir de Ucoral. Toca «Dictar» para seguir."
 };
 
 function pintarDictado() {
@@ -58,11 +68,14 @@ function pintarDictado() {
   b.disabled = bajando;
   b.textContent = dictando ? (dictando.local ? "Escuchando en tu aparato… (toca para parar)" : "Escuchando… (toca para parar)")
     : bajando ? "Bajando el español…" : "Dictar";
+  // En el celular el botón crece y «toca para parar» quedaba fuera de la fila
+  if (dictando) b.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 function detenerDictado() {
   const d = dictando;
   dictando = null;
+  if (d) cerrando = d;   // la última frase llega un momento después de parar
   if (d) { try { d.r.stop(); } catch (e) { /* ya estaba parado */ } }
   liberar("dictado");
   pintarDictado();
@@ -82,19 +95,20 @@ function empezarDictado(n, deps, { lang, local }) {
   r.onresult = e => {
     let nuevo = "";
     for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) nuevo += e.results[i][0].transcript;
-    if (dictando !== d || !nuevo.trim() || deps.actualizar() !== n) return;
+    if ((dictando !== d && cerrando !== d) || !nuevo.trim() || deps.actualizar() !== n) return;
     agregarDictado(nuevo.trim());
   };
   r.onerror = e => {
     if (dictando !== d || e.error === "no-speech" || e.error === "aborted") return;
     const texto = e.error === "service-not-allowed"
       ? (local ? "Falta el español en tu aparato. Toca «Dictar» para bajarlo otra vez." : "Tu navegador no dejó usar su servicio de voz.")
-      : ERRORES[e.error] || "El dictado se detuvo. Toca «Dictar» para seguir.";
+      : (enApp() && ERRORES_APP[e.error]) || ERRORES[e.error] || "El dictado se detuvo. Toca «Dictar» para seguir.";
     detenerDictado();
     deps.avisar(texto);
   };
   // El navegador corta tras un silencio: si sigues dictando, se vuelve a encender (pero no en un ciclo sin fin)
   r.onend = () => {
+    if (cerrando === d) cerrando = null;
     if (dictando !== d) return;
     const t = Date.now();
     d.reinicios = d.reinicios.filter(x => t - x < 10000).concat(t);
@@ -109,7 +123,8 @@ function empezarDictado(n, deps, { lang, local }) {
 async function alternarDictado(n, deps) {
   if (dictando) return detenerDictado();
   if (preparando || bajando) return;
-  if (!apartar("dictado")) return deps.avisar("Espera a que termine de pasar la grabación a texto.");
+  if (!apartar("dictado")) return deps.avisar(quienOcupa() === "grabar" ? "Primero detén la grabación: tu teléfono usa el micrófono para una cosa a la vez."
+    : "Espera a que termine de pasar la grabación a texto.");
   preparando = true;
   let como = null;
   try { como = await comoEscuchar({ ...deps, alBajar: b => { bajando = b; pintarDictado(); } }, "dictar"); }
@@ -118,16 +133,20 @@ async function alternarDictado(n, deps) {
   empezarDictado(n, deps, como);
 }
 
-// Ajustes › Dictado: cómo dicta este navegador y, si hace falta, el permiso de usar su servicio de voz
+// Ajustes › Dictado: cómo dicta este navegador (o este teléfono) y, si hace falta, el permiso de usar su servicio de voz
 export function pintarAjusteDictado() {
   const sec = document.getElementById("ajDictado");
   if (!sec) return;
   sec.hidden = !puedeDictar();
   if (sec.hidden) return;
-  const quien = quienEscucha(), casilla = document.getElementById("ajDictadoServicio");
-  document.getElementById("ajDictadoTexto").textContent = puedeEnAparato()
+  const quien = quienRecibe(), de = quien ? ` (de ${quien})` : "", casilla = document.getElementById("ajDictadoServicio");
+  if (enApp()) document.getElementById("ajDictadoQuien").textContent = "Dejar que mi teléfono pase mi voz a texto en su servicio";
+  document.getElementById("ajDictadoTexto").textContent = enApp()
+    ? (puedeEnAparato() ? "Tu teléfono pasa tu voz a texto aquí mismo: no sale de tu aparato y funciona sin internet. La primera vez baja el español."
+      : `Tu teléfono no puede pasar tu voz a texto aquí mismo (hace falta Android 13 o más nuevo): la manda a su servicio de voz${de}. Ucoral te pregunta antes de usarlo.`)
+    : puedeEnAparato()
     ? "Tu navegador pasa tu voz a texto aquí mismo: no sale de tu aparato y funciona sin internet. La primera vez baja el español (unos 60 MB)."
-    : `Este navegador no puede pasar tu voz a texto dentro de tu aparato: la manda a su servicio de voz${quien ? ` (de ${quien})` : ""}. Ucoral te pregunta antes de usarlo.`;
+    : `Este navegador no puede pasar tu voz a texto dentro de tu aparato: la manda a su servicio de voz${de}. Ucoral te pregunta antes de usarlo.`;
   casilla.checked = servicioAceptado();
   casilla.closest("label").hidden = puedeEnAparato() && !casilla.checked;
 }
@@ -164,4 +183,6 @@ export function iniciarCaptura(deps) {
   const casilla = document.getElementById("ajDictadoServicio");
   if (casilla) casilla.addEventListener("change", () => { aceptarServicio(casilla.checked); pintarAjusteDictado(); });
   pintarAjusteDictado();
+  // En la app de Android, si se puede dictar lo dice el teléfono (contesta un momento después de abrir)
+  if (enApp()) conocerTelefono().then(() => { dictar.hidden = !puedeDictar(); pintarAjusteDictado(); });
 }

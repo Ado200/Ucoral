@@ -17,6 +17,7 @@ on:
       - "js/huella.js"
       - "js/widget.js"
       - "js/guardar.js"
+      - "js/dictado-app.js"
       - "scripts/**"
 
 permissions:
