@@ -92,14 +92,15 @@ La misma app, empaquetada con [Capacitor](https://capacitorjs.com). Lo que cambi
 
 **Para que cada APK nuevo se instale encima del anterior** (sin desinstalar ni perder tus apuntes) hace falta una llave de firma fija, guardada como secreto de GitHub, una sola vez: en el repositorio ve a **Settings → Secrets and variables → Actions → New repository secret**, ponle de nombre `ANDROID_FIRMA` y pega el texto de la llave (un archivo `.p12` en base64, con contraseña `ucoral` y alias `ucoral`). Para crear una en tu compu: `keytool -genkeypair -keystore ucoral.p12 -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 10000 -storepass ucoral -dname "CN=Ucoral"` y luego `base64 -w0 ucoral.p12`. **Guarda el archivo en un lugar seguro y no lo subas al repositorio**: es público. Sin el secreto, la app se arma igual, pero cada versión sale con otra firma.
 
-**Armarla en tu compu (para Google Play):**
+**Abrirla en Android Studio (sin Node ni GitHub):** `npm install && node scripts/proyecto-android-studio.mjs` deja en `proyecto/Ucoral` un proyecto completo que se abre directo en Android Studio y ya no necesita nada de este repositorio:
 
-1. Instala [Node.js](https://nodejs.org) (versión 22 o más nueva) y, en esta carpeta, corre `npm install` una sola vez.
-2. La primera vez crea el proyecto de Android con `npm run preparar && npx cap add android && node scripts/ajustar-android.mjs` (la carpeta `android/` no está en el repositorio; el script agrega los permisos de avisos a la hora exacta y de la huella, y copia de `scripts/android/` el widget «Hoy» y el plugin para guardar archivos e imprimir).
-3. Cada vez que cambies la app, corre `npm run sincronizar`. Eso copia los archivos (con `scripts/preparar-www.mjs`, a la carpeta `www/`) al proyecto de Android.
-4. Abre la carpeta `android/` con Android Studio (o `npm run abrir`). Pon el ícono con **File → New → Image Asset** usando `iconos/icono-512.png`.
-5. Genera el paquete para Google Play con **Build → Generate Signed App Bundle** (el nombre del menú puede cambiar según la versión de Android Studio). La primera vez crea una llave de firma y **guárdala en un lugar seguro**: sin ella no podrás actualizar la app.
-6. Sube el archivo `.aab` a Google Play Console. Antes de cada actualización sube `versionCode` en `android/app/build.gradle`.
+- Las páginas de Ucoral quedan en `app/src/main/assets/public/`: ahí se editan y basta con tocar **Run** para verlas en el teléfono.
+- El widget y lo de guardar archivos quedan en `app/src/main/java/`, y las piezas de Capacitor, en `capacitor/`.
+- El nombre interno es `com.ucoral.apuntes` (se cambia con `UCORAL_APP_ID`, solo antes de publicarla en Google Play). Es distinto del de la app que arma GitHub: son dos apps separadas, cada una con sus apuntes, y para pasarlos se usa **Descargar copia** y **Cargar copia**.
+- Con `UCORAL_FIRMA=ruta/de/la/llave.p12`, la llave va en `firma/` y todas las versiones salen con la misma firma. **No subas esa carpeta a ningún repositorio.**
+- Para Google Play: **Build → Generate Signed App Bundle or APK**. Antes de cada versión nueva sube `versionCode` en `app/build.gradle`.
+
+GitHub revisa en cada PR que ese proyecto compile (trabajo «proyecto» de `android.yml`).
 
 Para probar los avisos: crea una entrega con fecha dentro de dos minutos, cierra Ucoral y espera. Si no suena, revisa que Ucoral tenga permiso de notificaciones en los ajustes del teléfono.
 
@@ -193,6 +194,7 @@ js/vendor/               código de otros incluido tal cual (lector de PDF, voz 
 servidor/                el Worker de Cloudflare: compartir por enlace, materias en equipo y avisos push
 scripts/preparar-www.mjs copia la app a www/ para Android
 scripts/ajustar-android.mjs permisos, versión, firma y widget «Hoy» del proyecto de Android
+scripts/proyecto-android-studio.mjs arma el proyecto suelto que se abre en Android Studio, sin Node ni GitHub
 scripts/android/         el widget «Hoy» de Android: su dibujo y botones (Java), colores y textos; y el plugin para guardar e imprimir
 sw.js                    modo sin conexión
 manifest.webmanifest     para instalarla como app

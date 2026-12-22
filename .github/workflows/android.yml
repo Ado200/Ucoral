@@ -95,3 +95,32 @@ jobs:
           Para instalarla: abre esta página en tu teléfono, descarga Ucoral.apk y ábrelo. Android te pedirá permitir instalar apps de tu navegador.
           La primera vez que abras Ucoral, permite las notificaciones y «Alarmas y recordatorios» para que los avisos lleguen a la hora exacta.
           Tus apuntes de la versión web no pasan solos a la app: en la web usa Ajustes → Descargar copia y en la app, Cargar copia."
+
+  # El proyecto suelto para Android Studio (scripts/proyecto-android-studio.mjs): que compile tal como se abre en una compu,
+  # sin node_modules, con los dos Java que ha traído Android Studio (21 y 25). Arma el APK de prueba y el paquete para Google Play.
+  proyecto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [21, 25]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - run: npm ci --no-audit --no-fund
+      - name: Armar el proyecto fuera del repositorio
+        run: node scripts/proyecto-android-studio.mjs "$RUNNER_TEMP/Ucoral"
+      - name: Compilarlo
+        working-directory: ${{ runner.temp }}/Ucoral
+        run: ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
+      - name: Lo que salió
+        working-directory: ${{ runner.temp }}/Ucoral
+        run: ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab
