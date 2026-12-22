@@ -121,6 +121,22 @@ jobs:
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/prueba.p12" -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 30 -storepass ucoral -dname "CN=Ucoral de prueba"
           UCORAL_FIRMA="$RUNNER_TEMP/prueba.p12" node scripts/proyecto-android-studio.mjs "$RUNNER_TEMP/Ucoral"
+      # Maven Central rechaza a ratos a las máquinas de GitHub («429 Too Many Requests»). Aquí se descarga de la copia
+      # que mantiene Google. Es solo para esta revisión: el proyecto que se entrega no cambia.
+      - name: Descargar de la copia de Google de Maven Central
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/espejo.gradle <<'FIN'
+          def usarEspejo = { repositorios ->
+              repositorios.withType(MavenArtifactRepository).configureEach {
+                  if (it.url.host == 'repo.maven.apache.org') it.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              }
+          }
+          allprojects {
+              usarEspejo(buildscript.repositories)
+              usarEspejo(repositories)
+          }
+          FIN
       - name: Compilarlo
         working-directory: ${{ runner.temp }}/Ucoral
         run: ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
