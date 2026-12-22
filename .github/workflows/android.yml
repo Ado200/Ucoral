@@ -116,11 +116,18 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
       - run: npm ci --no-audit --no-fund
-      - name: Armar el proyecto fuera del repositorio
-        run: node scripts/proyecto-android-studio.mjs "$RUNNER_TEMP/Ucoral"
+      - name: Armar el proyecto fuera del repositorio, con una llave de prueba
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/prueba.p12" -storetype pkcs12 -alias ucoral -keyalg RSA -keysize 2048 -validity 30 -storepass ucoral -dname "CN=Ucoral de prueba"
+          UCORAL_FIRMA="$RUNNER_TEMP/prueba.p12" node scripts/proyecto-android-studio.mjs "$RUNNER_TEMP/Ucoral"
       - name: Compilarlo
         working-directory: ${{ runner.temp }}/Ucoral
         run: ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
       - name: Lo que salió
         working-directory: ${{ runner.temp }}/Ucoral
-        run: ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab
+        run: |
+          ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab
+          # Los dos salen firmados con la llave de firma/, no con la de prueba de Android
+          for f in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/bundle/release/app-release.aab; do
+            keytool -printcert -jarfile "$f" | tee /dev/stderr | grep -q "CN=Ucoral de prueba"
+          done

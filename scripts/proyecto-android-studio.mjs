@@ -159,6 +159,20 @@ firma/
 `);
 await rm(join(SALIDA, "app/.gitignore"), { force: true });
 
+const version = (await readFile(join(RAIZ, "js/app.js"), "utf8")).match(/VERSION = "([\d.]+)"/)?.[1] || "";
+await writeFile(join(SALIDA, "LEEME.txt"), `Ucoral ${version} para Android Studio
+
+1. En Android Studio toca Open y elige esta carpeta. Espera a que termine Gradle Sync.
+2. Conecta tu teléfono con la depuración USB activada y toca Run.
+
+Dónde está cada cosa
+- app/src/main/assets/public   las páginas de Ucoral (index.html, css, js): aquí se cambia la app
+- app/src/main/java            el widget «Hoy» y guardar archivos
+- app/build.gradle             el número de versión (versionCode sube en 1 con cada versión para Google Play)
+- capacitor                    las piezas que la conectan con el teléfono; no hace falta tocarlas
+- firma                        la llave de la app: guarda una copia y no la compartas
+`.replaceAll("\n", "\r\n"));
+
 // ---------- 3. Revisar que de verdad quedó suelto ----------
 const faltan = [];
 for (const f of ["app/src/main/assets/public/index.html", "app/src/main/assets/public/js/app.js", "app/src/main/assets/capacitor.config.json", "app/src/main/assets/capacitor.plugins.json",
