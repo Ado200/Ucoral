@@ -129,7 +129,8 @@ jobs:
           ls -l app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab
           # Los dos salen firmados con la llave de firma/, no con la de prueba de Android
           # (el APK lleva la firma nueva de Android, que keytool no lee: para ese, apksigner)
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > firmas.txt
-          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab >> firmas.txt
-          cat firmas.txt
-          [ "$(grep -c "CN=Ucoral de prueba" firmas.txt)" -ge 2 ]
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > apk.txt
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab > aab.txt
+          cat apk.txt aab.txt
+          grep -q "CN=Ucoral de prueba" apk.txt
+          grep -q "CN=Ucoral de prueba" aab.txt
